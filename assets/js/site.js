@@ -15,13 +15,17 @@
       '': 0,
       'index.html': 0,
       'treatments.html': 1,
-      'blog.html': 2,
-      'blog-post.html': 3,
-      'book.html': 4,
-      'about.html': 5,
-      'contact.html': 6,
-      'privacy.html': 7,
-      'terms.html': 8,
+      'shop.html': 2,
+      'product.html': 3,
+      'cart.html': 4,
+      'checkout.html': 5,
+      'blog.html': 6,
+      'blog-post.html': 7,
+      'book.html': 8,
+      'about.html': 9,
+      'contact.html': 10,
+      'privacy.html': 11,
+      'terms.html': 12,
     };
 
     function getPageRank(urlStr) {
@@ -159,6 +163,7 @@
   function getActivePage() {
     const path = window.location.pathname;
     if (path.endsWith('treatments.html')) return 'treatments.html';
+    if (path.endsWith('shop.html') || path.endsWith('product.html') || path.endsWith('cart.html') || path.endsWith('checkout.html')) return 'shop.html';
     if (path.endsWith('blog.html') || path.endsWith('blog-post.html')) return 'blog.html';
     if (path.endsWith('book.html')) return 'book.html';
     if (path.endsWith('about.html')) return 'about.html';
@@ -204,12 +209,17 @@
             <div class="header-nav">
               <a href="index.html" class="nav-link ${active === 'index.html' ? 'active' : ''}">Home</a>
               <a href="treatments.html" class="nav-link ${active === 'treatments.html' ? 'active' : ''}">Treatments</a>
+              <a href="shop.html" class="nav-link ${active === 'shop.html' ? 'active' : ''}">Shop</a>
               <a href="blog.html" class="nav-link ${active === 'blog.html' ? 'active' : ''}">Blog</a>
               <a href="about.html" class="nav-link ${active === 'about.html' ? 'active' : ''}">About Dr. Maryum</a>
               <a href="contact.html" class="nav-link ${active === 'contact.html' ? 'active' : ''}">Contact</a>
             </div>
 
             <div class="header-actions">
+              <button type="button" class="pill-cart-btn" id="openCartDrawerBtn" title="Shopping Bag" aria-label="Open shopping bag">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                <span class="pill-cart-badge tabular" id="headerCartCount" style="display:none;">0</span>
+              </button>
               <a href="${waDirectUrl}" target="_blank" rel="noopener" class="pill-wa-icon-btn" title="Direct WhatsApp (${esc(cfg.phone)})" aria-label="Chat on WhatsApp">
                 ${waSvg}
               </a>
@@ -225,6 +235,27 @@
           ${waSvg}
         </a>
 
+        <!-- Slide-Over Luxury Shopping Bag Drawer -->
+        <div class="cart-drawer" id="aaCartDrawer" aria-hidden="true" data-lenis-prevent>
+          <div class="cart-drawer-backdrop" id="closeCartBackdrop"></div>
+          <div class="cart-drawer-panel" role="dialog" aria-modal="true" aria-label="Shopping Bag">
+            <div class="cart-drawer-head">
+              <div>
+                <h2 class="cart-drawer-title">Your Skincare Bag</h2>
+                <span class="cart-drawer-count tabular" id="drawerCartSubtitle">0 items</span>
+              </div>
+              <button type="button" class="cart-close-btn" id="closeCartDrawerBtn" aria-label="Close bag">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="cart-drawer-shipping" id="drawerFreeShippingBar"></div>
+            <div class="cart-drawer-items" id="drawerCartItems"></div>
+            <div class="cart-drawer-foot" id="drawerCartFoot"></div>
+          </div>
+        </div>
+
+        <div class="site-toast" id="aaSiteToast" role="status" aria-live="polite"></div>
+
         <div class="mobile-drawer" id="mobileNavDrawer" aria-hidden="true" data-lenis-prevent>
           <div class="mobile-drawer-backdrop" id="closeMobileBackdrop"></div>
           <div class="mobile-drawer-panel" role="dialog" aria-modal="true" aria-label="Navigation Menu">
@@ -237,6 +268,8 @@
             <nav class="mobile-drawer-links" aria-label="Mobile Navigation">
               <a href="index.html" class="${active === 'index.html' ? 'active' : ''}">Home</a>
               <a href="treatments.html" class="${active === 'treatments.html' ? 'active' : ''}">Treatments</a>
+              <a href="shop.html" class="${active === 'shop.html' ? 'active' : ''}">Skincare Shop</a>
+              <a href="cart.html">Shopping Bag</a>
               <a href="blog.html" class="${active === 'blog.html' ? 'active' : ''}">Blog</a>
               <a href="about.html" class="${active === 'about.html' ? 'active' : ''}">About Dr. Maryum</a>
               <a href="contact.html" class="${active === 'contact.html' ? 'active' : ''}">Contact</a>
@@ -266,9 +299,22 @@
       if (openBtn) openBtn.addEventListener('click', function () { setDrawer(true); });
       if (closeBtn) closeBtn.addEventListener('click', function () { setDrawer(false); });
       if (backdrop) backdrop.addEventListener('click', function () { setDrawer(false); });
+
+      const openCartBtn = document.getElementById('openCartDrawerBtn');
+      const closeCartBtn = document.getElementById('closeCartDrawerBtn');
+      const closeCartBg = document.getElementById('closeCartBackdrop');
+      if (openCartBtn) openCartBtn.addEventListener('click', openCartDrawer);
+      if (closeCartBtn) closeCartBtn.addEventListener('click', closeCartDrawer);
+      if (closeCartBg) closeCartBg.addEventListener('click', closeCartDrawer);
+
       document.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Escape' && drawer && drawer.classList.contains('open')) setDrawer(false);
+        if (ev.key === 'Escape') {
+          if (drawer && drawer.classList.contains('open')) setDrawer(false);
+          closeCartDrawer();
+        }
       });
+
+      refreshCartUI();
     }
 
     const footerTarget = document.getElementById('siteFooter');
@@ -291,14 +337,15 @@
               </div>
 
               <div class="footer-col">
-                <h3>Clinic</h3>
+                <h3>Clinic &amp; Shop</h3>
                 <ul class="footer-links">
                   <li><a href="treatments.html">All Treatments</a></li>
+                  <li><a href="shop.html">Skincare Shop</a></li>
+                  <li><a href="cart.html">Shopping Bag</a></li>
                   <li><a href="blog.html">Skin &amp; Laser Blog</a></li>
                   <li><a href="book.html">Book Appointment</a></li>
                   <li><a href="about.html">About Dr. Maryum Qazi</a></li>
                   <li><a href="contact.html">Contact &amp; Location</a></li>
-                  <li><a href="${esc(cfg.skincareUrl)}" target="_blank" rel="noopener">Skintuition Skincare</a></li>
                 </ul>
               </div>
 
@@ -325,6 +372,136 @@
         </footer>
       `;
     }
+  }
+
+  // ── 2B. Slide-Over Mini Cart Drawer & Storefront Toast ──
+  function showToast(msg) {
+    const el = document.getElementById('aaSiteToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(function () {
+      el.classList.remove('show');
+    }, 2800);
+  }
+
+  function openCartDrawer() {
+    const drawer = document.getElementById('aaCartDrawer');
+    if (!drawer) return;
+    refreshCartUI();
+    drawer.classList.add('open');
+    drawer.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeCartDrawer() {
+    const drawer = document.getElementById('aaCartDrawer');
+    if (!drawer || !drawer.classList.contains('open')) return;
+    drawer.classList.remove('open');
+    drawer.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  function refreshCartUI() {
+    if (!window.ClinicDB || !window.ClinicDB.getCartTotals) return;
+    const esc = window.ClinicDB.escapeHtml;
+    const fmtRs = window.ClinicDB.formatCurrency;
+    const totals = window.ClinicDB.getCartTotals();
+
+    const badge = document.getElementById('headerCartCount');
+    if (badge) {
+      badge.textContent = String(totals.count);
+      badge.style.display = totals.count > 0 ? 'inline-flex' : 'none';
+    }
+
+    const subEl = document.getElementById('drawerCartSubtitle');
+    if (subEl) subEl.textContent = `${totals.count} ${totals.count === 1 ? 'item' : 'items'}`;
+
+    const shipBar = document.getElementById('drawerFreeShippingBar');
+    if (shipBar) {
+      if (totals.count === 0) {
+        shipBar.innerHTML = `<span>Complimentary nationwide delivery on orders above ${fmtRs(totals.freeThreshold)}</span>`;
+      } else if (totals.remainingForFree > 0) {
+        const pct = Math.min(100, Math.round((totals.subtotal / totals.freeThreshold) * 100));
+        shipBar.innerHTML = `
+          <span>Add <strong>${fmtRs(totals.remainingForFree)}</strong> more for free delivery</span>
+          <div class="ship-meter"><span style="width:${pct}%"></span></div>
+        `;
+      } else {
+        shipBar.innerHTML = `
+          <span style="color:#166534; font-weight:600;">Complimentary nationwide delivery unlocked</span>
+          <div class="ship-meter"><span style="width:100%; background:#166534;"></span></div>
+        `;
+      }
+    }
+
+    const listEl = document.getElementById('drawerCartItems');
+    const footEl = document.getElementById('drawerCartFoot');
+    if (!listEl || !footEl) return;
+
+    if (!totals.items.length) {
+      listEl.innerHTML = `
+        <div class="cart-drawer-empty">
+          <h3>Your bag is empty</h3>
+          <p>Explore dermatologist-curated sunscreens, serums, moisturizers, and laser aftercare.</p>
+          <a href="shop.html" class="btn btn-primary btn-sm" onclick="SiteUI.closeCartDrawer()">Browse Skincare Shop</a>
+        </div>
+      `;
+      footEl.innerHTML = '';
+      return;
+    }
+
+    listEl.innerHTML = totals.items.map(function (it) {
+      return `
+        <div class="drawer-item">
+          <a href="product.html?slug=${encodeURIComponent(it.slug)}" class="drawer-item-img">
+            <img src="${esc(it.image)}" alt="${esc(it.name)}" width="72" height="86">
+          </a>
+          <div class="drawer-item-body">
+            <a href="product.html?slug=${encodeURIComponent(it.slug)}" class="drawer-item-name">${esc(it.name)}</a>
+            <div class="drawer-item-meta">${esc(it.category)}${it.size ? ' · ' + esc(it.size) : ''}</div>
+            <div class="drawer-item-bottom">
+              <div class="qty-stepper qty-stepper-sm">
+                <button type="button" aria-label="Decrease quantity" onclick="SiteUI.updateDrawerQty(${it.product_id}, ${it.quantity - 1})">&minus;</button>
+                <span class="tabular">${it.quantity}</span>
+                <button type="button" aria-label="Increase quantity" onclick="SiteUI.updateDrawerQty(${it.product_id}, ${it.quantity + 1})">&plus;</button>
+              </div>
+              <strong class="tabular">${fmtRs(it.price * it.quantity)}</strong>
+              <button type="button" class="drawer-remove-btn" aria-label="Remove item" onclick="SiteUI.updateDrawerQty(${it.product_id}, 0)">Remove</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    footEl.innerHTML = `
+      <div class="drawer-summary-row"><span>Subtotal</span><strong class="tabular">${fmtRs(totals.subtotal)}</strong></div>
+      <div class="drawer-summary-row"><span>Delivery</span><strong class="tabular">${totals.shipping === 0 ? 'Complimentary' : fmtRs(totals.shipping)}</strong></div>
+      <div class="drawer-summary-total"><span>Total</span><strong class="tabular">${fmtRs(totals.total)}</strong></div>
+      <div class="drawer-foot-actions">
+        <a href="checkout.html" class="btn btn-primary btn-block">Proceed to Checkout</a>
+        <a href="cart.html" class="btn btn-outline btn-block">View Full Bag</a>
+      </div>
+    `;
+  }
+
+  function quickAddToCart(productId, qty, openDrawer) {
+    if (!window.ClinicDB || !window.ClinicDB.addToCart) return;
+    const res = window.ClinicDB.addToCart(productId, qty || 1);
+    if (!res.ok) {
+      showToast(res.error || 'Could not add item');
+      return;
+    }
+    refreshCartUI();
+    showToast(`Added ${res.product.name} to bag`);
+    if (openDrawer !== false) openCartDrawer();
+  }
+
+  function updateDrawerQty(productId, qty) {
+    if (!window.ClinicDB) return;
+    window.ClinicDB.updateCartQty(productId, qty);
+    refreshCartUI();
   }
 
   // ── 3. Luxury Micro-Interactions (React Bits + MotionSites inspired) ──
@@ -596,6 +773,12 @@
     renderHeaderFooter: renderHeaderFooter,
     initLuxuryMotion: initLuxuryMotion,
     initBookingForm: initBookingForm,
+    openCartDrawer: openCartDrawer,
+    closeCartDrawer: closeCartDrawer,
+    refreshCartUI: refreshCartUI,
+    quickAddToCart: quickAddToCart,
+    updateDrawerQty: updateDrawerQty,
+    showToast: showToast,
   };
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -607,4 +790,5 @@
     renderHeaderFooter();
     setTimeout(initLuxuryMotion, 100);
   });
+  window.addEventListener('aa-cart-update', refreshCartUI);
 })();

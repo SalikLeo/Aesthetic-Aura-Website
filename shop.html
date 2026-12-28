@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skincare &amp; Beauty Shop — Aesthetic Aura Clinic</title>
+  <meta name="description" content="Shop dermatologist-curated sunscreens, brightening serums, ceramide moisturizers, cleansers, and post-laser aftercare from Aesthetic Aura Clinic by Dr. Maryum Qazi.">
+  <meta name="theme-color" content="#FAF8F5">
+  <link rel="icon" type="image/jpeg" href="assets/images/logo.jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+
+  <main id="mainContent">
+    <section class="page-banner">
+      <div class="site-container">
+        <h1>Clinical Skincare &amp; Beauty Shop</h1>
+        <p>Dermatologist-selected daily essentials, barrier-repair creams, brightening serums, and post-laser care—delivered nationwide across Pakistan with complimentary shipping on orders above Rs. 5,000.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="site-container">
+        <div class="shop-layout-grid">
+          <!-- Left Sticky Sidebar (Hussnain-Inspired Category Architecture) -->
+          <aside class="shop-sidebar" aria-label="Skincare Categories">
+            <div class="shop-sidebar-card">
+              <h2 class="shop-sidebar-heading">Categories</h2>
+              <div class="shop-cat-list" id="shopCategoryList" role="tablist"></div>
+            </div>
+
+            <div class="shop-sidebar-help">
+              <h3>Unsure What Suits Your Skin?</h3>
+              <p>Message our Wah Cantt clinic reception or book a quick skin consultation with Dr. Maryum Qazi before choosing active serums.</p>
+              <a href="https://wa.me/923000140566?text=Assalam-o-Alaikum%20Aesthetic%20Aura%20Clinic!%20I%20would%20like%20a%20skincare%20product%20recommendation." target="_blank" rel="noopener" class="btn btn-light btn-sm" style="margin-top:6px;">Ask on WhatsApp</a>
+              <a href="book.html?service=Dermatology%20Consultation" class="btn btn-ghost-light btn-sm">Book Consultation</a>
+            </div>
+          </aside>
+
+          <!-- Right Catalog Column -->
+          <div>
+            <div class="shop-toolbar">
+              <div class="shop-search-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="shopSearchInput" type="search" class="form-input" placeholder="Search sunscreen, vitamin C, retinol, moisturizer..." aria-label="Search skincare products">
+              </div>
+
+              <div class="shop-toolbar-right">
+                <span class="shop-count-label tabular" id="shopCountLabel">Showing 0 products</span>
+                <select id="shopSortSelect" class="form-select" style="width:auto; min-width:190px;" aria-label="Sort products">
+                  <option value="featured">Sort: Featured</option>
+                  <option value="price-low">Price: Low to High</option>
+                  <option value="price-high">Price: High to Low</option>
+                  <option value="newest">Sort: Newest</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="shop-grid" id="shopCatalogGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="assets/js/clinic-db.js"></script>
+  <script src="assets/js/smooth-scroll.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      let activeCategory = new URLSearchParams(window.location.search).get('category') || 'All';
+      let searchQuery = '';
+      let sortMode = 'featured';
+
+      function renderShop() {
+        if (!window.ClinicDB) return;
+        const esc = window.ClinicDB.escapeHtml;
+        const fmtRs = window.ClinicDB.formatCurrency;
+        const allProducts = window.ClinicDB.getProducts(true);
+
+        // Categories Sidebar
+        const catCounts = { All: allProducts.length };
+        const catOrder = ['All'];
+        allProducts.forEach(function (p) {
+          const cat = p.category || 'Skincare';
+          if (!catOrder.includes(cat)) catOrder.push(cat);
+          catCounts[cat] = (catCounts[cat] || 0) + 1;
+        });
+
+        const catList = document.getElementById('shopCategoryList');
+        if (catList) {
+          catList.innerHTML = catOrder.map(function (c) {
+            return `
+              <button type="button" class="shop-cat-btn ${c === activeCategory ? 'active' : ''}" data-cat="${esc(c)}" role="tab" aria-selected="${c === activeCategory}">
+                <span>${esc(c === 'All' ? 'All Skincare' : c)}</span>
+                <span class="shop-cat-count tabular">${catCounts[c] || 0}</span>
+              </button>
+            `;
+          }).join('');
+        }
+
+        // Filter & Sort
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = allProducts.filter(function (p) {
+          const matchCat = activeCategory === 'All' || (p.category || 'Skincare') === activeCategory;
+          const matchQ = !q ||
+            p.name.toLowerCase().includes(q) ||
+            (p.category || '').toLowerCase().includes(q) ||
+            (p.short_desc || '').toLowerCase().includes(q) ||
+            (p.skin_type || '').toLowerCase().includes(q);
+          return matchCat && matchQ;
+        }).sort(function (a, b) {
+          if (sortMode === 'price-low') return Number(a.price) - Number(b.price);
+          if (sortMode === 'price-high') return Number(b.price) - Number(a.price);
+          if (sortMode === 'newest') return Number(b.id) - Number(a.id);
+          return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || Number(a.id) - Number(b.id);
+        });
+
+        const countEl = document.getElementById('shopCountLabel');
+        if (countEl) countEl.textContent = `Showing ${filtered.length} ${filtered.length === 1 ? 'product' : 'products'}`;
+
+        const grid = document.getElementById('shopCatalogGrid');
+        if (!grid) return;
+
+        if (!filtered.length) {
+          grid.innerHTML = `
+            <div style="grid-column:1/-1; background:#fff; border:1px solid var(--border-hairline); padding:56px 24px; text-align:center;">
+              <h3 style="font-size:24px; margin-bottom:8px;">No matching skincare products found</h3>
+              <p style="color:var(--ink-muted); margin:0 auto 20px;">Try another keyword or reset your category filter to view our full clinical catalog.</p>
+              <button type="button" class="btn btn-primary btn-sm" id="resetShopFiltersBtn">Show All Skincare</button>
+            </div>
+          `;
+          const resetBtn = document.getElementById('resetShopFiltersBtn');
+          if (resetBtn) {
+            resetBtn.addEventListener('click', function () {
+              activeCategory = 'All';
+              searchQuery = '';
+              const inp = document.getElementById('shopSearchInput');
+              if (inp) inp.value = '';
+              renderShop();
+            });
+          }
+          return;
+        }
+
+        grid.innerHTML = filtered.map(function (p) {
+          const href = `product.html?slug=${encodeURIComponent(p.slug || p.id)}`;
+          const inStock = Number(p.stock || 0) > 0;
+          const hasDiscount = Number(p.compare_price || 0) > Number(p.price || 0);
+          return `
+            <article class="product-card">
+              <a href="${href}" class="product-card-media" aria-label="${esc(p.name)}">
+                <img src="${esc(p.image || 'assets/images/clinic-care.jpg')}" alt="${esc(p.name)}" loading="lazy" width="520" height="520">
+                ${!inStock ? '<span class="product-badge product-badge-soldout">Out of Stock</span>' : (p.badge ? `<span class="product-badge">${esc(p.badge)}</span>` : '')}
+              </a>
+              <div class="product-card-body">
+                <div class="product-meta-line">
+                  <span>${esc(p.category || 'Skincare')}</span>
+                  <span class="product-size tabular">${esc(p.size || '')}</span>
+                </div>
+                <h2 class="product-title"><a href="${href}">${esc(p.name)}</a></h2>
+                <p class="product-short-desc">${esc(p.short_desc || p.description || 'Dermatologist-selected skincare formulation.')}</p>
+                <div class="product-price-row">
+                  <span class="product-price tabular">${fmtRs(p.price)}</span>
+                  ${hasDiscount ? `<span class="product-compare tabular">${fmtRs(p.compare_price)}</span>` : ''}
+                </div>
+                <div class="product-card-actions">
+                  ${inStock
+                    ? `<button type="button" class="btn btn-primary btn-sm" onclick="SiteUI.quickAddToCart(${p.id}, 1)">Add to Bag</button>`
+                    : `<button type="button" class="btn btn-outline btn-sm" disabled style="opacity:0.55; cursor:not-allowed;">Out of Stock</button>`}
+                  <a href="${href}" class="btn btn-outline btn-sm">Details</a>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        renderShop();
+        const catList = document.getElementById('shopCategoryList');
+        if (catList) {
+          catList.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('.shop-cat-btn');
+            if (!btn) return;
+            activeCategory = btn.getAttribute('data-cat') || 'All';
+            renderShop();
+          });
+        }
+        const searchInp = document.getElementById('shopSearchInput');
+        if (searchInp) {
+          searchInp.addEventListener('input', function () {
+            searchQuery = searchInp.value;
+            renderShop();
+          });
+        }
+        const sortSel = document.getElementById('shopSortSelect');
+        if (sortSel) {
+          sortSel.addEventListener('change', function () {
+            sortMode = sortSel.value;
+            renderShop();
+          });
+        }
+      });
+
+      window.addEventListener('aa-db-update', renderShop);
+    })();
+  </script>
+</body>
+</html>

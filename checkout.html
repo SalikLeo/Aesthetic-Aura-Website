@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout — Aesthetic Aura Skincare Shop</title>
+  <meta name="description" content="Complete your clinical skincare order with Cash on Delivery or Online Transfer from Aesthetic Aura Clinic, Wah Cantt.">
+  <meta name="theme-color" content="#FAF8F5">
+  <link rel="icon" type="image/jpeg" href="assets/images/logo.jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+
+  <main id="mainContent">
+    <section class="page-banner">
+      <div class="site-container">
+        <h1>Checkout</h1>
+        <p>Enter your delivery details and choose Cash on Delivery or Online Transfer. Your order is logged immediately into our Wah Cantt clinic dispatch desk.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="site-container" id="checkoutRoot"></div>
+    </section>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="assets/js/clinic-db.js"></script>
+  <script src="assets/js/smooth-scroll.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      let placedOrder = null;
+
+      function renderCheckout() {
+        const root = document.getElementById('checkoutRoot');
+        if (!root || !window.ClinicDB) return;
+        const esc = window.ClinicDB.escapeHtml;
+        const fmtRs = window.ClinicDB.formatCurrency;
+        const cfg = window.ClinicDB.getSettings();
+
+        if (placedOrder) {
+          const waHref = window.ClinicDB.buildOrderWhatsAppUrl(placedOrder, false);
+          root.innerHTML = `
+            <div class="checkout-card" style="max-width:680px; margin:0 auto;">
+              <div class="confirm-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <h2 style="font-size:28px; margin-bottom:8px;">Order Confirmed</h2>
+              <p style="color:var(--ink-body); margin-bottom:20px;">
+                Thank you, <strong>${esc(placedOrder.customer_name)}</strong>. Your skincare order has been received by our Wah Cantt clinic dispatch desk.
+              </p>
+
+              <div class="confirm-details">
+                <div class="confirm-row"><span>Order Number</span><strong class="tabular">${esc(placedOrder.order_number)}</strong></div>
+                <div class="confirm-row"><span>Customer</span><strong>${esc(placedOrder.customer_name)} · ${esc(placedOrder.customer_phone)}</strong></div>
+                <div class="confirm-row"><span>Delivery Address</span><strong>${esc(placedOrder.address)}, ${esc(placedOrder.city)}</strong></div>
+                <div class="confirm-row"><span>Payment Method</span><strong>${esc(placedOrder.payment_method)}${placedOrder.payment_ref ? ' (' + esc(placedOrder.payment_ref) + ')' : ''}</strong></div>
+                <div class="confirm-row"><span>Items</span><strong>${placedOrder.items.map(function (i) { return `${esc(i.name)} ×${i.quantity}`; }).join(', ')}</strong></div>
+                <div class="confirm-row"><span>Total Amount</span><strong class="tabular" style="font-size:17px;">${fmtRs(placedOrder.total)}</strong></div>
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; gap:12px;">
+                <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-primary">Send Order on WhatsApp</a>
+                <a href="shop.html" class="btn btn-outline">Continue Shopping</a>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        const totals = window.ClinicDB.getCartTotals();
+        if (!totals.items.length) {
+          root.innerHTML = `
+            <div class="checkout-card" style="max-width:560px; margin:0 auto; text-align:center; padding:52px 28px;">
+              <h2 style="font-size:26px; margin-bottom:10px;">Your bag is currently empty</h2>
+              <p style="color:var(--ink-muted); margin:0 auto 22px;">Add clinical skincare products from our shop before checking out.</p>
+              <a href="shop.html" class="btn btn-primary">Browse Skincare Shop</a>
+            </div>
+          `;
+          return;
+        }
+
+        root.innerHTML = `
+          <div class="checkout-layout">
+            <form id="shopCheckoutForm" class="checkout-card" novalidate>
+              <h2 style="font-size:24px; padding-bottom:14px; margin-bottom:22px; border-bottom:1px solid var(--border-hairline);">Shipping &amp; Contact Information</h2>
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="coName">Full Name *</label>
+                  <input id="coName" name="customer_name" type="text" class="form-input" placeholder="e.g. Ayesha Khan" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="coPhone">WhatsApp / Mobile Number *</label>
+                  <input id="coPhone" name="customer_phone" type="tel" class="form-input tabular" placeholder="0300 0140566" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="coCity">City *</label>
+                  <input id="coCity" name="city" type="text" class="form-input" placeholder="e.g. Wah Cantt, Islamabad, Lahore" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="coEmail">Email (Optional)</label>
+                  <input id="coEmail" name="email" type="email" class="form-input" placeholder="you@example.com">
+                </div>
+                <div class="form-group full">
+                  <label class="form-label" for="coAddress">Complete Street Address *</label>
+                  <textarea id="coAddress" name="address" class="form-textarea" style="min-height:80px;" placeholder="House #, Street, Sector / Phase, Landmark..." required></textarea>
+                </div>
+                <div class="form-group full">
+                  <label class="form-label" for="coNotes">Delivery Instructions (Optional)</label>
+                  <input id="coNotes" name="notes" type="text" class="form-input" placeholder="e.g. Deliver after 2 PM, or clinic pickup at New City Phase 2">
+                </div>
+              </div>
+
+              <div style="margin-top:28px; padding-top:22px; border-top:1px solid var(--border-hairline);">
+                <h3 style="font-size:18px; margin-bottom:14px;">Select Payment Method</h3>
+                <div class="payment-options-grid">
+                  <label class="payment-option-card active" id="pmCardCod">
+                    <input type="radio" name="payment_method" value="COD" checked style="margin-top:4px; accent-color:#0F203C;">
+                    <div>
+                      <strong style="display:block; font-size:14.5px; color:var(--ink-navy);">Cash on Delivery (COD)</strong>
+                      <span style="font-size:13px; color:var(--ink-muted);">Pay cash at your doorstep when your sealed skincare parcel arrives.</span>
+                    </div>
+                  </label>
+
+                  <label class="payment-option-card" id="pmCardOnline">
+                    <input type="radio" name="payment_method" value="Online" style="margin-top:4px; accent-color:#0F203C;">
+                    <div>
+                      <strong style="display:block; font-size:14.5px; color:var(--ink-navy);">Online Transfer</strong>
+                      <span style="font-size:13px; color:var(--ink-muted);">Bank IBFT / JazzCash / Easypaisa / Raast transfer.</span>
+                    </div>
+                  </label>
+                </div>
+
+                <div class="payment-bank-box" id="onlineTransferBox" style="display:none;">
+                  <div style="font-size:14px; font-weight:700; color:var(--ink-navy); margin-bottom:8px;">Clinic Transfer Account Details</div>
+                  <div style="font-size:13.5px; color:var(--ink-body); line-height:1.65; margin-bottom:12px;">
+                    <div><strong>Account Title:</strong> ${esc(cfg.bank_account_title || 'Aesthetic Aura Clinic — Dr. Maryum Qazi')}</div>
+                    <div><strong>JazzCash / Easypaisa / Raast:</strong> <span class="tabular">${esc(cfg.bank_wallet || cfg.phone)}</span></div>
+                    <div>Share your transfer screenshot via WhatsApp (<span class="tabular">${esc(cfg.phone)}</span>) after placing your order.</div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="coPaymentRef">Transaction ID / Reference (Optional)</label>
+                    <input id="coPaymentRef" name="payment_ref" type="text" class="form-input" placeholder="e.g. TID-849201">
+                  </div>
+                </div>
+              </div>
+
+              <p class="form-error" id="checkoutError" style="margin:16px 0 0;"></p>
+              <div style="margin-top:22px; display:flex; gap:12px; flex-wrap:wrap;">
+                <button type="submit" class="btn btn-primary" style="flex:1;">Place Order &middot; ${fmtRs(totals.total)}</button>
+                <a href="cart.html" class="btn btn-outline">Edit Bag</a>
+              </div>
+            </form>
+
+            <aside class="summary-card">
+              <h2 style="font-size:22px; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid var(--border-hairline);">Order Summary (${totals.count})</h2>
+              <div style="display:flex; flex-direction:column; gap:14px; margin-bottom:18px; max-height:360px; overflow-y:auto;">
+                ${totals.items.map(function (it) {
+                  return `
+                    <div style="display:grid; grid-template-columns:56px 1fr auto; gap:12px; align-items:center;">
+                      <img src="${esc(it.image)}" alt="" style="width:56px; height:64px; object-fit:cover; border:1px solid var(--border-hairline);">
+                      <div>
+                        <div style="font-size:14px; font-weight:600; color:var(--ink-navy); line-height:1.3;">${esc(it.name)}</div>
+                        <div class="tabular" style="font-size:12.5px; color:var(--ink-muted);">Qty ${it.quantity} × ${fmtRs(it.price)}</div>
+                      </div>
+                      <strong class="tabular" style="font-size:14px;">${fmtRs(it.price * it.quantity)}</strong>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div style="border-top:1px solid var(--border-hairline); padding-top:14px; display:flex; flex-direction:column; gap:10px;">
+                <div class="drawer-summary-row"><span>Subtotal</span><strong class="tabular">${fmtRs(totals.subtotal)}</strong></div>
+                <div class="drawer-summary-row"><span>Delivery</span><strong class="tabular">${totals.shipping === 0 ? 'Complimentary' : fmtRs(totals.shipping)}</strong></div>
+                <div class="drawer-summary-total"><span>Total</span><strong class="tabular">${fmtRs(totals.total)}</strong></div>
+              </div>
+            </aside>
+          </div>
+        `;
+
+        // Toggle payment method UI
+        const form = document.getElementById('shopCheckoutForm');
+        const codCard = document.getElementById('pmCardCod');
+        const onlineCard = document.getElementById('pmCardOnline');
+        const bankBox = document.getElementById('onlineTransferBox');
+
+        form.querySelectorAll('input[name="payment_method"]').forEach(function (radio) {
+          radio.addEventListener('change', function () {
+            const isOnline = radio.value === 'Online' && radio.checked;
+            if (codCard) codCard.classList.toggle('active', !isOnline);
+            if (onlineCard) onlineCard.classList.toggle('active', isOnline);
+            if (bankBox) bankBox.style.display = isOnline ? 'block' : 'none';
+          });
+        });
+
+        form.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          const errEl = document.getElementById('checkoutError');
+          if (errEl) errEl.textContent = '';
+
+          const fd = new FormData(form);
+          const name = String(fd.get('customer_name') || '').trim();
+          const phone = String(fd.get('customer_phone') || '').trim();
+          const city = String(fd.get('city') || '').trim();
+          const address = String(fd.get('address') || '').trim();
+
+          if (name.length < 2) { errEl.textContent = 'Please enter your full name.'; return; }
+          if (phone.replace(/\D/g, '').length < 10) { errEl.textContent = 'Please enter a valid mobile or WhatsApp number.'; return; }
+          if (city.length < 2) { errEl.textContent = 'Please enter your delivery city.'; return; }
+          if (address.length < 6) { errEl.textContent = 'Please enter your complete street address.'; return; }
+
+          try {
+            placedOrder = window.ClinicDB.createOrder({
+              customer_name: name,
+              customer_phone: phone,
+              email: fd.get('email'),
+              city: city,
+              address: address,
+              notes: fd.get('notes'),
+              payment_method: fd.get('payment_method'),
+              payment_ref: fd.get('payment_ref'),
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderCheckout();
+          } catch (e) {
+            errEl.textContent = e.message || 'Could not place order. Please try again.';
+          }
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', renderCheckout);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Details — Aesthetic Aura Skincare Shop</title>
+  <meta name="description" content="Clinical skincare & beauty formulations curated by Dr. Maryum Qazi at Aesthetic Aura Clinic, Wah Cantt.">
+  <meta name="theme-color" content="#FAF8F5">
+  <link rel="icon" type="image/jpeg" href="assets/images/logo.jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+
+  <main id="mainContent">
+    <section class="section" style="padding-top:128px;">
+      <div class="site-container" id="productDetailRoot"></div>
+    </section>
+
+    <section class="section section-white" id="relatedSection" style="display:none;">
+      <div class="site-container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Complete Your Skincare Routine</h2>
+            <p class="section-sub">Pair your selection with complementary dermatologist-approved daily care.</p>
+          </div>
+          <a href="shop.html" class="btn btn-outline btn-sm">Back to All Products</a>
+        </div>
+        <div class="shop-grid" id="relatedProductsGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="assets/js/clinic-db.js"></script>
+  <script src="assets/js/smooth-scroll.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      let selectedQty = 1;
+
+      function renderProductDetail() {
+        const root = document.getElementById('productDetailRoot');
+        if (!root || !window.ClinicDB) return;
+        const esc = window.ClinicDB.escapeHtml;
+        const fmtRs = window.ClinicDB.formatCurrency;
+        const params = new URLSearchParams(window.location.search);
+        const slug = params.get('slug') || params.get('id') || '';
+        const all = window.ClinicDB.getProducts(true);
+        const prod = window.ClinicDB.getProductBySlug(slug) || all[0];
+
+        if (!prod) {
+          root.innerHTML = `<div style="padding:64px 20px; text-align:center;"><h1>Product Not Found</h1><p style="margin:12px auto 24px; color:var(--ink-muted);">This skincare product is no longer available in our catalog.</p><a href="shop.html" class="btn btn-primary">Return to Shop</a></div>`;
+          return;
+        }
+
+        document.title = `${prod.name} — Aesthetic Aura Skincare Shop`;
+        const inStock = Number(prod.stock || 0) > 0;
+        const hasDiscount = Number(prod.compare_price || 0) > Number(prod.price || 0);
+        const savings = hasDiscount ? Number(prod.compare_price) - Number(prod.price) : 0;
+
+        root.innerHTML = `
+          <div style="margin-bottom:24px; font-size:13.5px; color:var(--ink-muted); display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="index.html">Home</a> <span>/</span>
+            <a href="shop.html">Shop</a> <span>/</span>
+            <a href="shop.html?category=${encodeURIComponent(prod.category || 'Skincare')}">${esc(prod.category || 'Skincare')}</a> <span>/</span>
+            <span style="color:var(--ink-navy); font-weight:600;">${esc(prod.name)}</span>
+          </div>
+
+          <div class="pdp-grid">
+            <div class="pdp-gallery">
+              <div class="pdp-photo-wrap">
+                <img src="${esc(prod.image || 'assets/images/clinic-care.jpg')}" alt="${esc(prod.name)}" width="760" height="760">
+              </div>
+            </div>
+
+            <div class="pdp-info">
+              <div class="product-meta-line" style="justify-content:flex-start; gap:12px;">
+                <span>${esc(prod.category || 'Skincare')}</span>
+                ${prod.size ? `<span class="product-size">&middot; ${esc(prod.size)}</span>` : ''}
+                ${prod.sku ? `<span class="product-size tabular">&middot; SKU ${esc(prod.sku)}</span>` : ''}
+              </div>
+
+              <h1 class="pdp-title">${esc(prod.name)}</h1>
+
+              ${prod.skin_type ? `<div style="font-size:14px; color:var(--gold-text); font-weight:600;">Recommended for: ${esc(prod.skin_type)}</div>` : ''}
+
+              <div class="pdp-price-bar">
+                <span class="pdp-price tabular">${fmtRs(prod.price)}</span>
+                ${hasDiscount ? `<span class="product-compare tabular" style="font-size:16px;">${fmtRs(prod.compare_price)}</span>` : ''}
+                ${savings > 0 ? `<span style="font-size:12.5px; font-weight:700; color:#166534;">Save ${fmtRs(savings)}</span>` : ''}
+              </div>
+
+              <p style="font-size:15.5px; line-height:1.72; color:var(--ink-body);">${esc(prod.description || prod.short_desc || '')}</p>
+
+              <div style="font-size:13.5px; font-weight:600; color:${inStock ? '#166534' : '#991B1B'};">
+                ${inStock ? `In Stock (${prod.stock} units ready to dispatch from Wah Cantt)` : 'Currently Out of Stock'}
+              </div>
+
+              <div class="pdp-buy-row">
+                <div class="qty-stepper" aria-label="Quantity selector">
+                  <button type="button" id="pdpQtyMinus" aria-label="Decrease quantity">&minus;</button>
+                  <span class="tabular" id="pdpQtyValue">${selectedQty}</span>
+                  <button type="button" id="pdpQtyPlus" aria-label="Increase quantity">&plus;</button>
+                </div>
+
+                ${inStock ? `
+                  <button type="button" class="btn btn-primary" id="pdpAddToBagBtn" style="flex:1; min-width:190px;">Add to Bag</button>
+                  <button type="button" class="btn btn-outline" id="pdpBuyNowBtn">Buy Now</button>
+                ` : `
+                  <button type="button" class="btn btn-outline" disabled style="opacity:0.55;">Out of Stock</button>
+                `}
+              </div>
+
+              <div class="pdp-specs">
+                ${prod.ingredients ? `<div class="pdp-spec-block"><h3>Key Clinical Ingredients</h3><p>${esc(prod.ingredients)}</p></div>` : ''}
+                ${prod.how_to_use ? `<div class="pdp-spec-block"><h3>How to Use</h3><p>${esc(prod.how_to_use)}</p></div>` : ''}
+                <div class="pdp-spec-block">
+                  <h3>Clinic Dispatch &amp; Authenticity</h3>
+                  <p>100% genuine clinic-dispensed stock sealed at Aesthetic Aura Clinic, New City Phase 2, Wah Cantt. Nationwide Pakistan delivery (Free above Rs. 5,000) or clinic pickup available.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const minus = document.getElementById('pdpQtyMinus');
+        const plus = document.getElementById('pdpQtyPlus');
+        const valEl = document.getElementById('pdpQtyValue');
+        const maxStock = Math.max(1, Number(prod.stock || 1));
+
+        if (minus) minus.addEventListener('click', function () {
+          selectedQty = Math.max(1, selectedQty - 1);
+          if (valEl) valEl.textContent = String(selectedQty);
+        });
+        if (plus) plus.addEventListener('click', function () {
+          selectedQty = Math.min(maxStock, selectedQty + 1);
+          if (valEl) valEl.textContent = String(selectedQty);
+        });
+
+        const addBtn = document.getElementById('pdpAddToBagBtn');
+        if (addBtn) addBtn.addEventListener('click', function () {
+          window.SiteUI.quickAddToCart(prod.id, selectedQty, true);
+        });
+
+        const buyBtn = document.getElementById('pdpBuyNowBtn');
+        if (buyBtn) buyBtn.addEventListener('click', function () {
+          window.ClinicDB.addToCart(prod.id, selectedQty);
+          window.location.href = 'checkout.html';
+        });
+
+        // Related Products
+        const related = all.filter(function (p) { return p.id !== prod.id; }).slice(0, 3);
+        const relSec = document.getElementById('relatedSection');
+        const relGrid = document.getElementById('relatedProductsGrid');
+        if (relSec && relGrid && related.length) {
+          relSec.style.display = 'block';
+          relGrid.innerHTML = related.map(function (p) {
+            const href = `product.html?slug=${encodeURIComponent(p.slug || p.id)}`;
+            return `
+              <article class="product-card">
+                <a href="${href}" class="product-card-media" aria-label="${esc(p.name)}">
+                  <img src="${esc(p.image || 'assets/images/clinic-care.jpg')}" alt="${esc(p.name)}" loading="lazy" width="520" height="520">
+                </a>
+                <div class="product-card-body">
+                  <div class="product-meta-line"><span>${esc(p.category)}</span><span class="product-size">${esc(p.size || '')}</span></div>
+                  <h3 class="product-title"><a href="${href}">${esc(p.name)}</a></h3>
+                  <div class="product-price-row"><span class="product-price tabular">${fmtRs(p.price)}</span></div>
+                  <div class="product-card-actions">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="SiteUI.quickAddToCart(${p.id}, 1)">Add to Bag</button>
+                    <a href="${href}" class="btn btn-outline btn-sm">Details</a>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('');
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', renderProductDetail);
+      window.addEventListener('aa-db-update', renderProductDetail);
+    })();
+  </script>
+</body>
+</html>

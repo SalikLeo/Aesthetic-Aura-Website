@@ -51,8 +51,13 @@
     servPrice: 'All',
     servSort: 'latest',
     prodSearch: '',
+    prodCat: 'All',
     prodStock: 'all',
     prodSort: 'latest',
+    prodDraftImage: 'assets/images/clinic-care.jpg',
+    ordPeriod: 'All',
+    ordStatus: 'all',
+    ordSearch: '',
     docSearch: '',
     docSort: 'latest',
     empMonth: DB.monthISO(),
@@ -86,8 +91,9 @@
     patients: 'Patients',
     sessions: 'Clinical & Laser Sessions',
     billing: 'Billing & Invoices',
+    orders: 'Online Shop Orders',
     services: 'Clinic Services',
-    products: 'Products & Inventory',
+    products: 'Products & E-Commerce Catalog',
     doctors: 'Doctors',
     blogs: 'Blog Posts',
     employees: 'Employees & Attendance',
@@ -187,6 +193,9 @@
   function statusBadge(status) {
     const map = {
       confirmed: 'badge-info',
+      packed: 'badge-info',
+      shipped: 'badge-gold',
+      delivered: 'badge-success',
       completed: 'badge-success',
       paid: 'badge-success',
       active: 'badge-success',
@@ -210,6 +219,13 @@
     if (appBadge) {
       appBadge.textContent = String(pendingCount);
       appBadge.style.display = pendingCount > 0 ? 'inline-flex' : 'none';
+    }
+
+    const pendingOrders = (DB.getOrders ? DB.getOrders() : []).filter(function (o) { return o.status === 'pending'; }).length;
+    const ordBadge = document.getElementById('pendingOrdersBadge');
+    if (ordBadge) {
+      ordBadge.textContent = String(pendingOrders);
+      ordBadge.style.display = pendingOrders > 0 ? 'inline-flex' : 'none';
     }
 
     const lowCount = DB.getProducts().filter(function (p) { return Number(p.stock || 0) <= 5; }).length;
@@ -270,6 +286,11 @@
     const invoices = DB.getInvoices().filter(function (i) {
       return i.status === 'paid' && DB.matchesPeriod(i.date, period);
     });
+    const allOrders = DB.getOrders ? DB.getOrders() : [];
+    const periodPaidOrders = allOrders.filter(function (o) {
+      return o.status !== 'cancelled' && (o.payment_status === 'paid' || o.status === 'delivered') && DB.matchesPeriod(o.date, period);
+    });
+    const pendingOrdersCount = allOrders.filter(function (o) { return o.status === 'pending'; }).length;
     const expenses = DB.getExpenses().filter(function (e) {
       return DB.matchesPeriod(e.date, period);
     });
@@ -277,7 +298,8 @@
     const allApps = DB.getAppointments();
     const today = DB.todayISO();
 
-    const grossSales = invoices.reduce(function (s, i) { return s + Number(i.subtotal || i.total || 0); }, 0);
+    const shopSales = periodPaidOrders.reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
+    const grossSales = invoices.reduce(function (s, i) { return s + Number(i.subtotal || i.total || 0); }, 0) + shopSales;
     const totalDiscounts = invoices.reduce(function (s, i) { return s + Number(i.item_discount || 0) + Number(i.discount || 0); }, 0);
     const totalExpenses = expenses.reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
     const netProfit = grossSales - totalDiscounts - totalExpenses;
@@ -344,6 +366,7 @@
             ${state.showFigures ? 'Hide Figures' : 'Show Figures'}
           </button>
           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openPatientModal()">+ Add Patient</button>
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openProductModal()">+ Add Product</button>
           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openBlogModal()">+ New Blog</button>
           <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.openInvoiceModal()">+ New Invoice</button>
         </div>
@@ -353,12 +376,12 @@
         <div class="kpi-card">
           <div class="kpi-label">Gross Sales (${period})</div>
           <div class="kpi-value">${maskAmt(grossSales)}</div>
-          <div class="kpi-sub tabular">${invoices.length} paid invoice${invoices.length === 1 ? '' : 's'}</div>
+          <div class="kpi-sub tabular">${invoices.length} invoices &middot; ${periodPaidOrders.length} shop orders</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Discounts (${period})</div>
-          <div class="kpi-value warning">${maskAmt(totalDiscounts)}</div>
-          <div class="kpi-sub">Item &amp; invoice discounts</div>
+          <div class="kpi-label">Online Shop Sales (${period})</div>
+          <div class="kpi-value gold">${maskAmt(shopSales)}</div>
+          <div class="kpi-sub tabular">${pendingOrdersCount} pending order${pendingOrdersCount === 1 ? '' : 's'} to fulfill</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Expenses (${period})</div>
@@ -368,7 +391,7 @@
         <div class="kpi-card">
           <div class="kpi-label">Net Profit (${period})</div>
           <div class="kpi-value ${netProfit >= 0 ? 'success' : 'danger'}">${maskAmt(netProfit)}</div>
-          <div class="kpi-sub">Gross − Discounts − Expenses</div>
+          <div class="kpi-sub">Clinic + Shop − Discounts − Expenses</div>
         </div>
       </div>
 
@@ -1773,26 +1796,21 @@
   }
 
   // =========================================================================
-  // 7. PRODUCTS & INVENTORY VIEW
+  // 7. PRODUCTS & E-COMMERCE INVENTORY VIEW (Image Upload + Shop Controls)
   // =========================================================================
   function renderProducts() {
-    const products = DB.getProducts();
-    const invoices = DB.getInvoices().filter(function (i) { return i.status === 'paid'; });
+    const products = DB.getProducts(false);
+    const sales = DB.getProductSalesSummary ? DB.getProductSalesSummary() : { byProduct: {}, posRevenue: 0, onlineRevenue: 0, totalRevenue: 0 };
     const q = state.prodSearch.trim().toLowerCase();
 
-    const soldMap = {};
-    let prodRevenue = 0;
-    invoices.forEach(function (inv) {
-      (inv.items || []).forEach(function (it) {
-        if (it.type === 'product') {
-          soldMap[it.ref_id] = (soldMap[it.ref_id] || 0) + Number(it.quantity || 1);
-          prodRevenue += Math.max(0, (it.price * it.quantity) - Number(it.discount || 0));
-        }
-      });
+    const categories = ['All'];
+    products.forEach(function (p) {
+      if (p.category && !categories.includes(p.category)) categories.push(p.category);
     });
 
     const filtered = products.filter(function (p) {
-      if (q && !p.name.toLowerCase().includes(q) && !(p.category || '').toLowerCase().includes(q)) return false;
+      if (state.prodCat !== 'All' && (p.category || 'Skincare') !== state.prodCat) return false;
+      if (q && !p.name.toLowerCase().includes(q) && !(p.category || '').toLowerCase().includes(q) && !(p.sku || '').toLowerCase().includes(q)) return false;
       if (state.prodStock === 'low' && (p.stock > 5 || p.stock === 0)) return false;
       if (state.prodStock === 'out' && p.stock > 0) return false;
       if (state.prodStock === 'in' && p.stock <= 5) return false;
@@ -1801,21 +1819,45 @@
       if (state.prodSort === 'stock-low') return a.stock - b.stock;
       if (state.prodSort === 'price-asc') return a.price - b.price;
       if (state.prodSort === 'price-desc') return b.price - a.price;
+      if (state.prodSort === 'sold-desc') return ((sales.byProduct[b.id] || {}).units || 0) - ((sales.byProduct[a.id] || {}).units || 0);
       return Number(b.id) - Number(a.id);
     });
 
-    const lowCount = products.filter(function (p) { return p.stock <= 5; }).length;
+    const lowCount = products.filter(function (p) { return Number(p.stock || 0) <= 5; }).length;
+    const liveWebCount = products.filter(function (p) { return p.showOnWeb !== false; }).length;
 
     return `
-      <div class="kpi-grid kpi-grid-3">
-        <div class="kpi-card"><div class="kpi-label">Total Products</div><div class="kpi-value">${products.length}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Low / Out of Stock (&le;5)</div><div class="kpi-value ${lowCount > 0 ? 'warning' : ''}">${lowCount}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Product Sales Revenue</div><div class="kpi-value success">${maskAmt(prodRevenue)}</div></div>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Catalog Products</div>
+          <div class="kpi-value">${products.length}</div>
+          <div class="kpi-sub tabular">${liveWebCount} live in public shop</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Low / Out of Stock (&le;5)</div>
+          <div class="kpi-value ${lowCount > 0 ? 'warning' : ''}">${lowCount}</div>
+          <div class="kpi-sub">Quick restock available</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Online Shop Revenue</div>
+          <div class="kpi-value gold">${maskAmt(sales.onlineRevenue)}</div>
+          <div class="kpi-sub">Website e-commerce sales</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Product Sales</div>
+          <div class="kpi-value success">${maskAmt(sales.totalRevenue)}</div>
+          <div class="kpi-sub">Online Shop + Clinic POS</div>
+        </div>
       </div>
 
       <div class="toolbar">
         <div class="toolbar-group">
-          <input type="search" class="input" placeholder="Search skincare inventory..." value="${esc(state.prodSearch)}" oninput="AAAdmin.setSimpleFilter('prodSearch', this.value)">
+          <input type="search" class="input" placeholder="Search product, SKU, category..." value="${esc(state.prodSearch)}" oninput="AAAdmin.setSimpleFilter('prodSearch', this.value)">
+          <select class="select" onchange="AAAdmin.setSimpleFilter('prodCat', this.value)">
+            ${categories.map(function (c) {
+              return `<option value="${esc(c)}" ${state.prodCat === c ? 'selected' : ''}>${esc(c === 'All' ? 'All Categories' : c)}</option>`;
+            }).join('')}
+          </select>
           <select class="select" onchange="AAAdmin.setSimpleFilter('prodStock', this.value)">
             <option value="all" ${state.prodStock === 'all' ? 'selected' : ''}>All Stock</option>
             <option value="in" ${state.prodStock === 'in' ? 'selected' : ''}>In Stock (&gt;5)</option>
@@ -1824,12 +1866,16 @@
           </select>
           <select class="select" onchange="AAAdmin.setSimpleFilter('prodSort', this.value)">
             <option value="latest" ${state.prodSort === 'latest' ? 'selected' : ''}>Newest</option>
+            <option value="sold-desc" ${state.prodSort === 'sold-desc' ? 'selected' : ''}>Best Sellers</option>
             <option value="stock-low" ${state.prodSort === 'stock-low' ? 'selected' : ''}>Lowest Stock First</option>
             <option value="price-asc" ${state.prodSort === 'price-asc' ? 'selected' : ''}>Price Low–High</option>
             <option value="price-desc" ${state.prodSort === 'price-desc' ? 'selected' : ''}>Price High–Low</option>
           </select>
         </div>
-        <button type="button" class="btn btn-primary" onclick="AAAdmin.openProductModal()">+ Add Product</button>
+        <div class="toolbar-group">
+          <a href="../shop.html" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">View Public Shop &nearr;</a>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openProductModal()">+ Add Product</button>
+        </div>
       </div>
 
       <div class="panel">
@@ -1842,23 +1888,43 @@
                   <th>Category</th>
                   <th>Price</th>
                   <th>Stock</th>
-                  <th>Units Sold</th>
+                  <th>Sales (Units / Rev)</th>
+                  <th>Storefront</th>
                   <th style="text-align:right;">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 ${filtered.map(function (p) {
                   const stBadge = p.stock === 0 ? '<span class="badge badge-danger">Out of Stock</span>' : (p.stock <= 5 ? `<span class="badge badge-warning">Low (${p.stock})</span>` : `<span class="badge badge-success">${p.stock} in stock</span>`);
+                  const stat = sales.byProduct[p.id] || { units: 0, revenue: 0 };
+                  const isLive = p.showOnWeb !== false;
                   return `
                     <tr>
-                      <td class="cell-primary">${esc(p.name)}</td>
-                      <td>${esc(p.category || 'Skincare')}</td>
-                      <td class="cell-primary tabular">${fmtRs(p.price)}</td>
+                      <td>
+                        <div style="display:flex; align-items:center; gap:12px;">
+                          <img src="${esc(resolveAdminImg(p.image))}" alt="" class="blog-list-thumb" style="width:52px; height:52px;">
+                          <div>
+                            <div class="cell-primary">${esc(p.name)}</div>
+                            <div class="cell-sub tabular">${esc(p.sku || 'PRD-' + p.id)}${p.size ? ' · ' + esc(p.size) : ''}${p.featured ? ' · Featured' : ''}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td><span class="badge badge-gold">${esc(p.category || 'Skincare')}</span></td>
+                      <td class="tabular">
+                        <div class="cell-primary">${fmtRs(p.price)}</div>
+                        ${Number(p.compare_price || 0) > Number(p.price || 0) ? `<div class="cell-sub" style="text-decoration:line-through;">${fmtRs(p.compare_price)}</div>` : ''}
+                      </td>
                       <td class="tabular">${stBadge}</td>
-                      <td class="tabular">${soldMap[p.id] || 0}</td>
+                      <td class="tabular">
+                        <div class="cell-primary">${stat.units} sold</div>
+                        <div class="cell-sub">${maskAmt(stat.revenue)}</div>
+                      </td>
+                      <td>
+                        <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleProductWeb(${p.id})">${isLive ? 'Live' : 'Hidden'}</button>
+                      </td>
                       <td style="text-align:right;">
                         <div class="actions-cell">
-                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.quickRestock(${p.id})">+10 Stock</button>
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.quickRestock(${p.id})">+10</button>
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openProductModal(${p.id})">Edit</button>
                           <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteProduct(${p.id})">&times;</button>
                         </div>
@@ -1868,29 +1934,139 @@
                 }).join('')}
               </tbody>
             </table>
-          ` : `<div class="empty-state"><h3>No products match</h3></div>`}
+          ` : `<div class="empty-state"><h3>No products match</h3><p>Click + Add Product to upload a new skincare or beauty item to the shop.</p></div>`}
         </div>
       </div>
     `;
   }
 
   function openProductModal(editId) {
-    const p = editId ? DB.getProducts().find(function (x) { return Number(x.id) === Number(editId); }) : null;
+    const p = editId ? DB.getProducts(false).find(function (x) { return Number(x.id) === Number(editId); }) : null;
+    state.prodDraftImage = p ? (p.image || 'assets/images/clinic-care.jpg') : 'assets/images/clinic-care.jpg';
+    const categories = ['Sunscreen', 'Serums', 'Moisturizer', 'Cleansers', 'Aftercare', 'Anti-Aging', 'Treatments', 'Beauty & Care'];
+    const curCat = p ? (p.category || 'Serums') : 'Serums';
+    if (!categories.includes(curCat)) categories.unshift(curCat);
+
     const body = `
       <form id="productModalForm">
         <input type="hidden" name="id" value="${p ? p.id : ''}">
         <div class="field-grid">
-          <div class="field full"><label>Product Name *</label><input name="name" class="input" value="${esc(p ? p.name : '')}" required></div>
-          <div class="field"><label>Category</label><input name="category" class="input" placeholder="e.g. Sunscreen, Serum" value="${esc(p ? p.category : 'Skincare')}"></div>
-          <div class="field"><label>Unit Price (Rs.) *</label><input name="price" type="number" min="0" class="input tabular" value="${p ? p.price : ''}" required></div>
-          <div class="field"><label>Stock Quantity *</label><input name="stock" type="number" min="0" class="input tabular" value="${p ? p.stock : 10}" required></div>
+          <div class="field full">
+            <label>Product Name *</label>
+            <input name="name" class="input" placeholder="e.g. Vitamin C 15% + Ferulic Radiance Serum" value="${esc(p ? p.name : '')}" required>
+          </div>
+          <div class="field">
+            <label>Category</label>
+            <select name="category" class="select">
+              ${categories.map(function (c) { return `<option value="${esc(c)}" ${curCat === c ? 'selected' : ''}>${esc(c)}</option>`; }).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label>SKU / Code</label>
+            <input name="sku" class="input tabular" placeholder="e.g. AA-SER-11" value="${esc(p ? p.sku : '')}">
+          </div>
+          <div class="field">
+            <label>Unit Price (Rs.) *</label>
+            <input name="price" type="number" min="0" class="input tabular" value="${p ? p.price : ''}" required>
+          </div>
+          <div class="field">
+            <label>Compare-At Price (Rs., Optional)</label>
+            <input name="compare_price" type="number" min="0" class="input tabular" placeholder="Optional original price" value="${p && p.compare_price ? p.compare_price : ''}">
+          </div>
+          <div class="field">
+            <label>Stock Quantity *</label>
+            <input name="stock" type="number" min="0" class="input tabular" value="${p ? p.stock : 15}" required>
+          </div>
+          <div class="field">
+            <label>Volume / Size</label>
+            <input name="size" class="input" placeholder="e.g. 30 ml, 50 ml, 150 ml" value="${esc(p ? p.size : '30 ml')}">
+          </div>
+          <div class="field">
+            <label>Badge Label (Optional)</label>
+            <input name="badge" class="input" placeholder="e.g. Best Seller, Clinic Choice" value="${esc(p ? p.badge : '')}">
+          </div>
+          <div class="field">
+            <label>Recommended Skin Type</label>
+            <input name="skin_type" class="input" placeholder="e.g. All Skin Types · Acne-Prone Safe" value="${esc(p ? p.skin_type : 'All Skin Types')}">
+          </div>
+
+          <div class="field full">
+            <label>Product Photo (Upload Image File or Choose Preset)</label>
+            <div class="blog-upload-box">
+              <img id="prodImgPreview" src="${esc(resolveAdminImg(state.prodDraftImage))}" alt="Product preview" class="blog-upload-thumb">
+              <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <label class="btn btn-primary btn-xs" style="cursor:pointer;">
+                    Upload Product Photo
+                    <input type="file" accept="image/*" style="display:none;" onchange="AAAdmin.handleProductImageUpload(this)">
+                  </label>
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setProdPresetImg('assets/images/clinic-care.jpg')">Skincare</button>
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setProdPresetImg('assets/images/clinic-hero.jpg')">Studio</button>
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setProdPresetImg('assets/images/clinic-suite.jpg')">Suite</button>
+                </div>
+                <input id="prodImageUrlInput" name="image" class="input" style="font-size:12.5px;" placeholder="Or paste image URL / path" value="${esc(state.prodDraftImage)}" oninput="AAAdmin.previewProdUrl(this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="field full">
+            <label>Short Card Summary</label>
+            <textarea name="short_desc" class="textarea" style="min-height:60px;" placeholder="1–2 lines displayed on shop catalog cards...">${esc(p ? p.short_desc : '')}</textarea>
+          </div>
+          <div class="field full">
+            <label>Full Clinical Description</label>
+            <textarea name="description" class="textarea" style="min-height:84px;" placeholder="Detailed benefits displayed on the product page...">${esc(p ? p.description : '')}</textarea>
+          </div>
+          <div class="field">
+            <label>Key Ingredients</label>
+            <input name="ingredients" class="input" placeholder="e.g. Niacinamide 10%, Zinc PCA..." value="${esc(p ? p.ingredients : '')}">
+          </div>
+          <div class="field">
+            <label>How to Use</label>
+            <input name="how_to_use" class="input" placeholder="e.g. Apply 3 drops morning &amp; night..." value="${esc(p ? p.how_to_use : '')}">
+          </div>
+          <div class="field full" style="flex-direction:row; gap:20px; flex-wrap:wrap;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="checkbox" name="showOnWeb" ${(!p || p.showOnWeb !== false) ? 'checked' : ''}> Show Live in Public Shop
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="checkbox" name="featured" ${(p && p.featured) ? 'checked' : ''}> Feature at Top of Shop
+            </label>
+          </div>
         </div>
       </form>
     `;
-    openModal(p ? 'Edit Product' : 'Add Skincare Product', body, `
+    openModal(p ? 'Edit Skincare Product' : 'Upload New Skincare Product', body, `
       <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
       <button type="button" class="btn btn-primary" onclick="AAAdmin.submitProductForm()">Save Product</button>
-    `);
+    `, 'modal-lg');
+  }
+
+  function handleProductImageUpload(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      const img = new Image();
+      img.onload = function () {
+        const maxW = 900;
+        const scale = img.width > maxW ? (maxW / img.width) : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+        state.prodDraftImage = compressed;
+        const prev = document.getElementById('prodImgPreview');
+        const urlInp = document.getElementById('prodImageUrlInput');
+        if (prev) prev.src = compressed;
+        if (urlInp) urlInp.value = compressed;
+        toast('Product photo uploaded & optimized', 'success');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
   }
 
   function submitProductForm() {
@@ -1901,19 +2077,203 @@
     const id = fd.get('id') ? Number(fd.get('id')) : null;
     const payload = {
       id: id,
-      name: fd.get('name'),
-      category: fd.get('category') || 'Skincare',
+      name: String(fd.get('name') || '').trim(),
+      sku: String(fd.get('sku') || '').trim(),
+      category: String(fd.get('category') || 'Skincare').trim(),
+      size: String(fd.get('size') || '').trim(),
       price: Number(fd.get('price') || 0),
+      compare_price: Number(fd.get('compare_price') || 0),
       stock: Number(fd.get('stock') || 0),
+      badge: String(fd.get('badge') || '').trim(),
+      skin_type: String(fd.get('skin_type') || '').trim(),
+      image: String(fd.get('image') || state.prodDraftImage || 'assets/images/clinic-care.jpg').trim(),
+      short_desc: String(fd.get('short_desc') || '').trim(),
+      description: String(fd.get('description') || '').trim(),
+      ingredients: String(fd.get('ingredients') || '').trim(),
+      how_to_use: String(fd.get('how_to_use') || '').trim(),
+      showOnWeb: f.querySelector('[name="showOnWeb"]').checked,
+      featured: f.querySelector('[name="featured"]').checked,
     };
     const doSave = function () {
       DB.saveProduct(payload);
       closeModal();
-      toast('Product saved', 'success');
+      toast(id ? 'Product updated & synced with shop' : 'Product published to skincare shop', 'success');
       render();
     };
     if (id) requireActionPassword('Edit Product', doSave);
     else doSave();
+  }
+
+  // =========================================================================
+  // 7B. ONLINE SHOP ORDERS & E-COMMERCE FULFILLMENT VIEW
+  // =========================================================================
+  function renderOrders() {
+    const allOrders = DB.getOrders ? DB.getOrders() : [];
+    const q = state.ordSearch.trim().toLowerCase();
+
+    const todayCount = allOrders.filter(function (o) { return DB.matchesPeriod(o.date, 'Today') && o.status !== 'cancelled'; }).length;
+    const weekCount = allOrders.filter(function (o) { return DB.matchesPeriod(o.date, 'ThisWeek') && o.status !== 'cancelled'; }).length;
+    const monthCount = allOrders.filter(function (o) { return DB.matchesPeriod(o.date, 'ThisMonth') && o.status !== 'cancelled'; }).length;
+
+    const pendingFulfill = allOrders.filter(function (o) { return o.status === 'pending' || o.status === 'confirmed' || o.status === 'packed'; }).length;
+    const deliveredCount = allOrders.filter(function (o) { return o.status === 'delivered'; }).length;
+    const paidRev = allOrders
+      .filter(function (o) { return o.status !== 'cancelled' && (o.payment_status === 'paid' || o.status === 'delivered'); })
+      .reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
+
+    const filtered = allOrders.filter(function (o) {
+      if (state.ordPeriod !== 'All' && !DB.matchesPeriod(o.date, state.ordPeriod)) return false;
+      if (state.ordStatus !== 'all' && o.status !== state.ordStatus) return false;
+      if (q) {
+        const hay = `${o.order_number} ${o.customer_name} ${o.customer_phone} ${o.city} ${o.address}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort(function (a, b) {
+      return `${b.date} ${b.id}`.localeCompare(`${a.date} ${a.id}`);
+    });
+
+    const periodTabs = [
+      { id: 'Today', label: 'Today', count: todayCount },
+      { id: 'ThisWeek', label: 'This Week', count: weekCount },
+      { id: 'ThisMonth', label: 'This Month', count: monthCount },
+      { id: 'All', label: 'All Orders', count: allOrders.length },
+    ];
+
+    return `
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Today's Shop Orders</div><div class="kpi-value">${todayCount}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Pending Fulfillment</div><div class="kpi-value warning">${pendingFulfill}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Delivered Orders</div><div class="kpi-value success">${deliveredCount}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Collected Shop Revenue</div><div class="kpi-value gold">${maskAmt(paidRev)}</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <div class="segmented">
+            ${periodTabs.map(function (t) {
+              return `<button type="button" class="seg-btn ${state.ordPeriod === t.id ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('ordPeriod','${t.id}')">${t.label} <span class="seg-count">${t.count}</span></button>`;
+            }).join('')}
+          </div>
+          <select class="select" onchange="AAAdmin.setSimpleFilter('ordStatus', this.value)">
+            <option value="all" ${state.ordStatus === 'all' ? 'selected' : ''}>All Statuses</option>
+            ${['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'].map(function (st) {
+              return `<option value="${st}" ${state.ordStatus === st ? 'selected' : ''}>${st.charAt(0).toUpperCase() + st.slice(1)}</option>`;
+            }).join('')}
+          </select>
+          <input type="search" class="input" placeholder="Search order #, customer, city..." value="${esc(state.ordSearch)}" oninput="AAAdmin.setSimpleFilter('ordSearch', this.value)">
+        </div>
+        <a href="../shop.html" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">Open Public Shop &nearr;</a>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          ${filtered.length ? `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Order # &amp; Date</th>
+                  <th>Customer &amp; Delivery</th>
+                  <th>Items</th>
+                  <th>Payment</th>
+                  <th>Total</th>
+                  <th>Fulfillment Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(function (o) {
+                  return `
+                    <tr>
+                      <td class="tabular">
+                        <div class="cell-primary">${esc(o.order_number)}</div>
+                        <div class="cell-sub">${fmtDate(o.date)}</div>
+                      </td>
+                      <td>
+                        <div class="cell-primary">${esc(o.customer_name)}</div>
+                        <div class="cell-sub tabular">${esc(o.customer_phone)} &middot; ${esc(o.city)}</div>
+                      </td>
+                      <td>
+                        <div>${(o.items || []).reduce(function (s, i) { return s + Number(i.quantity || 1); }, 0)} item${(o.items || []).length === 1 ? '' : 's'}</div>
+                        <div class="cell-sub">${(o.items || []).map(function (i) { return `${esc(i.name)} ×${i.quantity}`; }).join(', ').slice(0, 56)}</div>
+                      </td>
+                      <td>
+                        <div><strong>${esc(o.payment_method)}</strong> ${statusBadge(o.payment_status || 'pending')}</div>
+                        ${o.payment_ref ? `<div class="cell-sub tabular">Ref: ${esc(o.payment_ref)}</div>` : ''}
+                      </td>
+                      <td class="cell-primary tabular">${maskAmt(o.total)}</td>
+                      <td>
+                        <select class="select" style="min-height:32px; font-size:12.5px;" onchange="AAAdmin.setOrderStatus(${o.id}, this.value)">
+                          ${['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'].map(function (st) {
+                            return `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st.charAt(0).toUpperCase() + st.slice(1)}</option>`;
+                          }).join('')}
+                        </select>
+                      </td>
+                      <td style="text-align:right;">
+                        <div class="actions-cell">
+                          <button type="button" class="wa-remind-btn" title="Send WhatsApp status update to customer" onclick="AAAdmin.sendOrderWhatsApp(${o.id})">${WA_ICON_SVG}<span>WhatsApp</span></button>
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleOrderPayment(${o.id})">${o.payment_status === 'paid' ? 'Unpaid' : 'Mark Paid'}</button>
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.viewOrderSlip(${o.id})">Slip</button>
+                          <button type="button" class="btn-icon danger" title="Delete Order" onclick="AAAdmin.deleteOrder(${o.id})">&times;</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="empty-state"><h3>No shop orders in this view</h3><p>Customer orders placed on your Skincare Shop checkout appear here automatically with live stock deduction.</p></div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  function viewOrderSlip(id) {
+    const o = DB.getOrderById(id);
+    if (!o) return;
+    const cfg = DB.getSettings();
+    const html = `
+      <div style="border:1px solid var(--border); padding:24px; background:#fff;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:16px;">
+          <div>
+            <h3 style="margin:0; font-size:19px;">${esc(cfg.clinicName)} — Skincare Dispatch Slip</h3>
+            <div class="cell-sub">${esc(cfg.shortAddress)} · ${esc(cfg.phone)}</div>
+          </div>
+          <div class="tabular" style="text-align:right;">
+            <strong>${esc(o.order_number)}</strong>
+            <div class="cell-sub">${fmtDate(o.date)} · ${esc(String(o.status || '').toUpperCase())}</div>
+          </div>
+        </div>
+        <div class="field-grid" style="margin-bottom:16px;">
+          <div><div class="kpi-label">Customer</div><strong>${esc(o.customer_name)}</strong><div class="cell-sub tabular">${esc(o.customer_phone)}</div></div>
+          <div><div class="kpi-label">Delivery Address</div><strong>${esc(o.city)}</strong><div class="cell-sub">${esc(o.address)}</div></div>
+          <div><div class="kpi-label">Payment Method</div><strong>${esc(o.payment_method)} (${esc(o.payment_status)})</strong>${o.payment_ref ? `<div class="cell-sub">Ref: ${esc(o.payment_ref)}</div>` : ''}</div>
+          <div><div class="kpi-label">Customer Notes</div><div>${esc(o.notes || 'None')}</div></div>
+        </div>
+        <table class="data-table" style="margin-bottom:14px;">
+          <thead><tr><th>Product</th><th>Qty</th><th style="text-align:right;">Price</th><th style="text-align:right;">Line Total</th></tr></thead>
+          <tbody>
+            ${(o.items || []).map(function (it) {
+              return `<tr>
+                <td class="cell-primary">${esc(it.name)}${it.size ? ' (' + esc(it.size) + ')' : ''}</td>
+                <td class="tabular">${it.quantity}</td>
+                <td style="text-align:right;" class="tabular">${fmtRs(it.price)}</td>
+                <td style="text-align:right;" class="tabular"><strong>${fmtRs(it.price * it.quantity)}</strong></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; font-size:13.5px;">
+          <div class="tabular">Subtotal: <strong>${fmtRs(o.subtotal)}</strong></div>
+          <div class="tabular">Delivery: <strong>${Number(o.shipping || 0) === 0 ? 'Complimentary' : fmtRs(o.shipping)}</strong></div>
+          <div class="tabular" style="font-size:16px; margin-top:4px;">Grand Total: <strong>${fmtRs(o.total)}</strong></div>
+        </div>
+      </div>
+    `;
+    openModal(`Order Packing Slip · ${o.order_number}`, html, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Close</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">Print Packing Slip</button>
+    `, 'modal-lg');
   }
 
   // =========================================================================
@@ -2399,18 +2759,24 @@
     const invoices = DB.getInvoices().filter(function (i) {
       return i.status === 'paid' && DB.matchesPeriod(i.date, period, state.repCustom);
     });
+    const paidOrders = (DB.getOrders ? DB.getOrders() : []).filter(function (o) {
+      return o.status !== 'cancelled' && (o.payment_status === 'paid' || o.status === 'delivered') && DB.matchesPeriod(o.date, period, state.repCustom);
+    });
     const expenses = DB.getExpenses().filter(function (e) {
       return DB.matchesPeriod(e.date, period, state.repCustom);
     });
 
-    const grossSales = invoices.reduce(function (s, i) { return s + Number(i.subtotal || i.total || 0); }, 0);
+    const shopNet = paidOrders.reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
+    const grossSales = invoices.reduce(function (s, i) { return s + Number(i.subtotal || i.total || 0); }, 0) + shopNet;
     const totalDiscounts = invoices.reduce(function (s, i) { return s + Number(i.item_discount || 0) + Number(i.discount || 0); }, 0);
-    const netSales = invoices.reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+    const netSales = invoices.reduce(function (s, i) { return s + Number(i.total || 0); }, 0) + shopNet;
     const totalExpenses = expenses.reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
     const netProfit = netSales - totalExpenses;
 
-    const cashTotal = invoices.reduce(function (s, i) { return s + Number(i.cash_amount || 0); }, 0);
-    const onlineTotal = invoices.reduce(function (s, i) { return s + Number(i.online_amount || 0); }, 0);
+    const cashTotal = invoices.reduce(function (s, i) { return s + Number(i.cash_amount || 0); }, 0) +
+      paidOrders.filter(function (o) { return o.payment_method !== 'Online'; }).reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
+    const onlineTotal = invoices.reduce(function (s, i) { return s + Number(i.online_amount || 0); }, 0) +
+      paidOrders.filter(function (o) { return o.payment_method === 'Online'; }).reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
 
     const servAgg = {};
     const prodAgg = {};
@@ -2433,6 +2799,16 @@
           docCount += Number(it.quantity || 1);
           docNet += net;
         }
+      });
+    });
+
+    paidOrders.forEach(function (ord) {
+      (ord.items || []).forEach(function (it) {
+        const net = Number(it.price || 0) * Number(it.quantity || 1);
+        prodNet += net;
+        if (!prodAgg[it.name]) prodAgg[it.name] = { qty: 0, net: 0 };
+        prodAgg[it.name].qty += Number(it.quantity || 1);
+        prodAgg[it.name].net += net;
       });
     });
 
@@ -2871,6 +3247,7 @@
       patients: renderPatients,
       sessions: renderSessions,
       billing: renderBilling,
+      orders: renderOrders,
       services: renderServices,
       products: renderProducts,
       doctors: renderDoctors,
@@ -3024,9 +3401,30 @@
     },
 
     openProductModal: openProductModal,
+    handleProductImageUpload: handleProductImageUpload,
+    setProdPresetImg: function (path) {
+      state.prodDraftImage = path;
+      const prev = document.getElementById('prodImgPreview');
+      const inp = document.getElementById('prodImageUrlInput');
+      if (prev) prev.src = resolveAdminImg(path);
+      if (inp) inp.value = path;
+    },
+    previewProdUrl: function (val) {
+      state.prodDraftImage = val;
+      const prev = document.getElementById('prodImgPreview');
+      if (prev && val.trim()) prev.src = resolveAdminImg(val.trim());
+    },
     submitProductForm: submitProductForm,
+    toggleProductWeb: function (id) {
+      const p = DB.getProducts(false).find(function (x) { return Number(x.id) === Number(id); });
+      if (!p) return;
+      const next = p.showOnWeb === false ? true : false;
+      DB.saveProduct(Object.assign({}, p, { showOnWeb: next }));
+      toast(next ? `${p.name} is now live in shop` : `${p.name} hidden from public shop`, 'success');
+      render();
+    },
     quickRestock: function (id) {
-      const p = DB.getProducts().find(function (x) { return Number(x.id) === Number(id); });
+      const p = DB.getProducts(false).find(function (x) { return Number(x.id) === Number(id); });
       if (!p) return;
       DB.saveProduct(Object.assign({}, p, { stock: Number(p.stock || 0) + 10 }));
       toast(`Added +10 stock to ${p.name}`, 'success');
@@ -3037,6 +3435,32 @@
         if (!confirm('Delete this product?')) return;
         DB.deleteProduct(id);
         toast('Product deleted');
+        render();
+      });
+    },
+
+    setOrderStatus: function (id, status) {
+      const ord = DB.updateOrderStatus(id, status);
+      if (ord) toast(`Order ${ord.order_number} marked ${status}`, 'success');
+      render();
+    },
+    toggleOrderPayment: function (id) {
+      const ord = DB.toggleOrderPayment(id);
+      if (ord) toast(`Order ${ord.order_number} payment: ${ord.payment_status}`, 'success');
+      render();
+    },
+    sendOrderWhatsApp: function (id) {
+      const ord = DB.getOrderById(id);
+      if (!ord) return;
+      window.open(DB.buildOrderWhatsAppUrl(ord, true), '_blank', 'noopener');
+      toast(`WhatsApp order update opened for ${ord.customer_name}`, 'success');
+    },
+    viewOrderSlip: viewOrderSlip,
+    deleteOrder: function (id) {
+      requireActionPassword('Delete Shop Order', function () {
+        if (!confirm('Delete this shop order and restore product stock?')) return;
+        DB.deleteOrder(id);
+        toast('Shop order deleted');
         render();
       });
     },

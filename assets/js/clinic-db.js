@@ -10,6 +10,7 @@
   'use strict';
 
   const STORAGE_KEY = 'aa_clinic_db_v1';
+  const CART_KEY = 'aa_shop_cart_v1';
 
   function escapeHtml(str) {
     if (str === null || str === undefined) return '';
@@ -110,6 +111,10 @@
       address: 'Ground Floor, Shop #1, City Center Plaza, Gate #1, New City Phase 2, Wah Cantt, Punjab 47040',
       shortAddress: 'Shop #1, City Center Plaza, New City Phase 2, Wah Cantt',
       hours: 'Mon – Sat · 11:00 AM – 8:00 PM',
+      shipping_fee: 250,
+      free_shipping_threshold: 5000,
+      bank_account_title: 'Aesthetic Aura Clinic — Dr. Maryum Qazi',
+      bank_wallet: '0300 0140566 (JazzCash / Easypaisa / Raast)',
       reminder_template: 'Assalam-o-Alaikum {patient}! This is a gentle visit reminder from {clinic} ({subtitle}) for your {service} appointment on {date} at {time}. Location: {address}. Please reply to confirm or let us know if you need to reschedule.',
       admin_password: 'aura2026',
       action_password: '',
@@ -481,12 +486,270 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
   function defaultProducts() {
     const now = new Date().toISOString();
     return [
-      { id: 1, name: 'Skintuition Soleil Defense SPF 50+ PA+++', category: 'Sunscreen', price: 2450, stock: 24, created_at: now },
-      { id: 2, name: 'Barrier Repair Ceramide Moisturizer', category: 'Moisturizer', price: 2800, stock: 18, created_at: now },
-      { id: 3, name: 'Vitamin C + Ferulic Brightening Serum', category: 'Serum', price: 3200, stock: 14, created_at: now },
-      { id: 4, name: 'Niacinamide 10% + Zinc Clarity Serum', category: 'Serum', price: 2200, stock: 16, created_at: now },
-      { id: 5, name: 'Gentle Amino Acid Clinical Cleanser', category: 'Cleanser', price: 1850, stock: 20, created_at: now },
-      { id: 6, name: 'Post-Laser Centella Soothing Gel', category: 'Aftercare', price: 1950, stock: 12, created_at: now },
+      {
+        id: 1,
+        slug: 'skintuition-soleil-defense-spf-50',
+        sku: 'AA-SUN-01',
+        name: 'Skintuition Soleil Defense SPF 50+ PA+++',
+        category: 'Sunscreen',
+        size: '50 ml',
+        price: 2450,
+        compare_price: 2850,
+        stock: 24,
+        badge: 'Best Seller',
+        image: 'assets/images/clinic-care.jpg',
+        skin_type: 'All Skin Types · Acne-Prone Safe',
+        short_desc: 'Zero-white-cast broad-spectrum clinical sunscreen enriched with Centella Asiatica, Vitamin C, and Vitamin E.',
+        description: 'Formulated specifically for humid South Asian climates and post-procedure skin. Soleil Defense SPF 50+ PA+++ shields against UVA, UVB, and visible light without greasy residue or pore congestion, making daily reapplication effortless.',
+        ingredients: 'Tinosorb M, Uvinul A Plus, Centella Asiatica Extract, Vitamin C (SAP), Vitamin E, Hyaluronic Acid.',
+        how_to_use: 'Apply two finger-lengths evenly over face, neck, and ears 15 minutes before sun exposure. Reapply every 2–3 hours outdoors.',
+        featured: true,
+        showOnWeb: true,
+        created_at: now,
+      },
+      {
+        id: 2,
+        slug: 'barrier-repair-ceramide-moisturizer',
+        sku: 'AA-MOI-02',
+        name: 'Barrier Repair Ceramide Moisturizer',
+        category: 'Moisturizer',
+        size: '50 ml',
+        price: 2800,
+        compare_price: 3200,
+        stock: 18,
+        badge: 'Clinic Choice',
+        image: 'assets/images/clinic-hero.jpg',
+        skin_type: 'Dry, Sensitive & Post-Peel Skin',
+        short_desc: 'Triple-ceramide and panthenol cream that restores compromised lipid barriers and calms redness overnight.',
+        description: 'Designed for skin recovering from retinoids, chemical peels, or environmental dryness. Mimics natural skin lipids with bio-identical ceramides (NP, AP, EOP), cholesterol, and 5% panthenol for deep, breathable hydration.',
+        ingredients: 'Ceramide NP, Ceramide AP, Ceramide EOP, Panthenol (5%), Squalane, Madecassoside, Shea Butter Esters.',
+        how_to_use: 'Massage a pea-sized amount onto clean, slightly damp skin morning and evening. Layer after serums and before SPF.',
+        featured: true,
+        showOnWeb: true,
+        created_at: now,
+      },
+      {
+        id: 3,
+        slug: 'vitamin-c-ferulic-radiance-serum',
+        sku: 'AA-SER-03',
+        name: 'Vitamin C 15% + Ferulic Radiance Serum',
+        category: 'Serums',
+        size: '30 ml',
+        price: 3200,
+        compare_price: 3750,
+        stock: 14,
+        badge: 'Best Seller',
+        image: 'assets/images/clinic-care.jpg',
+        skin_type: 'Dull, Uneven & Sun-Damaged Skin',
+        short_desc: 'Stabilized L-Ascorbic Acid with Ferulic Acid and Vitamin E to visibly brighten dullness and defend against UV free radicals.',
+        description: 'Our dermatologist-favorite antioxidant serum targets stubborn dullness, post-summer tan, and early photoaging. Stabilized at optimal clinical pH so it absorbs swiftly without stickiness.',
+        ingredients: '15% L-Ascorbic Acid, 0.5% Ferulic Acid, 1% Tocopherol (Vitamin E), Sodium Hyaluronate, Propanediol.',
+        how_to_use: 'Apply 3–4 drops onto dry skin every morning after cleansing, followed immediately by moisturizer and broad-spectrum SPF 50+.',
+        featured: true,
+        showOnWeb: true,
+        created_at: now,
+      },
+      {
+        id: 4,
+        slug: 'niacinamide-10-zinc-clarity-serum',
+        sku: 'AA-SER-04',
+        name: 'Niacinamide 10% + Zinc Clarity Serum',
+        category: 'Serums',
+        size: '30 ml',
+        price: 2200,
+        compare_price: 0,
+        stock: 16,
+        badge: 'Oil Control',
+        image: 'assets/images/clinic-suite.jpg',
+        skin_type: 'Oily, Combination & Blemish-Prone',
+        short_desc: 'Balances excess sebum, minimizes enlarged pore appearance, and calms active breakout redness.',
+        description: 'A lightweight, fragrance-free clinical formula pairing 10% pharmaceutical-grade Niacinamide with 1% Zinc PCA to refine skin texture, regulate T-zone shine, and fade post-acne blotchiness.',
+        ingredients: 'Niacinamide (10%), Zinc PCA (1%), Acetyl Glucosamine, Allantoin, Glycerin.',
+        how_to_use: 'Apply 3 drops to cleansed skin morning and night. Follow with a non-comedogenic moisturizer.',
+        featured: true,
+        showOnWeb: true,
+        created_at: now,
+      },
+      {
+        id: 5,
+        slug: 'gentle-amino-acid-clinical-cleanser',
+        sku: 'AA-CLN-05',
+        name: 'Gentle Amino Acid Clinical Cleanser',
+        category: 'Cleansers',
+        size: '150 ml',
+        price: 1850,
+        compare_price: 0,
+        stock: 20,
+        badge: 'Daily Essential',
+        image: 'assets/images/clinic-hero.jpg',
+        skin_type: 'All Skin Types · Sensitive Safe',
+        short_desc: 'Soap-free pH 5.5 gel cleanser that lifts sunscreen, excess oil, and urban dust without stripping natural moisture.',
+        description: 'Harsh foaming face washes trigger rebound oiliness and barrier irritation. This silky amino-acid surfactant gel leaves skin supple, clean, and balanced before active serums or clinic treatments.',
+        ingredients: 'Sodium Cocoyl Glutamate, Oat Amino Acids, Panthenol, Chamomile Extract, Glycerin.',
+        how_to_use: 'Emulsify one pump with lukewarm water, massage gently for 45–60 seconds, and rinse thoroughly morning and night.',
+        featured: false,
+        showOnWeb: true,
+        created_at: now,
+      },
+      {
+        id: 6,
+        slug: 'post-laser-centella-soothing-gel',
+        sku: 'AA-AFT-06',
+        name: 'Post-Laser Centella Soothing Gel',
+        category: 'Aftercare',
+        size: '100 ml',
+        price: 1950,
+        compare_price: 2300,
+        stock: 12,
+        badge: 'Laser Safe',
+        image: 'assets/images/clinic-suite.jpg',
+        skin_type: 'Post-Laser, PRP & Reactive Skin',
+        short_desc: 'Cooling, alcohol-free recovery gel designed for immediate calm after Q-Switch laser, diode hair removal, or microneedling.',
+        description: 'Recommended directly in our Wah Cantt treatment suites following energy-based procedures. High-purity Centella Asiatica and Bisabolol cool thermal redness while maintaining a clean, non-occlusive shield.',
+        ingredients: 'Centella Asiatica Leaf Water (70%), Madecassoside, Bisabolol, Allantoin, Beta-Glucan.',
+        how_to_use: 'Apply a generous soothing layer 2–3 times daily for 3–5 days post-procedure, or whenever skin feels flushed.',
+        featured: true,
+        showOnWeb: true,
+        created_at: now,
+      },
+      {
+        id: 7,
+        slug: 'retinol-peptide-night-renewal-cream',
+        sku: 'AA-ANT-07',
+        name: 'Retinol 0.3% + Peptide Night Renewal Cream',
+        category: 'Anti-Aging',
+        size: '30 ml',
+        price: 3600,
+        compare_price: 4100,
+        stock: 15,
+        badge: 'Night Care',
+        image: 'assets/images/clinic-care.jpg',
+        skin_type: 'Fine Lines, Texture & Mature Skin',
+        short_desc: 'Slow-release encapsulated retinol buffered with signal peptides and ceramides for smooth renewal without peeling.',
+        description: 'Engineered for progressive collagen support and refined skin tone. Encapsulation delivers retinol steadily overnight to soften fine lines and sun damage while minimizing retinoid irritation.',
+        ingredients: 'Encapsulated Retinol (0.3%), Palmitoyl Tripeptide-1, Ceramide NP, Squalane, Niacinamide.',
+        how_to_use: 'Apply a pea-sized amount to dry skin 2–3 nights per week initially, increasing as tolerated. Always wear SPF 50+ the next morning.',
+        featured: true,
+        showOnWeb: true,
+        created_at: now,
+      },
+      {
+        id: 8,
+        slug: 'azelaic-acid-10-pigment-corrector',
+        sku: 'AA-TRT-08',
+        name: 'Azelaic Acid 10% Pigment Corrector',
+        category: 'Treatments',
+        size: '30 ml',
+        price: 2650,
+        compare_price: 0,
+        stock: 19,
+        badge: 'Melasma Care',
+        image: 'assets/images/clinic-hero.jpg',
+        skin_type: 'Melasma, Redness & Post-Acne Marks',
+        short_desc: 'Dermatologist-trusted azelaic suspension that gently fades stubborn dark patches, post-acne spots, and redness.',
+        description: 'A gentle yet high-impact brightening emulsion suitable for melanin-rich skin tones. Calmly inhibits uneven pigment signaling while unclogging congested pores and soothing rosacea-prone cheeks.',
+        ingredients: 'Azelaic Acid (10%), Tranexamic Acid (2%), Licorice Root Extract, Bisabolol.',
+        how_to_use: 'Smooth a thin layer over affected areas or full face once daily in the evening, followed by moisturizer.',
+        featured: false,
+        showOnWeb: true,
+        created_at: now,
+      },
+      {
+        id: 9,
+        slug: 'hyaluronic-b5-deep-plumping-serum',
+        sku: 'AA-SER-09',
+        name: 'Hyaluronic Acid + B5 Deep Plumping Serum',
+        category: 'Serums',
+        size: '30 ml',
+        price: 2400,
+        compare_price: 2750,
+        stock: 22,
+        badge: 'Hydration',
+        image: 'assets/images/clinic-suite.jpg',
+        skin_type: 'Dehydrated & Combination Skin',
+        short_desc: 'Multi-molecular hyaluronic acid complex with Vitamin B5 for instant glass-skin bounce and long-lasting hydration.',
+        description: 'Combines low, medium, and high molecular weights of hyaluronic acid to draw moisture across multiple surface layers without heaviness—ideal underneath daily makeup or clinical sunscreens.',
+        ingredients: 'Multi-Weight Sodium Hyaluronate (2%), Panthenol (Vitamin B5), Polyglutamic Acid, Tremella Extract.',
+        how_to_use: 'Press 3–4 drops into damp skin morning and evening, then lock in with Barrier Repair Moisturizer.',
+        featured: false,
+        showOnWeb: true,
+        created_at: now,
+      },
+      {
+        id: 10,
+        slug: 'silk-peptide-lip-eye-repair-balm',
+        sku: 'AA-BTY-10',
+        name: 'Silk Peptide Lip & Under-Eye Repair Balm',
+        category: 'Beauty & Care',
+        size: '15 ml',
+        price: 1750,
+        compare_price: 0,
+        stock: 25,
+        badge: 'New Arrival',
+        image: 'assets/images/clinic-care.jpg',
+        skin_type: 'Delicate Eye & Lip Contours',
+        short_desc: 'Fragrance-free cushion balm with caffeine, peptides, and botanical squalane to soften dry lips and brighten tired under-eyes.',
+        description: 'A refined clinical beauty staple that restores smoothness to chapped lips and delicate orbital skin without stinging or heaviness. Leaves a soft satin sheen suitable for bare-skin days or under concealer.',
+        ingredients: 'Tripeptide-5, Caffeine (1%), Squalane, Ceramide NP, Rosehip Seed Oil, Vitamin E.',
+        how_to_use: 'Dab gently along the orbital bone and across lips morning, night, and anytime extra comfort is needed.',
+        featured: false,
+        showOnWeb: true,
+        created_at: now,
+      },
+    ];
+  }
+
+  function defaultOrders() {
+    const today = todayISO();
+    const yesterday = offsetDateISO(-1);
+    const now = new Date().toISOString();
+    return [
+      {
+        id: 1,
+        order_number: 'ORD-2612-101',
+        customer_name: 'Sadia Nawaz',
+        customer_phone: '0321 8845120',
+        email: 'sadia.nawaz@example.com',
+        city: 'Wah Cantt',
+        address: 'House 14-B, Street 6, New City Phase 2, Wah Cantt',
+        notes: 'Call reception before delivery please.',
+        items: [
+          { product_id: 1, name: 'Skintuition Soleil Defense SPF 50+ PA+++', price: 2450, quantity: 1, image: 'assets/images/clinic-care.jpg', size: '50 ml' },
+          { product_id: 3, name: 'Vitamin C 15% + Ferulic Radiance Serum', price: 3200, quantity: 1, image: 'assets/images/clinic-care.jpg', size: '30 ml' },
+        ],
+        subtotal: 5650,
+        shipping: 0,
+        total: 5650,
+        payment_method: 'Online',
+        payment_ref: 'JC-894120',
+        payment_status: 'paid',
+        status: 'confirmed',
+        date: today,
+        created_at: now,
+      },
+      {
+        id: 2,
+        order_number: 'ORD-2612-102',
+        customer_name: 'Zainab Waheed',
+        customer_phone: '0334 6109245',
+        email: '',
+        city: 'Islamabad',
+        address: 'Apartment 4, Sector F-10/3, Islamabad',
+        notes: 'Deliver after 2 PM.',
+        items: [
+          { product_id: 2, name: 'Barrier Repair Ceramide Moisturizer', price: 2800, quantity: 1, image: 'assets/images/clinic-hero.jpg', size: '50 ml' },
+          { product_id: 6, name: 'Post-Laser Centella Soothing Gel', price: 1950, quantity: 1, image: 'assets/images/clinic-suite.jpg', size: '100 ml' },
+        ],
+        subtotal: 4750,
+        shipping: 250,
+        total: 5000,
+        payment_method: 'COD',
+        payment_ref: '',
+        payment_status: 'paid',
+        status: 'delivered',
+        date: yesterday,
+        created_at: now,
+      },
     ];
   }
 
@@ -495,7 +758,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
     const inTwoDays = offsetDateISO(2);
     const now = new Date().toISOString();
     return {
-      version: 2,
+      version: 3,
       updatedAt: now,
       nextIds: {
         patients: 4,
@@ -503,7 +766,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         services: 15,
         appointments: 4,
         sessions: 3,
-        products: 7,
+        products: 11,
+        orders: 3,
         invoices: 3,
         employees: 3,
         expenses: 3,
@@ -514,6 +778,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       doctors: defaultDoctors(),
       services: defaultServices(),
       products: defaultProducts(),
+      orders: defaultOrders(),
       blogs: defaultBlogs(),
       expense_categories: ['General', 'Rent', 'Utility', 'Salary', 'Supplies', 'Marketing'],
       employee_roles: ['Doctor', 'Receptionist', 'Nurse', 'Laser Technician', 'Manager', 'Accountant'],
@@ -724,7 +989,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           let migrated = false;
           parsed.settings = Object.assign(defaultSettings(), parsed.settings || {});
           parsed.nextIds = Object.assign(
-            { patients: 1, doctors: 1, services: 1, appointments: 1, sessions: 1, products: 1, invoices: 1, employees: 1, expenses: 1, attendance: 1, blogs: 6 },
+            { patients: 1, doctors: 1, services: 1, appointments: 1, sessions: 1, products: 11, orders: 3, invoices: 1, employees: 1, expenses: 1, attendance: 1, blogs: 6 },
             parsed.nextIds || {}
           );
           ['patients', 'doctors', 'services', 'appointments', 'sessions', 'products', 'invoices', 'employees', 'expenses', 'attendance'].forEach(function (k) {
@@ -734,7 +999,36 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           if (!Array.isArray(parsed.blogs)) {
             parsed.blogs = defaultBlogs();
             parsed.nextIds.blogs = 6;
-            parsed.version = 2;
+            migrated = true;
+          }
+          // Seamlessly migrate v1/v2 users to full e-commerce skincare catalog (10 products) + orders
+          if (!Array.isArray(parsed.orders)) {
+            parsed.orders = defaultOrders();
+            parsed.nextIds.orders = 3;
+            migrated = true;
+          }
+          if ((parsed.version || 1) < 3) {
+            const richDefaults = defaultProducts();
+            const existingById = {};
+            parsed.products.forEach(function (p) { existingById[Number(p.id)] = p; });
+            richDefaults.forEach(function (defProd) {
+              const ex = existingById[defProd.id];
+              if (!ex) {
+                parsed.products.push(defProd);
+              } else if (!ex.slug || !ex.image || !ex.short_desc) {
+                Object.assign(ex, defProd, {
+                  stock: ex.stock !== undefined ? ex.stock : defProd.stock,
+                  price: ex.price !== undefined ? ex.price : defProd.price,
+                });
+              }
+            });
+            parsed.products.forEach(function (p) {
+              if (!p.slug) p.slug = slugify(p.name);
+              if (!p.image) p.image = 'assets/images/clinic-care.jpg';
+              if (p.showOnWeb === undefined) p.showOnWeb = true;
+            });
+            parsed.nextIds.products = Math.max(Number(parsed.nextIds.products || 1), parsed.products.length + 1, 11);
+            parsed.version = 3;
             migrated = true;
           }
           if (!Array.isArray(parsed.expense_categories) || !parsed.expense_categories.length) {
@@ -1144,31 +1438,65 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       saveState(state);
     },
 
-    // ── Products ──
-    getProducts: function () {
-      return loadState().products;
+    // ── Products & E-Commerce Catalog ──
+    getProducts: function (webOnly) {
+      const list = loadState().products || [];
+      return webOnly ? list.filter(function (p) { return p.showOnWeb !== false; }) : list;
+    },
+
+    getProductById: function (id) {
+      return (loadState().products || []).find(function (p) { return Number(p.id) === Number(id); }) || null;
+    },
+
+    getProductBySlug: function (slug) {
+      const target = String(slug || '').trim().toLowerCase();
+      return (loadState().products || []).find(function (p) {
+        return String(p.slug || '').toLowerCase() === target || String(p.id) === target;
+      }) || null;
     },
 
     saveProduct: function (data) {
       const state = loadState();
+      const cleanName = String(data.name || '').trim();
+      const cleanSlug = String(data.slug || '').trim() || slugify(cleanName);
       if (data.id) {
         const idx = state.products.findIndex(function (p) { return Number(p.id) === Number(data.id); });
         if (idx >= 0) {
           state.products[idx] = Object.assign({}, state.products[idx], data, {
             id: Number(data.id),
+            name: cleanName || state.products[idx].name,
+            slug: cleanSlug,
+            category: String(data.category || state.products[idx].category || 'Skincare').trim(),
             price: Number(data.price || 0),
-            stock: Number(data.stock || 0),
+            compare_price: Number(data.compare_price || 0),
+            stock: Math.max(0, Number(data.stock || 0)),
+            showOnWeb: data.showOnWeb !== false,
+            featured: Boolean(data.featured),
           });
           saveState(state);
           return state.products[idx];
         }
       }
+      const id = nextId(state, 'products');
       const record = {
-        id: nextId(state, 'products'),
-        name: String(data.name || '').trim(),
+        id: id,
+        slug: cleanSlug,
+        sku: String(data.sku || `AA-PRD-${String(id).padStart(2, '0')}`).trim(),
+        name: cleanName,
         category: String(data.category || 'Skincare').trim(),
+        size: String(data.size || '30 ml').trim(),
         price: Number(data.price || 0),
-        stock: Number(data.stock || 0),
+        compare_price: Number(data.compare_price || 0),
+        stock: Math.max(0, Number(data.stock || 0)),
+        badge: String(data.badge || '').trim(),
+        image: String(data.image || 'assets/images/clinic-care.jpg').trim(),
+        skin_type: String(data.skin_type || 'All Skin Types').trim(),
+        short_desc: String(data.short_desc || '').trim(),
+        description: String(data.description || '').trim(),
+        ingredients: String(data.ingredients || '').trim(),
+        how_to_use: String(data.how_to_use || '').trim(),
+        featured: Boolean(data.featured),
+        showOnWeb: data.showOnWeb !== false,
         created_at: new Date().toISOString(),
       };
       state.products.unshift(record);
@@ -1181,6 +1509,266 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       const numId = Number(id);
       state.products = state.products.filter(function (p) { return Number(p.id) !== numId; });
       saveState(state);
+    },
+
+    // ── Shopping Cart Engine (Persisted in localStorage) ──
+    getCart: function () {
+      try {
+        const raw = localStorage.getItem(CART_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(arr)) return [];
+        const products = loadState().products || [];
+        return arr.map(function (entry) {
+          const prod = products.find(function (p) { return Number(p.id) === Number(entry.product_id); });
+          if (!prod || prod.showOnWeb === false) return null;
+          const maxQty = Math.max(0, Number(prod.stock || 0));
+          if (maxQty === 0) return null;
+          return {
+            product_id: prod.id,
+            slug: prod.slug,
+            name: prod.name,
+            category: prod.category,
+            size: prod.size || '',
+            price: Number(prod.price || 0),
+            image: prod.image || 'assets/images/clinic-care.jpg',
+            stock: maxQty,
+            quantity: Math.min(Math.max(1, Number(entry.quantity || 1)), maxQty),
+          };
+        }).filter(Boolean);
+      } catch (e) {
+        return [];
+      }
+    },
+
+    saveCart: function (items) {
+      const compact = (items || []).map(function (it) {
+        return { product_id: Number(it.product_id), quantity: Math.max(1, Number(it.quantity || 1)) };
+      });
+      try {
+        localStorage.setItem(CART_KEY, JSON.stringify(compact));
+      } catch (e) {}
+      window.dispatchEvent(new CustomEvent('aa-cart-update', { detail: { count: compact.reduce(function (s, i) { return s + i.quantity; }, 0) } }));
+    },
+
+    getCartCount: function () {
+      return this.getCart().reduce(function (s, it) { return s + it.quantity; }, 0);
+    },
+
+    getCartTotals: function () {
+      const items = this.getCart();
+      const cfg = loadState().settings || defaultSettings();
+      const subtotal = items.reduce(function (s, it) { return s + (it.price * it.quantity); }, 0);
+      const threshold = Number(cfg.free_shipping_threshold || 5000);
+      const fee = Number(cfg.shipping_fee || 250);
+      const shipping = subtotal === 0 ? 0 : (subtotal >= threshold ? 0 : fee);
+      return {
+        items: items,
+        count: items.reduce(function (s, it) { return s + it.quantity; }, 0),
+        subtotal: subtotal,
+        shipping: shipping,
+        freeThreshold: threshold,
+        remainingForFree: Math.max(0, threshold - subtotal),
+        total: subtotal + shipping,
+      };
+    },
+
+    addToCart: function (productId, qty) {
+      const prod = this.getProductById(productId);
+      if (!prod || prod.showOnWeb === false) return { ok: false, error: 'Product unavailable' };
+      if (Number(prod.stock || 0) <= 0) return { ok: false, error: 'This product is currently out of stock' };
+      const cart = this.getCart();
+      const existing = cart.find(function (c) { return Number(c.product_id) === Number(prod.id); });
+      const addQty = Math.max(1, Number(qty || 1));
+      if (existing) {
+        existing.quantity = Math.min(Number(prod.stock), existing.quantity + addQty);
+      } else {
+        cart.push({ product_id: prod.id, quantity: Math.min(Number(prod.stock), addQty) });
+      }
+      this.saveCart(cart);
+      return { ok: true, product: prod, count: this.getCartCount() };
+    },
+
+    updateCartQty: function (productId, qty) {
+      const cart = this.getCart();
+      const q = Number(qty || 0);
+      if (q <= 0) {
+        this.saveCart(cart.filter(function (c) { return Number(c.product_id) !== Number(productId); }));
+        return;
+      }
+      const item = cart.find(function (c) { return Number(c.product_id) === Number(productId); });
+      if (item) {
+        item.quantity = Math.min(item.stock, q);
+        this.saveCart(cart);
+      }
+    },
+
+    removeFromCart: function (productId) {
+      const cart = this.getCart().filter(function (c) { return Number(c.product_id) !== Number(productId); });
+      this.saveCart(cart);
+    },
+
+    clearCart: function () {
+      this.saveCart([]);
+    },
+
+    // ── Online E-Commerce Orders Engine ──
+    getOrders: function () {
+      return loadState().orders || [];
+    },
+
+    getOrderById: function (id) {
+      return (loadState().orders || []).find(function (o) { return Number(o.id) === Number(id); }) || null;
+    },
+
+    createOrder: function (payload) {
+      const state = loadState();
+      if (!Array.isArray(state.orders)) state.orders = [];
+      const cfg = state.settings || defaultSettings();
+      const requestedItems = Array.isArray(payload.items) && payload.items.length ? payload.items : this.getCart();
+      if (!requestedItems.length) throw new Error('Your shopping bag is empty.');
+
+      const orderItems = [];
+      requestedItems.forEach(function (it) {
+        const prod = state.products.find(function (p) { return Number(p.id) === Number(it.product_id); });
+        if (!prod) return;
+        const qty = Math.min(Math.max(1, Number(it.quantity || 1)), Math.max(1, Number(prod.stock || 1)));
+        prod.stock = Math.max(0, Number(prod.stock || 0) - qty);
+        orderItems.push({
+          product_id: prod.id,
+          name: prod.name,
+          size: prod.size || '',
+          price: Number(prod.price || 0),
+          quantity: qty,
+          image: prod.image || 'assets/images/clinic-care.jpg',
+        });
+      });
+
+      const subtotal = orderItems.reduce(function (s, i) { return s + (i.price * i.quantity); }, 0);
+      const threshold = Number(cfg.free_shipping_threshold || 5000);
+      const fee = Number(cfg.shipping_fee || 250);
+      const shipping = subtotal >= threshold ? 0 : fee;
+      const total = subtotal + shipping;
+      const id = nextId(state, 'orders');
+      const nowDate = new Date();
+      const orderNum = `ORD-${String(nowDate.getFullYear()).slice(-2)}${String(nowDate.getMonth() + 1).padStart(2, '0')}-${100 + id}`;
+
+      const order = {
+        id: id,
+        order_number: orderNum,
+        customer_name: String(payload.customer_name || '').trim(),
+        customer_phone: String(payload.customer_phone || '').trim(),
+        email: String(payload.email || '').trim(),
+        city: String(payload.city || '').trim(),
+        address: String(payload.address || '').trim(),
+        notes: String(payload.notes || '').trim(),
+        items: orderItems,
+        subtotal: subtotal,
+        shipping: shipping,
+        total: total,
+        payment_method: payload.payment_method === 'Online' ? 'Online' : 'COD',
+        payment_ref: String(payload.payment_ref || '').trim(),
+        payment_status: payload.payment_method === 'Online' && payload.payment_ref ? 'paid' : 'pending',
+        status: 'pending',
+        date: todayISO(),
+        created_at: nowDate.toISOString(),
+      };
+
+      state.orders.unshift(order);
+      saveState(state);
+      this.clearCart();
+      return order;
+    },
+
+    updateOrderStatus: function (id, newStatus) {
+      const state = loadState();
+      const order = (state.orders || []).find(function (o) { return Number(o.id) === Number(id); });
+      if (!order) return null;
+      const prev = order.status;
+      // Restore stock if moving into cancelled; deduct again if reactivating from cancelled
+      if (prev !== 'cancelled' && newStatus === 'cancelled') {
+        (order.items || []).forEach(function (it) {
+          const prod = state.products.find(function (p) { return Number(p.id) === Number(it.product_id); });
+          if (prod) prod.stock = Number(prod.stock || 0) + Number(it.quantity || 1);
+        });
+      } else if (prev === 'cancelled' && newStatus !== 'cancelled') {
+        (order.items || []).forEach(function (it) {
+          const prod = state.products.find(function (p) { return Number(p.id) === Number(it.product_id); });
+          if (prod) prod.stock = Math.max(0, Number(prod.stock || 0) - Number(it.quantity || 1));
+        });
+      }
+      order.status = newStatus;
+      if (newStatus === 'delivered') order.payment_status = 'paid';
+      saveState(state);
+      return order;
+    },
+
+    toggleOrderPayment: function (id) {
+      const state = loadState();
+      const order = (state.orders || []).find(function (o) { return Number(o.id) === Number(id); });
+      if (order) {
+        order.payment_status = order.payment_status === 'paid' ? 'pending' : 'paid';
+        saveState(state);
+      }
+      return order;
+    },
+
+    deleteOrder: function (id) {
+      const state = loadState();
+      const numId = Number(id);
+      const target = (state.orders || []).find(function (o) { return Number(o.id) === numId; });
+      if (target && target.status !== 'cancelled') {
+        (target.items || []).forEach(function (it) {
+          const prod = state.products.find(function (p) { return Number(p.id) === Number(it.product_id); });
+          if (prod) prod.stock = Number(prod.stock || 0) + Number(it.quantity || 1);
+        });
+      }
+      state.orders = (state.orders || []).filter(function (o) { return Number(o.id) !== numId; });
+      saveState(state);
+    },
+
+    buildOrderWhatsAppUrl: function (order, forCustomer) {
+      const cfg = loadState().settings || defaultSettings();
+      const lines = (order.items || []).map(function (it) {
+        return `• ${it.name} x${it.quantity} (${formatCurrency(it.price * it.quantity)})`;
+      }).join('\n');
+      let msg = '';
+      if (forCustomer) {
+        msg = `Assalam-o-Alaikum ${order.customer_name}! Update from ${cfg.clinicName} (${cfg.subtitle}) regarding your skincare order ${order.order_number}:\nStatus: ${String(order.status || 'pending').toUpperCase()}\n${lines}\nTotal: ${formatCurrency(order.total)} (${order.payment_method})\nDelivery: ${order.address}, ${order.city}. Thank you for choosing Aesthetic Aura!`;
+        return `https://wa.me/${toWhatsAppPhone(order.customer_phone, cfg.whatsapp)}?text=${encodeURIComponent(msg)}`;
+      }
+      msg = `Assalam-o-Alaikum Aesthetic Aura Clinic! I just placed an online skincare order:\nOrder #: ${order.order_number}\nName: ${order.customer_name}\nPhone: ${order.customer_phone}\nCity: ${order.city}\nAddress: ${order.address}\nItems:\n${lines}\nTotal: ${formatCurrency(order.total)} (${order.payment_method}${order.payment_ref ? ' · Ref: ' + order.payment_ref : ''})`;
+      return `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(msg)}`;
+    },
+
+    getProductSalesSummary: function () {
+      const state = loadState();
+      const map = {};
+      let posRevenue = 0;
+      let onlineRevenue = 0;
+
+      (state.invoices || []).filter(function (i) { return i.status === 'paid'; }).forEach(function (inv) {
+        (inv.items || []).forEach(function (it) {
+          if (it.type === 'product') {
+            const net = Math.max(0, (Number(it.price || 0) * Number(it.quantity || 1)) - Number(it.discount || 0));
+            posRevenue += net;
+            if (!map[it.ref_id]) map[it.ref_id] = { units: 0, revenue: 0 };
+            map[it.ref_id].units += Number(it.quantity || 1);
+            map[it.ref_id].revenue += net;
+          }
+        });
+      });
+
+      (state.orders || []).filter(function (o) { return o.status !== 'cancelled'; }).forEach(function (ord) {
+        (ord.items || []).forEach(function (it) {
+          const net = Number(it.price || 0) * Number(it.quantity || 1);
+          if (ord.payment_status === 'paid' || ord.status === 'delivered') onlineRevenue += net;
+          if (!map[it.product_id]) map[it.product_id] = { units: 0, revenue: 0 };
+          map[it.product_id].units += Number(it.quantity || 1);
+          map[it.product_id].revenue += net;
+        });
+      });
+
+      return { byProduct: map, posRevenue: posRevenue, onlineRevenue: onlineRevenue, totalRevenue: posRevenue + onlineRevenue };
     },
 
     // ── Appointments & Online Patient Booking ──
@@ -1675,13 +2263,14 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       const currentSettings = loadState().settings;
       const currentBlogs = loadState().blogs || defaultBlogs();
       const fresh = {
-        version: 2,
+        version: 3,
         updatedAt: new Date().toISOString(),
-        nextIds: { patients: 1, doctors: 2, services: 15, appointments: 1, sessions: 1, products: 1, invoices: 1, employees: 1, expenses: 1, attendance: 1, blogs: currentBlogs.length + 1 },
+        nextIds: { patients: 1, doctors: 2, services: 15, appointments: 1, sessions: 1, products: 1, orders: 1, invoices: 1, employees: 1, expenses: 1, attendance: 1, blogs: currentBlogs.length + 1 },
         settings: currentSettings,
         doctors: defaultDoctors(),
         services: defaultServices(),
         products: [],
+        orders: [],
         blogs: currentBlogs,
         expense_categories: ['General', 'Rent', 'Utility', 'Salary', 'Supplies', 'Marketing'],
         employee_roles: ['Doctor', 'Receptionist', 'Nurse', 'Laser Technician', 'Manager', 'Accountant'],
