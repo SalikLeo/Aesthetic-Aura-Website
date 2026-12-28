@@ -417,44 +417,47 @@ p:last-child {
   width: 40px;
   height: 40px;
   border-radius: 999px;
-  background: #15803D;
-  color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.72);
+  color: #14532D;
+  border: 1px solid rgba(15, 32, 60, 0.14);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: background-color 0.2s ease, transform 0.2s var(--ease-out), box-shadow 0.2s ease;
+  transition: background-color 0.24s var(--ease-out), color 0.24s var(--ease-out), border-color 0.24s var(--ease-out), transform 0.22s var(--ease-out), box-shadow 0.24s var(--ease-out);
 }
 
 .pill-wa-icon-btn:hover {
-  background: #16A34A;
+  background: #15803D;
+  border-color: #15803D;
+  color: #FFFFFF;
   transform: translateY(-1px) scale(1.05);
-  box-shadow: 0 8px 18px -6px rgba(21, 128, 61, 0.45);
+  box-shadow: 0 10px 22px -6px rgba(21, 128, 61, 0.42);
 }
 
 .pill-wa-icon-btn:active {
   transform: scale(0.95);
 }
 
-/* ── Bottom-Left Floating WhatsApp Contact Squircle (Hussnain-style icon, left corner) ── */
+/* ── Bottom-Right Floating WhatsApp Contact Squircle ── */
 .floating-whatsapp-btn {
   position: fixed;
   bottom: 22px;
-  left: 22px;
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
-  background: linear-gradient(145deg, #166534 0%, #14532D 100%);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  color: #FFFFFF;
+  right: 22px;
+  left: auto;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #163E34 0%, #0E2922 100%);
+  border: 1px solid rgba(223, 190, 116, 0.3);
+  color: #FAF8F5;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   z-index: 960;
-  transition: background 0.22s ease, transform 0.22s var(--ease-out), box-shadow 0.22s ease;
+  transition: background 0.25s ease, border-color 0.25s ease, transform 0.22s var(--ease-out), box-shadow 0.25s ease;
 }
 
 .floating-whatsapp-btn svg {
@@ -464,21 +467,23 @@ p:last-child {
 }
 
 .floating-whatsapp-btn:hover {
-  background: linear-gradient(145deg, #22C55E 0%, #16A34A 100%);
+  background: linear-gradient(145deg, #1E9E52 0%, #15803D 100%);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #FFFFFF;
   transform: translateY(-3px) scale(1.05);
-  box-shadow: 0 14px 30px -6px rgba(22, 163, 74, 0.44);
+  box-shadow: 0 16px 32px -6px rgba(21, 128, 61, 0.45);
 }
 
 .floating-whatsapp-btn:active {
   transform: scale(0.95);
 }
 
-/* Direct WhatsApp Button Variant (paired with Book Appointment) */
+/* Refined Deep Emerald WhatsApp Button (Booking Form Secondary CTA) */
 .btn-whatsapp {
-  background: #15803D;
-  color: #FFFFFF;
-  border-color: #15803D;
-  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.24);
+  background: linear-gradient(180deg, #184E3B 0%, #0F3528 100%);
+  color: #FAF8F5;
+  border-color: rgba(223, 190, 116, 0.3);
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 .btn-whatsapp::after {
   content: "";
@@ -487,14 +492,16 @@ p:last-child {
   left: -130%;
   width: 60%;
   height: 120%;
-  background: linear-gradient(115deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.22) 50%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0) 100%);
   transition: left 0.65s var(--ease-out);
   pointer-events: none;
 }
 .btn-whatsapp:hover {
-  background: #16A34A;
-  border-color: #16A34A;
-  box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.3);
+  background: linear-gradient(180deg, #1E634B 0%, #134433 100%);
+  border-color: rgba(223, 190, 116, 0.5);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+  box-shadow: 0 16px 32px -10px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .btn-whatsapp:hover::after {
   left: 145%;
@@ -661,22 +668,24 @@ p:last-child {
   gap: 10px;
 }
 
-/* ── Luxury Buttons with GlareHover Sheen & Spring Press ── */
+/* ── Couture-Clinical Luxury Buttons (Machined Pill, Gold Rim, Silk Sheen) ── */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  min-height: 46px;
-  padding: 0 24px;
-  border-radius: var(--radius-sm);
-  font-size: 14.5px;
+  gap: 11px;
+  min-height: 48px;
+  padding: 0 26px;
+  border-radius: 999px;
+  font-size: 12.5px;
   font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   border: 1px solid transparent;
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  transition: background-color 0.22s var(--ease-out), color 0.22s var(--ease-out), border-color 0.22s var(--ease-out), transform 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out);
+  transition: background 0.26s var(--ease-out), color 0.24s var(--ease-out), border-color 0.26s var(--ease-out), transform 0.24s var(--ease-out), box-shadow 0.26s var(--ease-out);
   white-space: nowrap;
 }
 .btn:active {
@@ -685,71 +694,108 @@ p:last-child {
 }
 
 .btn-primary {
-  background: var(--ink-navy);
-  color: var(--bg-white);
-  border-color: var(--ink-navy);
-  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.22);
+  background: linear-gradient(180deg, #172E52 0%, #0B182E 100%);
+  color: #FAF8F5;
+  border-color: rgba(223, 190, 116, 0.38);
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 .btn-primary::after {
   content: "";
   position: absolute;
   top: -10%;
   left: -130%;
-  width: 60%;
+  width: 58%;
   height: 120%;
-  background: linear-gradient(115deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.22) 50%, rgba(255, 255, 255, 0) 100%);
-  transition: left 0.65s var(--ease-out);
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0) 0%, rgba(223, 190, 116, 0.24) 50%, rgba(255, 255, 255, 0) 100%);
+  transition: left 0.72s var(--ease-out);
   pointer-events: none;
 }
 .btn-primary:hover {
-  background: #173057;
-  border-color: #173057;
-  box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.28);
+  background: linear-gradient(180deg, #1F3B67 0%, #0F203C 100%);
+  border-color: rgba(223, 190, 116, 0.65);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+  box-shadow: 0 16px 34px -10px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 .btn-primary:hover::after {
   left: 145%;
 }
-.btn-primary svg {
-  transition: transform 0.25s var(--ease-out);
+
+/* Circular Champagne Arrow Chip inside Hero Primary Button */
+.btn-hero-lux {
+  min-height: 52px;
+  padding: 0 8px 0 26px;
 }
-.btn-primary:hover svg {
-  transform: translateX(4px);
+
+.btn-arrow-chip {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: rgba(223, 190, 116, 0.16);
+  border: 1px solid rgba(223, 190, 116, 0.38);
+  color: #DFBE74;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.26s var(--ease-out), color 0.26s var(--ease-out), transform 0.28s var(--ease-out);
+}
+
+.btn-primary:hover .btn-arrow-chip {
+  background: #DFBE74;
+  color: #0F203C;
+  transform: translateX(2px) rotate(-45deg);
+}
+
+.btn-primary svg {
+  transition: transform 0.26s var(--ease-out);
 }
 
 .btn-outline {
-  background: rgba(255, 255, 255, 0.56);
+  background: rgba(255, 255, 255, 0.52);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   color: var(--ink-navy);
-  border-color: rgba(15, 32, 60, 0.28);
+  border-color: rgba(15, 32, 60, 0.24);
+  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.78);
 }
 .btn-outline:hover {
   background: var(--ink-navy);
   border-color: var(--ink-navy);
-  color: var(--bg-white);
+  color: #FAF8F5;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.24);
 }
 
 .btn-light {
-  background: var(--bg-white);
+  background: linear-gradient(180deg, #FFFFFF 0%, #F4EFE6 100%);
   color: var(--ink-navy);
-  border-color: var(--bg-white);
+  border-color: rgba(223, 190, 116, 0.35);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.26);
 }
 .btn-light:hover {
-  background: var(--bg-stone);
+  background: #FFFFFF;
+  border-color: #DFBE74;
+  transform: translateY(-1px);
 }
 
 .btn-ghost-light {
-  background: transparent;
+  background: rgba(250, 248, 245, 0.06);
   color: var(--bg-porcelain);
-  border-color: rgba(250, 248, 245, 0.34);
+  border-color: rgba(223, 190, 116, 0.36);
 }
 .btn-ghost-light:hover {
-  background: rgba(250, 248, 245, 0.12);
-  border-color: var(--bg-porcelain);
+  background: rgba(223, 190, 116, 0.16);
+  border-color: var(--gold-light);
+  color: #FFFFFF;
+  transform: translateY(-1px);
 }
 
 .btn-sm {
   min-height: 40px;
-  padding: 0 18px;
-  font-size: 13.5px;
+  padding: 0 20px;
+  font-size: 11.5px;
+  letter-spacing: 0.09em;
 }
 
 .btn-block {
@@ -981,13 +1027,9 @@ p:last-child {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-top: 4px;
+  gap: 14px;
+  margin-top: 6px;
   animation: rbFadeUp 0.6s var(--ease-out) 0.44s both;
-}
-
-.ms-hero-actions .btn {
-  padding: 0 18px;
 }
 
 .ms-hero .btn-primary::after {
@@ -2136,7 +2178,8 @@ p:last-child {
   }
   .floating-whatsapp-btn {
     bottom: 16px;
-    left: 16px;
+    right: 16px;
+    left: auto;
     width: 48px;
     height: 48px;
     padding: 0;
