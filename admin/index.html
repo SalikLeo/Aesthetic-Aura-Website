@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Portal — Aesthetic Aura Clinic Management</title>
+  <meta name="theme-color" content="#F4F6F9">
+  <link rel="icon" type="image/jpeg" href="../assets/images/logo.jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <!-- Login Gate -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="../assets/images/logo.jpeg" alt="Aesthetic Aura Clinic">
+        <h1>Aesthetic Aura Admin</h1>
+        <p>Clinic Management Software · By Dr. Maryum Qazi</p>
+      </div>
+      <form id="adminLoginForm">
+        <div class="field" style="margin-bottom:14px;">
+          <label for="adminPasswordInput">Staff Password</label>
+          <input id="adminPasswordInput" type="password" class="input" placeholder="Enter admin password" autocomplete="current-password" required>
+        </div>
+        <p id="adminLoginError" style="color:var(--danger); font-size:12.5px; margin:0 0 12px; min-height:18px;"></p>
+        <button type="submit" class="btn btn-primary" style="width:100%; min-height:42px;">Sign In to Clinic Portal</button>
+      </form>
+      <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:var(--ink-muted);">
+        <span id="defaultPasswordHint">Default: <strong style="color:var(--ink-primary);">aura2026</strong></span>
+        <a href="../index.html" style="color:var(--ink-primary); font-weight:600;">&larr; Public Website</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Admin Shell -->
+  <div class="app-shell" id="appShell" style="display:none;">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="adminSidebar" aria-label="Clinic navigation">
+      <div class="sidebar-brand">
+        <img src="../assets/images/logo.jpeg" alt="Aesthetic Aura">
+        <div>
+          <div class="sidebar-brand-title">Aesthetic Aura</div>
+          <div class="sidebar-brand-sub">Clinic Software</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <div class="nav-group-label">Clinic</div>
+        <button type="button" class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-view="appointments">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Appointments</span>
+          <span class="nav-badge" id="pendingAppsBadge" style="display:none;">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="patients">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Patients</span>
+        </button>
+        <button type="button" class="nav-item" data-view="sessions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+          <span>Sessions</span>
+        </button>
+
+        <div class="nav-group-label">Billing &amp; Catalog</div>
+        <button type="button" class="nav-item" data-view="billing">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          <span>Billing</span>
+        </button>
+        <button type="button" class="nav-item" data-view="services">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Services</span>
+        </button>
+        <button type="button" class="nav-item" data-view="products">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>Products</span>
+          <span class="nav-badge" id="lowStockBadge" style="display:none;">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="doctors">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+          <span>Doctors</span>
+        </button>
+
+        <div class="nav-group-label">Operations</div>
+        <button type="button" class="nav-item" data-view="employees">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Employees</span>
+        </button>
+        <button type="button" class="nav-item" data-view="expenses">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
+          <span>Expenses</span>
+        </button>
+        <button type="button" class="nav-item" data-view="reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Reports</span>
+        </button>
+        <button type="button" class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="../index.html" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          <span>Open Public Website</span>
+        </a>
+        <div style="padding:0 8px;">New City Phase 2, Wah Cantt</div>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-toggle" id="sidebarToggleBtn" aria-label="Toggle menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 class="topbar-title" id="topbarTitle">Dashboard</h1>
+        </div>
+
+        <div class="topbar-right">
+          <span class="topbar-clock" id="topbarClock"></span>
+          <button type="button" class="btn btn-secondary btn-xs hide-sm" id="quickNewBookingBtn">+ Appointment</button>
+          <button type="button" class="btn btn-primary btn-xs hide-sm" id="quickNewInvoiceBtn">+ Invoice</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="lockAdminBtn" title="Lock &amp; Sign Out">Sign Out</button>
+        </div>
+      </header>
+
+      <div class="reminder-banner" id="reminderBanner" role="status">
+        <span id="reminderBannerText"></span>
+        <button type="button" class="btn btn-secondary btn-xs" id="dismissReminderBtn">Dismiss</button>
+      </div>
+
+      <main class="workspace" id="adminWorkspace"></main>
+    </div>
+  </div>
+
+  <!-- Dynamic Modal Container -->
+  <div class="modal-backdrop" id="adminModal" aria-hidden="true">
+    <div class="modal-box" id="adminModalBox" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+      <div class="modal-head">
+        <h2 id="adminModalTitle">Modal</h2>
+        <button type="button" class="btn-icon" id="closeAdminModalBtn" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="adminModalBody"></div>
+      <div class="modal-foot" id="adminModalFoot" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- Action Password Modal -->
+  <div class="modal-backdrop" id="actionPassModal" aria-hidden="true">
+    <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="actionPassTitle">
+      <div class="modal-head">
+        <h2 id="actionPassTitle">Confirm Security Password</h2>
+        <button type="button" class="btn-icon" id="closeActionPassBtn" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="actionPassForm">
+        <div class="modal-body">
+          <p id="actionPassSubtitle" style="margin:0 0 14px; font-size:13px; color:var(--ink-muted);"></p>
+          <div class="field">
+            <label for="actionPassInput">Action Password</label>
+            <input id="actionPassInput" type="password" class="input" placeholder="Enter security password" required>
+          </div>
+          <p id="actionPassError" style="color:var(--danger); font-size:12.5px; margin:8px 0 0;"></p>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" id="cancelActionPassBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Verify &amp; Continue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script src="../assets/js/clinic-db.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

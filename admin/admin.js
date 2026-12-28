@@ -1,0 +1,3068 @@
+/**
+ * Aesthetic Aura Clinic — Complete Web Admin Clinic Management System
+ * Full 12-module web replacement for the Electron Clinic Management App:
+ * Dashboard, Appointments, Patients (+ Profile), Sessions, Billing (POS + 80mm Receipt),
+ * Services, Products, Doctors, Employees (+ Payroll & Attendance Sheet),
+ * Expenses, Reports (P&L + Breakdown), Settings (Auth, Action Password, Supabase, Backup).
+ */
+
+(function () {
+  'use strict';
+
+  const DB = window.ClinicDB;
+  const esc = DB.escapeHtml;
+  const fmtRs = DB.formatCurrency;
+  const fmtDate = DB.formatDateDisplay;
+  const fmtTime = DB.formatTime12h;
+
+  const SESSION_AUTH_KEY = 'aa_admin_unlocked_v1';
+
+  const state = {
+    view: 'dashboard',
+    showFigures: true,
+    dashPeriod: 'Monthly',
+    appPeriod: 'All',
+    appStatus: 'all',
+    appDoctor: 'all',
+    appSearch: '',
+    appSort: 'date-desc',
+    patSearch: '',
+    patGender: 'All',
+    patDate: 'All',
+    patSort: 'latest',
+    selectedPatientId: null,
+    patientProfileTab: 'sessions',
+    sessPeriod: 'All',
+    sessDoctor: 'all',
+    sessSearch: '',
+    sessSort: 'latest',
+    billPeriod: 'Monthly',
+    billPayFilter: 'all',
+    billSearch: '',
+    billSort: 'date-desc',
+    billCustom: { start: DB.todayISO(), end: DB.todayISO() },
+    servSearch: '',
+    servPrice: 'All',
+    servSort: 'latest',
+    prodSearch: '',
+    prodStock: 'all',
+    prodSort: 'latest',
+    docSearch: '',
+    docSort: 'latest',
+    empMonth: DB.monthISO(),
+    empRole: 'All',
+    empSearch: '',
+    expPeriod: 'Monthly',
+    expCat: 'All',
+    expSearch: '',
+    repPeriod: 'Monthly',
+    repCustom: { start: DB.todayISO(), end: DB.todayISO() },
+    pendingActionCb: null,
+    invoiceDraft: {
+      mode: 'existing',
+      patient_id: '',
+      newName: '',
+      newPhone: '',
+      newAddress: '',
+      items: [],
+      discount: 0,
+      payment_method: 'Cash',
+      cash_amount: 0,
+      online_amount: 0,
+      status: 'paid',
+      date: DB.todayISO(),
+    },
+  };
+
+  const VIEW_TITLES = {
+    dashboard: 'Dashboard',
+    appointments: 'Appointments',
+    patients: 'Patients',
+    sessions: 'Clinical & Laser Sessions',
+    billing: 'Billing & Invoices',
+    services: 'Clinic Services',
+    products: 'Products & Inventory',
+    doctors: 'Doctors',
+    employees: 'Employees & Attendance',
+    expenses: 'Expenses',
+    reports: 'Financial Reports',
+    settings: 'Clinic Settings',
+  };
+
+  // ── Toast ──
+  function toast(msg, type) {
+    const stack = document.getElementById('toastStack');
+    if (!stack) return;
+    const el = document.createElement('div');
+    el.className = `toast ${type || ''}`;
+    el.textContent = msg;
+    stack.appendChild(el);
+    setTimeout(function () {
+      el.remove();
+    }, 3200);
+  }
+
+  // ── Modal Engine ──
+  function openModal(title, bodyHtml, footHtml, size) {
+    const backdrop = document.getElementById('adminModal');
+    const box = document.getElementById('adminModalBox');
+    const titleEl = document.getElementById('adminModalTitle');
+    const bodyEl = document.getElementById('adminModalBody');
+    const footEl = document.getElementById('adminModalFoot');
+    if (!backdrop || !box) return;
+
+    box.className = 'modal-box' + (size ? ' ' + size : '');
+    titleEl.textContent = title;
+    bodyEl.innerHTML = bodyHtml;
+    if (footHtml) {
+      footEl.innerHTML = footHtml;
+      footEl.style.display = 'flex';
+    } else {
+      footEl.innerHTML = '';
+      footEl.style.display = 'none';
+    }
+    backdrop.classList.add('open');
+    backdrop.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeModal() {
+    const backdrop = document.getElementById('adminModal');
+    if (!backdrop) return;
+    backdrop.classList.remove('open');
+    backdrop.setAttribute('aria-hidden', 'true');
+  }
+
+  // ── Action Password Gate (ports Electron PasswordModal.jsx) ──
+  function requireActionPassword(actionName, callback) {
+    const pass = (DB.getSettings().action_password || '').trim();
+    if (!pass) {
+      callback();
+      return;
+    }
+    state.pendingActionCb = callback;
+    const modal = document.getElementById('actionPassModal');
+    const sub = document.getElementById('actionPassSubtitle');
+    const input = document.getElementById('actionPassInput');
+    const err = document.getElementById('actionPassError');
+    sub.textContent = `Enter the clinic security password to authorize: ${actionName}.`;
+    input.value = '';
+    err.textContent = '';
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { input.focus(); }, 40);
+  }
+
+  function closeActionPassModal() {
+    const modal = document.getElementById('actionPassModal');
+    if (modal) {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+    state.pendingActionCb = null;
+  }
+
+  // ── Helpers ──
+  function maskAmt(val) {
+    return state.showFigures ? fmtRs(val) : 'Rs. •••••';
+  }
+
+  function doctorName(id) {
+    const d = DB.getDoctors().find(function (x) { return Number(x.id) === Number(id); });
+    return d ? d.name : 'Dr. Maryum Qazi';
+  }
+
+  function patientName(id, fallback) {
+    if (!id) return fallback || 'Walking Customer';
+    const p = DB.getPatientById(id);
+    return p ? p.name : (fallback || `Patient #${id}`);
+  }
+
+  function statusBadge(status) {
+    const map = {
+      confirmed: 'badge-info',
+      completed: 'badge-success',
+      paid: 'badge-success',
+      active: 'badge-success',
+      Present: 'badge-success',
+      pending: 'badge-warning',
+      unpaid: 'badge-danger',
+      cancelled: 'badge-danger',
+      inactive: 'badge-neutral',
+      Absent: 'badge-danger',
+      Leave: 'badge-info',
+      'Half Day': 'badge-warning',
+    };
+    const cls = map[status] || 'badge-neutral';
+    return `<span class="badge ${cls}">${esc(status)}</span>`;
+  }
+
+  function updateSidebarBadges() {
+    const apps = DB.getAppointments();
+    const pendingCount = apps.filter(function (a) { return a.status === 'pending'; }).length;
+    const appBadge = document.getElementById('pendingAppsBadge');
+    if (appBadge) {
+      appBadge.textContent = String(pendingCount);
+      appBadge.style.display = pendingCount > 0 ? 'inline-flex' : 'none';
+    }
+
+    const lowCount = DB.getProducts().filter(function (p) { return Number(p.stock || 0) <= 5; }).length;
+    const prodBadge = document.getElementById('lowStockBadge');
+    if (prodBadge) {
+      prodBadge.textContent = String(lowCount);
+      prodBadge.style.display = lowCount > 0 ? 'inline-flex' : 'none';
+    }
+  }
+
+  // ── Reminder Checker (ports Electron ReminderManager.jsx) ──
+  function checkReminders() {
+    const now = new Date();
+    const today = DB.todayISO();
+    const apps = DB.getAppointments();
+    const due = apps.find(function (a) {
+      if (a.status !== 'pending' && a.status !== 'confirmed') return false;
+      if (a.reminder_notified) return false;
+      if (!a.reminder_date || !a.reminder_time) return false;
+      if (a.reminder_date !== today) return false;
+      const dt = new Date(`${a.reminder_date}T${a.reminder_time}`);
+      const diffMin = (now - dt) / 60000;
+      return diffMin >= 0 && diffMin <= 60;
+    });
+    const banner = document.getElementById('reminderBanner');
+    const txt = document.getElementById('reminderBannerText');
+    if (due && banner && txt) {
+      txt.textContent = `Upcoming Appointment Reminder: ${due.patient_name} at ${fmtTime(due.time)} — ${due.service_name || due.reason}`;
+      banner.classList.add('show');
+      banner.dataset.appId = String(due.id);
+    }
+  }
+
+  function switchView(viewName) {
+    state.view = viewName;
+    if (viewName !== 'patients') state.selectedPatientId = null;
+    document.querySelectorAll('#sidebarNav .nav-item').forEach(function (btn) {
+      btn.classList.toggle('active', btn.dataset.view === viewName);
+    });
+    const titleEl = document.getElementById('topbarTitle');
+    if (titleEl) titleEl.textContent = VIEW_TITLES[viewName] || 'Clinic Admin';
+    closeMobileSidebar();
+    render();
+  }
+
+  function closeMobileSidebar() {
+    const sb = document.getElementById('adminSidebar');
+    const bd = document.getElementById('sidebarBackdrop');
+    if (sb) sb.classList.remove('open');
+    if (bd) bd.classList.remove('open');
+  }
+
+  // =========================================================================
+  // 1. DASHBOARD VIEW
+  // =========================================================================
+  function renderDashboard() {
+    const period = state.dashPeriod;
+    const invoices = DB.getInvoices().filter(function (i) {
+      return i.status === 'paid' && DB.matchesPeriod(i.date, period);
+    });
+    const expenses = DB.getExpenses().filter(function (e) {
+      return DB.matchesPeriod(e.date, period);
+    });
+    const allPatients = DB.getPatients();
+    const allApps = DB.getAppointments();
+    const today = DB.todayISO();
+
+    const grossSales = invoices.reduce(function (s, i) { return s + Number(i.subtotal || i.total || 0); }, 0);
+    const totalDiscounts = invoices.reduce(function (s, i) { return s + Number(i.item_discount || 0) + Number(i.discount || 0); }, 0);
+    const totalExpenses = expenses.reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
+    const netProfit = grossSales - totalDiscounts - totalExpenses;
+
+    const todayApps = allApps.filter(function (a) { return a.date === today && a.status !== 'cancelled'; }).length;
+    const pendingWeb = allApps.filter(function (a) { return a.status === 'pending' && a.source === 'website'; }).length;
+
+    // Top service, top product, items sold
+    const servMap = {};
+    const prodMap = {};
+    let totalItemsSold = 0;
+    invoices.forEach(function (inv) {
+      (inv.items || []).forEach(function (it) {
+        if (it.type === 'service') {
+          servMap[it.name] = (servMap[it.name] || 0) + Number(it.quantity || 1);
+          totalItemsSold += Number(it.quantity || 1);
+        } else if (it.type === 'product') {
+          prodMap[it.name] = (prodMap[it.name] || 0) + Number(it.quantity || 1);
+          totalItemsSold += Number(it.quantity || 1);
+        }
+      });
+    });
+
+    function topEntry(map) {
+      const entries = Object.entries(map).sort(function (a, b) { return b[1] - a[1]; });
+      return entries.length ? `${entries[0][0]} (${entries[0][1]})` : 'None yet';
+    }
+
+    const upcoming = allApps
+      .filter(function (a) { return a.date >= today && (a.status === 'pending' || a.status === 'confirmed'); })
+      .sort(function (a, b) { return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`); })
+      .slice(0, 8);
+
+    const periodBtns = ['Daily', 'Weekly', 'Monthly', 'Annual', 'All'].map(function (p) {
+      return `<button type="button" class="seg-btn ${period === p ? 'active' : ''}" onclick="AAAdmin.setDashPeriod('${p}')">${p}</button>`;
+    }).join('');
+
+    return `
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <div class="segmented">${periodBtns}</div>
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleFigures()">
+            ${state.showFigures ? 'Hide Figures' : 'Show Figures'}
+          </button>
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openPatientModal()">+ Add Patient</button>
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openSessionModal()">+ Log Session</button>
+          <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.openInvoiceModal()">+ New Invoice</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Gross Sales (${period})</div>
+          <div class="kpi-value">${maskAmt(grossSales)}</div>
+          <div class="kpi-sub tabular">${invoices.length} paid invoice${invoices.length === 1 ? '' : 's'}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Discounts (${period})</div>
+          <div class="kpi-value warning">${maskAmt(totalDiscounts)}</div>
+          <div class="kpi-sub">Item &amp; invoice discounts</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Expenses (${period})</div>
+          <div class="kpi-value danger">${maskAmt(totalExpenses)}</div>
+          <div class="kpi-sub tabular">${expenses.length} recorded expense${expenses.length === 1 ? '' : 's'}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Net Profit (${period})</div>
+          <div class="kpi-value ${netProfit >= 0 ? 'success' : 'danger'}">${maskAmt(netProfit)}</div>
+          <div class="kpi-sub">Gross − Discounts − Expenses</div>
+        </div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-5">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Patients</div>
+          <div class="kpi-value">${allPatients.length}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Appointments Today</div>
+          <div class="kpi-value">${todayApps}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pending Web Bookings</div>
+          <div class="kpi-value gold">${pendingWeb}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Top Service (${period})</div>
+          <div class="kpi-value" style="font-size:14.5px; padding-top:3px;">${esc(topEntry(servMap))}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Items Billed (${period})</div>
+          <div class="kpi-value">${totalItemsSold}</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Upcoming Appointments</h2>
+          <div class="toolbar-group">
+            <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.switchView('appointments')">View All</button>
+            <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.openAppointmentModal()">+ Book Appointment</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          ${upcoming.length ? `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Patient</th>
+                  <th>Date &amp; Time</th>
+                  <th>Treatment / Reason</th>
+                  <th>Source</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Quick Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${upcoming.map(function (a) {
+                  return `
+                    <tr>
+                      <td>
+                        <div class="cell-primary">${esc(a.patient_name)}</div>
+                        <div class="cell-sub tabular">${esc(a.patient_phone || '')}</div>
+                      </td>
+                      <td class="tabular">
+                        <div class="cell-primary">${fmtDate(a.date)}</div>
+                        <div class="cell-sub">${fmtTime(a.time)}</div>
+                      </td>
+                      <td>${esc(a.service_name || a.reason || 'Consultation')}</td>
+                      <td><span class="badge ${a.source === 'website' ? 'badge-gold' : 'badge-neutral'}">${a.source === 'website' ? 'Website' : 'Clinic'}</span></td>
+                      <td>${statusBadge(a.status)}</td>
+                      <td style="text-align:right;">
+                        <div class="actions-cell">
+                          ${a.status === 'pending' ? `<button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setAppStatus(${a.id},'confirmed')">Confirm</button>` : ''}
+                          <button type="button" class="btn btn-success btn-xs" onclick="AAAdmin.setAppStatus(${a.id},'completed')">Complete</button>
+                          <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.billFromAppointment(${a.id})">Bill</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `
+            <div class="empty-state">
+              <h3>No upcoming appointments</h3>
+              <p>Patient bookings submitted on the public website appear here automatically.</p>
+              <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.openAppointmentModal()">Schedule Appointment</button>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 2. APPOINTMENTS VIEW
+  // =========================================================================
+  function renderAppointments() {
+    const allApps = DB.getAppointments();
+    const doctors = DB.getDoctors();
+    const q = state.appSearch.trim().toLowerCase();
+
+    const periodApps = allApps.filter(function (a) { return DB.matchesPeriod(a.date, state.appPeriod); });
+    const filtered = periodApps.filter(function (a) {
+      if (state.appStatus !== 'all' && a.status !== state.appStatus) return false;
+      if (state.appDoctor !== 'all' && String(a.doctor_id) !== String(state.appDoctor)) return false;
+      if (q) {
+        const hay = `${a.booking_ref || ''} ${a.patient_name || ''} ${a.patient_phone || ''} ${a.service_name || ''} ${a.reason || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort(function (a, b) {
+      if (state.appSort === 'date-asc') return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
+      if (state.appSort === 'patient-alpha') return (a.patient_name || '').localeCompare(b.patient_name || '');
+      return `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`);
+    });
+
+    const stats = {
+      total: periodApps.length,
+      pending: periodApps.filter(function (a) { return a.status === 'pending'; }).length,
+      confirmed: periodApps.filter(function (a) { return a.status === 'confirmed'; }).length,
+      completed: periodApps.filter(function (a) { return a.status === 'completed'; }).length,
+    };
+
+    const settings = DB.getSettings();
+
+    return `
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Total (${state.appPeriod})</div><div class="kpi-value">${stats.total}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Pending</div><div class="kpi-value warning">${stats.pending}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Confirmed</div><div class="kpi-value">${stats.confirmed}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Completed</div><div class="kpi-value success">${stats.completed}</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <div class="segmented">
+            ${['All', 'Daily', 'Weekly', 'Monthly', 'Annual'].map(function (p) {
+              return `<button type="button" class="seg-btn ${state.appPeriod === p ? 'active' : ''}" onclick="AAAdmin.setAppFilter('appPeriod','${p}')">${p}</button>`;
+            }).join('')}
+          </div>
+          <select class="select" onchange="AAAdmin.setAppFilter('appStatus', this.value)" aria-label="Filter status">
+            <option value="all" ${state.appStatus === 'all' ? 'selected' : ''}>All Statuses</option>
+            <option value="pending" ${state.appStatus === 'pending' ? 'selected' : ''}>Pending</option>
+            <option value="confirmed" ${state.appStatus === 'confirmed' ? 'selected' : ''}>Confirmed</option>
+            <option value="completed" ${state.appStatus === 'completed' ? 'selected' : ''}>Completed</option>
+            <option value="cancelled" ${state.appStatus === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+          </select>
+          <select class="select" onchange="AAAdmin.setAppFilter('appDoctor', this.value)" aria-label="Filter doctor">
+            <option value="all">All Doctors</option>
+            ${doctors.map(function (d) {
+              return `<option value="${d.id}" ${String(state.appDoctor) === String(d.id) ? 'selected' : ''}>${esc(d.name)}</option>`;
+            }).join('')}
+          </select>
+          <input type="search" class="input" placeholder="Search patient, ref, service..." value="${esc(state.appSearch)}" oninput="AAAdmin.setAppFilter('appSearch', this.value)">
+        </div>
+        <button type="button" class="btn btn-primary" onclick="AAAdmin.openAppointmentModal()">+ New Appointment</button>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          ${filtered.length ? `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ref / Source</th>
+                  <th>Patient</th>
+                  <th>Doctor &amp; Service</th>
+                  <th>Schedule</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(function (a) {
+                  const cleanPhone = DB.normalizePhone(a.patient_phone || '');
+                  const waPhone = cleanPhone.startsWith('0') ? '92' + cleanPhone.slice(1) : (cleanPhone || settings.whatsapp);
+                  const waMsg = encodeURIComponent(`Assalam-o-Alaikum ${a.patient_name}, your appointment at Aesthetic Aura Clinic (${a.service_name || 'Consultation'}) is confirmed for ${fmtDate(a.date)} at ${fmtTime(a.time)}. Location: ${settings.shortAddress}`);
+                  return `
+                    <tr>
+                      <td>
+                        <div class="cell-primary tabular">${esc(a.booking_ref || 'AA-' + a.id)}</div>
+                        <span class="badge ${a.source === 'website' ? 'badge-gold' : 'badge-neutral'}">${a.source === 'website' ? 'Website' : 'Clinic'}</span>
+                      </td>
+                      <td>
+                        <div class="cell-primary">${esc(a.patient_name)}</div>
+                        <div class="cell-sub tabular">${esc(a.patient_phone || '—')}</div>
+                      </td>
+                      <td>
+                        <div class="cell-primary">${esc(a.service_name || a.reason || 'Consultation')}</div>
+                        <div class="cell-sub">${esc(doctorName(a.doctor_id))}</div>
+                      </td>
+                      <td class="tabular">
+                        <div class="cell-primary">${fmtDate(a.date)} · ${fmtTime(a.time)}</div>
+                        <div class="cell-sub">Reminder: ${a.reminder_time ? fmtTime(a.reminder_time) : 'None'}</div>
+                      </td>
+                      <td>${statusBadge(a.status)}</td>
+                      <td style="text-align:right;">
+                        <div class="actions-cell">
+                          ${a.status === 'pending' ? `<button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setAppStatus(${a.id},'confirmed')">Confirm</button>` : ''}
+                          ${a.status !== 'completed' ? `<button type="button" class="btn btn-success btn-xs" onclick="AAAdmin.setAppStatus(${a.id},'completed')">Done</button>` : ''}
+                          <a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs" title="Send WhatsApp confirmation">WA</a>
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.billFromAppointment(${a.id})">Bill</button>
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openAppointmentModal(${a.id})">Edit</button>
+                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteAppointment(${a.id})">&times;</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `
+            <div class="empty-state">
+              <h3>No appointments match these filters</h3>
+              <p>Try switching the period to All or add a new appointment.</p>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  function openAppointmentModal(editId) {
+    const app = editId ? DB.getAppointments().find(function (a) { return Number(a.id) === Number(editId); }) : null;
+    const patients = DB.getPatients();
+    const doctors = DB.getDoctors().filter(function (d) { return d.status !== 'inactive'; });
+    const services = DB.getServices();
+
+    const body = `
+      <form id="appModalForm">
+        <input type="hidden" name="id" value="${app ? app.id : ''}">
+        <div class="field-grid">
+          <div class="field full">
+            <label style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Patient *</span>
+              ${!app ? `<button type="button" class="btn btn-ghost btn-xs" id="toggleNewPatInApp">+ Quick Add New Patient</button>` : ''}
+            </label>
+            <div id="existingPatWrap">
+              <select name="patient_id" class="select">
+                <option value="">Select existing patient...</option>
+                ${patients.map(function (p) {
+                  return `<option value="${p.id}" ${app && Number(app.patient_id) === Number(p.id) ? 'selected' : ''}>${esc(p.name)} (${esc(p.phone || 'No phone')})</option>`;
+                }).join('')}
+              </select>
+            </div>
+            <div id="quickNewPatWrap" style="display:none; margin-top:8px; padding:12px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:8px;">
+              <div class="field-grid">
+                <div class="field"><label>New Patient Name *</label><input name="new_pat_name" class="input" placeholder="Full name"></div>
+                <div class="field"><label>Phone *</label><input name="new_pat_phone" class="input tabular" placeholder="03XX XXXXXXX"></div>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Doctor *</label>
+            <select name="doctor_id" class="select" required>
+              ${doctors.map(function (d) {
+                return `<option value="${d.id}" ${app && Number(app.doctor_id) === Number(d.id) ? 'selected' : ''}>${esc(d.name)}</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label>Treatment / Service</label>
+            <select name="service_name" class="select">
+              <option value="Dermatology Consultation">General Dermatology Consultation</option>
+              ${services.map(function (s) {
+                return `<option value="${esc(s.name)}" ${app && app.service_name === s.name ? 'selected' : ''}>${esc(s.name)}</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <div class="field"><label>Appointment Date *</label><input name="date" type="date" class="input tabular" value="${app ? app.date : DB.todayISO()}" required></div>
+          <div class="field"><label>Time *</label><input name="time" type="time" class="input tabular" value="${app ? app.time : '12:00'}" required></div>
+          <div class="field"><label>Reminder Date</label><input name="reminder_date" type="date" class="input tabular" value="${app ? (app.reminder_date || app.date) : DB.todayISO()}"></div>
+          <div class="field"><label>Reminder Time</label><input name="reminder_time" type="time" class="input tabular" value="${app ? (app.reminder_time || '11:30') : '11:30'}"></div>
+          <div class="field">
+            <label>Status</label>
+            <select name="status" class="select">
+              ${['pending', 'confirmed', 'completed', 'cancelled'].map(function (st) {
+                return `<option value="${st}" ${(app ? app.status : 'confirmed') === st ? 'selected' : ''}>${st}</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <div class="field full"><label>Reason / Notes</label><textarea name="reason" class="textarea" placeholder="Notes for Dr. Maryum Qazi...">${esc(app ? app.reason : '')}</textarea></div>
+        </div>
+      </form>
+    `;
+    const foot = `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="AAAdmin.submitAppointmentForm()">Save Appointment</button>
+    `;
+    openModal(app ? 'Edit Appointment' : 'New Appointment', body, foot);
+
+    const toggleBtn = document.getElementById('toggleNewPatInApp');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', function () {
+        const w = document.getElementById('quickNewPatWrap');
+        const ex = document.getElementById('existingPatWrap');
+        const isAdding = w.style.display === 'none';
+        w.style.display = isAdding ? 'block' : 'none';
+        ex.style.display = isAdding ? 'none' : 'block';
+        toggleBtn.textContent = isAdding ? 'Use Existing Patient' : '+ Quick Add New Patient';
+      });
+    }
+  }
+
+  function submitAppointmentForm() {
+    const f = document.getElementById('appModalForm');
+    if (!f) return;
+    const fd = new FormData(f);
+    const quickWrap = document.getElementById('quickNewPatWrap');
+    let patientId = fd.get('patient_id');
+
+    if (quickWrap && quickWrap.style.display !== 'none') {
+      const nName = String(fd.get('new_pat_name') || '').trim();
+      const nPhone = String(fd.get('new_pat_phone') || '').trim();
+      if (!nName) { toast('Enter new patient name', 'error'); return; }
+      const p = DB.savePatient({ name: nName, phone: nPhone, gender: 'Female' });
+      patientId = p.id;
+    }
+
+    if (!patientId) { toast('Please select or create a patient', 'error'); return; }
+    const id = fd.get('id') ? Number(fd.get('id')) : null;
+    const payload = {
+      id: id,
+      patient_id: Number(patientId),
+      doctor_id: Number(fd.get('doctor_id')),
+      service_name: fd.get('service_name'),
+      date: fd.get('date'),
+      time: fd.get('time'),
+      reminder_date: fd.get('reminder_date'),
+      reminder_time: fd.get('reminder_time'),
+      status: fd.get('status'),
+      reason: fd.get('reason') || fd.get('service_name'),
+      source: id ? undefined : 'clinic',
+    };
+    if (!payload.source) delete payload.source;
+
+    const doSave = function () {
+      DB.saveAppointment(payload);
+      closeModal();
+      toast(id ? 'Appointment updated' : 'Appointment booked', 'success');
+      render();
+    };
+    if (id) requireActionPassword('Edit Appointment', doSave);
+    else doSave();
+  }
+
+  // =========================================================================
+  // 3. PATIENTS & PATIENT PROFILE DETAILS VIEW
+  // =========================================================================
+  function renderPatients() {
+    if (state.selectedPatientId) return renderPatientDetails(state.selectedPatientId);
+
+    const patients = DB.getPatients();
+    const sessions = DB.getSessions();
+    const invoices = DB.getInvoices();
+    const q = state.patSearch.trim().toLowerCase();
+
+    const enriched = patients.map(function (p) {
+      const pSess = sessions.filter(function (s) { return Number(s.patient_id) === Number(p.id); });
+      const pInv = invoices.filter(function (i) { return Number(i.patient_id) === Number(p.id); });
+      const spent = pInv.filter(function (i) { return i.status === 'paid'; }).reduce(function (sum, i) { return sum + Number(i.total || 0); }, 0);
+      return Object.assign({}, p, {
+        sessions_count: pSess.length,
+        bills_count: pInv.length,
+        total_spent: spent,
+      });
+    });
+
+    const filtered = enriched.filter(function (p) {
+      if (state.patGender !== 'All' && p.gender !== state.patGender) return false;
+      if (state.patDate !== 'All' && !DB.matchesPeriod(p.created_at, state.patDate)) return false;
+      if (q && !(p.name || '').toLowerCase().includes(q) && !(p.phone || '').toLowerCase().includes(q)) return false;
+      return true;
+    }).sort(function (a, b) {
+      if (state.patSort === 'alpha') return (a.name || '').localeCompare(b.name || '');
+      if (state.patSort === 'sessions-desc') return b.sessions_count - a.sessions_count;
+      if (state.patSort === 'spent-desc') return b.total_spent - a.total_spent;
+      return Number(b.id) - Number(a.id);
+    });
+
+    return `
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Total Patients</div><div class="kpi-value">${patients.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Sessions</div><div class="kpi-value">${sessions.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Invoices</div><div class="kpi-value">${invoices.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">New This Month</div><div class="kpi-value">${patients.filter(function (p) { return DB.matchesPeriod(p.created_at, 'Month'); }).length}</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <input type="search" class="input" placeholder="Search name or phone..." value="${esc(state.patSearch)}" oninput="AAAdmin.setPatFilter('patSearch', this.value)">
+          <select class="select" onchange="AAAdmin.setPatFilter('patGender', this.value)">
+            <option value="All" ${state.patGender === 'All' ? 'selected' : ''}>All Genders</option>
+            <option value="Female" ${state.patGender === 'Female' ? 'selected' : ''}>Female</option>
+            <option value="Male" ${state.patGender === 'Male' ? 'selected' : ''}>Male</option>
+          </select>
+          <select class="select" onchange="AAAdmin.setPatFilter('patDate', this.value)">
+            <option value="All" ${state.patDate === 'All' ? 'selected' : ''}>All Time</option>
+            <option value="Today" ${state.patDate === 'Today' ? 'selected' : ''}>Joined Today</option>
+            <option value="Week" ${state.patDate === 'Week' ? 'selected' : ''}>Last 7 Days</option>
+            <option value="Month" ${state.patDate === 'Month' ? 'selected' : ''}>This Month</option>
+          </select>
+          <select class="select" onchange="AAAdmin.setPatFilter('patSort', this.value)">
+            <option value="latest" ${state.patSort === 'latest' ? 'selected' : ''}>Newest First</option>
+            <option value="alpha" ${state.patSort === 'alpha' ? 'selected' : ''}>Name A–Z</option>
+            <option value="sessions-desc" ${state.patSort === 'sessions-desc' ? 'selected' : ''}>Most Sessions</option>
+            <option value="spent-desc" ${state.patSort === 'spent-desc' ? 'selected' : ''}>Highest Billed</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="AAAdmin.openPatientModal()">+ Add Patient</button>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          ${filtered.length ? `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Patient</th>
+                  <th>Phone / Address</th>
+                  <th>Clinical Info</th>
+                  <th>Sessions / Bills</th>
+                  <th>Total Paid</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(function (p) {
+                  return `
+                    <tr>
+                      <td>
+                        <div class="cell-primary">${esc(p.name)}</div>
+                        <div class="cell-sub">${esc(p.gender || '—')}${p.age ? ' · ' + p.age + ' yrs' : ''}${p.blood_group ? ' · ' + esc(p.blood_group) : ''}</div>
+                      </td>
+                      <td>
+                        <div class="cell-primary tabular">${esc(p.phone || '—')}</div>
+                        <div class="cell-sub">${esc(p.address || '—')}</div>
+                      </td>
+                      <td>
+                        <div class="cell-sub">${p.laser ? 'Laser: ' + esc(p.laser) : (p.medical_history ? esc(p.medical_history.slice(0, 48)) : 'No clinical notes')}</div>
+                      </td>
+                      <td class="tabular">${p.sessions_count} sessions · ${p.bills_count} bills</td>
+                      <td class="cell-primary tabular">${maskAmt(p.total_spent)}</td>
+                      <td style="text-align:right;">
+                        <div class="actions-cell">
+                          <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.viewPatient(${p.id})">Profile</button>
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openPatientModal(${p.id})">Edit</button>
+                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deletePatient(${p.id})">&times;</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="empty-state"><h3>No patients found</h3><p>Add your first patient or adjust search filters.</p></div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPatientDetails(patientId) {
+    const p = DB.getPatientById(patientId);
+    if (!p) {
+      state.selectedPatientId = null;
+      return renderPatients();
+    }
+    const sessions = DB.getSessions().filter(function (s) { return Number(s.patient_id) === Number(p.id); });
+    const invoices = DB.getInvoices().filter(function (i) { return Number(i.patient_id) === Number(p.id); });
+    const appointments = DB.getAppointments().filter(function (a) { return Number(a.patient_id) === Number(p.id); });
+    const totalSpent = invoices.filter(function (i) { return i.status === 'paid'; }).reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+    const tab = state.patientProfileTab;
+
+    return `
+      <div class="toolbar">
+        <button type="button" class="btn btn-secondary" onclick="AAAdmin.viewPatient(null)">&larr; Back to Patients</button>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary" onclick="AAAdmin.openPatientModal(${p.id})">Edit Profile</button>
+          <button type="button" class="btn btn-secondary" onclick="AAAdmin.openSessionModal(null, ${p.id})">+ Log Session</button>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openInvoiceModal(${p.id})">+ Create Invoice</button>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:18px;">
+        <div class="panel-body">
+          <div style="display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:16px;">
+            <div>
+              <h2 style="margin:0 0 4px; font-size:20px; color:var(--ink-primary);">${esc(p.name)}</h2>
+              <div class="cell-sub tabular">${esc(p.gender || '—')}${p.age ? ' · ' + p.age + ' yrs' : ''} · ${esc(p.phone || 'No phone')} · ${esc(p.address || 'No address')}</div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              ${p.blood_group ? `<span class="badge badge-info">Blood: ${esc(p.blood_group)}</span>` : ''}
+              ${p.weight ? `<span class="badge badge-neutral">Weight: ${esc(p.weight)} kg</span>` : ''}
+              <span class="badge badge-gold tabular">Total Billed: ${maskAmt(totalSpent)}</span>
+            </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid-3" style="margin-bottom:0;">
+            <div style="padding:12px 14px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:8px;">
+              <div class="kpi-label">Allergies</div>
+              <div>${esc(p.allergies || 'None recorded')}</div>
+            </div>
+            <div style="padding:12px 14px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:8px;">
+              <div class="kpi-label">Chronic Diseases</div>
+              <div>${esc(p.chronic_diseases || 'None recorded')}</div>
+            </div>
+            <div style="padding:12px 14px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:8px;">
+              <div class="kpi-label">Medical History &amp; Laser Notes</div>
+              <div>${esc(p.medical_history || p.laser || 'None recorded')}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="segmented">
+          <button type="button" class="seg-btn ${tab === 'sessions' ? 'active' : ''}" onclick="AAAdmin.setPatientTab('sessions')">Sessions (${sessions.length})</button>
+          <button type="button" class="seg-btn ${tab === 'invoices' ? 'active' : ''}" onclick="AAAdmin.setPatientTab('invoices')">Invoices (${invoices.length})</button>
+          <button type="button" class="seg-btn ${tab === 'appointments' ? 'active' : ''}" onclick="AAAdmin.setPatientTab('appointments')">Appointments (${appointments.length})</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          ${tab === 'sessions' ? (sessions.length ? `
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Doctor</th><th>Laser / Session / Energy</th><th>Notes &amp; Advices</th><th style="text-align:right;">Actions</th></tr></thead>
+              <tbody>
+                ${sessions.map(function (s) {
+                  return `<tr>
+                    <td class="tabular">${fmtDate(s.date)}</td>
+                    <td>${esc(doctorName(s.doctor_id))}</td>
+                    <td><strong>${esc(s.laser || 'Clinical Session')}</strong><div class="cell-sub">${esc(s.session || '')}${s.energy ? ' · ' + s.energy + ' J/cm²' : ''}</div></td>
+                    <td><div>${esc(s.description || '—')}</div><div class="cell-sub">${esc(s.advices || '')}</div></td>
+                    <td style="text-align:right;"><button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.viewSessionSheet(${s.id})">Print</button></td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="empty-state"><h3>No sessions logged yet</h3></div>`) : ''}
+
+          ${tab === 'invoices' ? (invoices.length ? `
+            <table class="data-table">
+              <thead><tr><th>Invoice #</th><th>Date</th><th>Items</th><th>Method</th><th>Total</th><th>Status</th><th style="text-align:right;">Receipt</th></tr></thead>
+              <tbody>
+                ${invoices.map(function (inv) {
+                  return `<tr>
+                    <td class="cell-primary tabular">${esc(inv.invoice_number)}</td>
+                    <td class="tabular">${fmtDate(inv.date)}</td>
+                    <td>${(inv.items || []).map(function (x) { return esc(x.name); }).join(', ')}</td>
+                    <td>${esc(inv.payment_method)}</td>
+                    <td class="cell-primary tabular">${maskAmt(inv.total)}</td>
+                    <td>${statusBadge(inv.status)}</td>
+                    <td style="text-align:right;"><button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openThermalReceipt(${inv.id})">80mm Receipt</button></td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="empty-state"><h3>No invoices for this patient</h3></div>`) : ''}
+
+          ${tab === 'appointments' ? (appointments.length ? `
+            <table class="data-table">
+              <thead><tr><th>Ref</th><th>Date &amp; Time</th><th>Service</th><th>Status</th></tr></thead>
+              <tbody>
+                ${appointments.map(function (a) {
+                  return `<tr>
+                    <td class="tabular">${esc(a.booking_ref || 'AA-' + a.id)}</td>
+                    <td class="tabular">${fmtDate(a.date)} · ${fmtTime(a.time)}</td>
+                    <td>${esc(a.service_name || a.reason)}</td>
+                    <td>${statusBadge(a.status)}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="empty-state"><h3>No appointments recorded</h3></div>`) : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function openPatientModal(editId) {
+    const p = editId ? DB.getPatientById(editId) : null;
+    const body = `
+      <form id="patientModalForm">
+        <input type="hidden" name="id" value="${p ? p.id : ''}">
+        <div class="field-grid">
+          <div class="field"><label>Full Name *</label><input name="name" class="input" value="${esc(p ? p.name : '')}" required></div>
+          <div class="field"><label>Phone Number *</label><input name="phone" class="input tabular" value="${esc(p ? p.phone : '')}" required></div>
+          <div class="field"><label>Gender</label>
+            <select name="gender" class="select">
+              <option value="Female" ${(!p || p.gender === 'Female') ? 'selected' : ''}>Female</option>
+              <option value="Male" ${(p && p.gender === 'Male') ? 'selected' : ''}>Male</option>
+            </select>
+          </div>
+          <div class="field"><label>Age</label><input name="age" type="number" class="input tabular" value="${esc(p ? p.age : '')}"></div>
+          <div class="field"><label>Blood Group</label><input name="blood_group" class="input" placeholder="e.g. B+" value="${esc(p ? p.blood_group : '')}"></div>
+          <div class="field"><label>Weight (kg)</label><input name="weight" type="number" step="0.1" class="input tabular" value="${esc(p ? p.weight : '')}"></div>
+          <div class="field full"><label>Address</label><input name="address" class="input" value="${esc(p ? p.address : '')}"></div>
+          <div class="field"><label>Allergies</label><input name="allergies" class="input" value="${esc(p ? p.allergies : '')}"></div>
+          <div class="field"><label>Chronic Diseases</label><input name="chronic_diseases" class="input" value="${esc(p ? p.chronic_diseases : '')}"></div>
+          <div class="field"><label>Laser Protocol</label><input name="laser" class="input" placeholder="e.g. Diode / Q-Switch" value="${esc(p ? p.laser : '')}"></div>
+          <div class="field"><label>Session Progress</label><input name="session" class="input" placeholder="e.g. Session 2 of 6" value="${esc(p ? p.session : '')}"></div>
+          <div class="field full"><label>Medical History / Skin Notes</label><textarea name="medical_history" class="textarea">${esc(p ? p.medical_history : '')}</textarea></div>
+        </div>
+      </form>
+    `;
+    openModal(p ? 'Edit Patient Record' : 'Add New Patient', body, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="AAAdmin.submitPatientForm()">Save Patient</button>
+    `);
+  }
+
+  function submitPatientForm() {
+    const f = document.getElementById('patientModalForm');
+    if (!f) return;
+    const fd = new FormData(f);
+    const name = String(fd.get('name') || '').trim();
+    if (!name) { toast('Patient name is required', 'error'); return; }
+    const id = fd.get('id') ? Number(fd.get('id')) : null;
+    const payload = {
+      id: id,
+      name: name,
+      phone: fd.get('phone'),
+      gender: fd.get('gender'),
+      age: fd.get('age'),
+      blood_group: fd.get('blood_group'),
+      weight: fd.get('weight'),
+      address: fd.get('address'),
+      allergies: fd.get('allergies'),
+      chronic_diseases: fd.get('chronic_diseases'),
+      laser: fd.get('laser'),
+      session: fd.get('session'),
+      medical_history: fd.get('medical_history'),
+    };
+    const doSave = function () {
+      DB.savePatient(payload);
+      closeModal();
+      toast(id ? 'Patient updated' : 'Patient added', 'success');
+      render();
+    };
+    if (id) requireActionPassword('Edit Patient', doSave);
+    else doSave();
+  }
+
+  // =========================================================================
+  // 4. CLINICAL & LASER SESSIONS VIEW
+  // =========================================================================
+  function renderSessions() {
+    const allSess = DB.getSessions();
+    const doctors = DB.getDoctors();
+    const q = state.sessSearch.trim().toLowerCase();
+
+    const filtered = allSess.filter(function (s) {
+      if (!DB.matchesPeriod(s.date, state.sessPeriod)) return false;
+      if (state.sessDoctor !== 'all' && String(s.doctor_id) !== String(state.sessDoctor)) return false;
+      if (q) {
+        const hay = `${patientName(s.patient_id)} ${s.laser || ''} ${s.description || ''} ${s.session || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort(function (a, b) {
+      if (state.sessSort === 'oldest') return (a.date || '').localeCompare(b.date || '');
+      if (state.sessSort === 'patient') return patientName(a.patient_id).localeCompare(patientName(b.patient_id));
+      return `${b.date} ${b.id}`.localeCompare(`${a.date} ${a.id}`);
+    });
+
+    return `
+      <div class="kpi-grid kpi-grid-3">
+        <div class="kpi-card"><div class="kpi-label">Logged Sessions (${state.sessPeriod})</div><div class="kpi-value">${filtered.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total All-Time Sessions</div><div class="kpi-value">${allSess.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Active Doctors</div><div class="kpi-value">${doctors.filter(function (d) { return d.status === 'active'; }).length}</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <div class="segmented">
+            ${['All', 'Daily', 'Weekly', 'Monthly', 'Annual'].map(function (p) {
+              return `<button type="button" class="seg-btn ${state.sessPeriod === p ? 'active' : ''}" onclick="AAAdmin.setSessFilter('sessPeriod','${p}')">${p}</button>`;
+            }).join('')}
+          </div>
+          <select class="select" onchange="AAAdmin.setSessFilter('sessDoctor', this.value)">
+            <option value="all">All Doctors</option>
+            ${doctors.map(function (d) { return `<option value="${d.id}" ${String(state.sessDoctor) === String(d.id) ? 'selected' : ''}>${esc(d.name)}</option>`; }).join('')}
+          </select>
+          <input type="search" class="input" placeholder="Search patient, laser, notes..." value="${esc(state.sessSearch)}" oninput="AAAdmin.setSessFilter('sessSearch', this.value)">
+        </div>
+        <button type="button" class="btn btn-primary" onclick="AAAdmin.openSessionModal()">+ Log Session</button>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          ${filtered.length ? `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Patient</th>
+                  <th>Doctor</th>
+                  <th>Laser / Device &amp; Energy</th>
+                  <th>Clinical Notes</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(function (s) {
+                  return `
+                    <tr>
+                      <td class="tabular">${fmtDate(s.date)}</td>
+                      <td class="cell-primary">${esc(patientName(s.patient_id))}</td>
+                      <td>${esc(doctorName(s.doctor_id))}</td>
+                      <td>
+                        <div class="cell-primary">${esc(s.laser || 'Clinical Procedure')}</div>
+                        <div class="cell-sub tabular">${esc(s.session || '—')}${s.energy ? ' · Energy: ' + s.energy + ' J' : ''}</div>
+                      </td>
+                      <td>
+                        <div>${esc((s.description || '—').slice(0, 72))}</div>
+                        ${s.advices ? `<div class="cell-sub">Advice: ${esc(s.advices.slice(0, 60))}</div>` : ''}
+                      </td>
+                      <td style="text-align:right;">
+                        <div class="actions-cell">
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.viewSessionSheet(${s.id})">Sheet</button>
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openSessionModal(${s.id})">Edit</button>
+                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteSession(${s.id})">&times;</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="empty-state"><h3>No sessions found</h3><p>Record laser energy settings, skin progress, and post-care instructions here.</p></div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  function openSessionModal(editId, preselectPatientId) {
+    const s = editId ? DB.getSessions().find(function (x) { return Number(x.id) === Number(editId); }) : null;
+    const patients = DB.getPatients();
+    const doctors = DB.getDoctors();
+    const selPat = s ? s.patient_id : (preselectPatientId || '');
+
+    const body = `
+      <form id="sessionModalForm">
+        <input type="hidden" name="id" value="${s ? s.id : ''}">
+        <div class="field-grid">
+          <div class="field">
+            <label>Patient *</label>
+            <select name="patient_id" class="select" required>
+              <option value="">Select patient...</option>
+              ${patients.map(function (p) {
+                return `<option value="${p.id}" ${Number(selPat) === Number(p.id) ? 'selected' : ''}>${esc(p.name)} (${esc(p.phone || '')})</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label>Doctor *</label>
+            <select name="doctor_id" class="select" required>
+              ${doctors.map(function (d) {
+                return `<option value="${d.id}" ${s && Number(s.doctor_id) === Number(d.id) ? 'selected' : ''}>${esc(d.name)}</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <div class="field"><label>Session Date</label><input name="date" type="date" class="input tabular" value="${s ? s.date : DB.todayISO()}"></div>
+          <div class="field"><label>Laser / Device Used</label><input name="laser" class="input" placeholder="e.g. Q-Switch 1064nm, Diode, Dermapen" value="${esc(s ? s.laser : '')}"></div>
+          <div class="field"><label>Session Number / Label</label><input name="session" class="input" placeholder="e.g. Session 2 of 6" value="${esc(s ? s.session : '')}"></div>
+          <div class="field"><label>Energy Level (J/cm²)</label><input name="energy" type="number" class="input tabular" placeholder="e.g. 12" value="${esc(s ? s.energy : '')}"></div>
+          <div class="field full"><label>Diagnosis / Skin Condition</label><input name="diseases" class="input" placeholder="e.g. Acne scars, melasma" value="${esc(s ? s.diseases : '')}"></div>
+          <div class="field full"><label>Procedure Notes / Description</label><textarea name="description" class="textarea" placeholder="Parameters, treated zones, tolerance...">${esc(s ? s.description : '')}</textarea></div>
+          <div class="field full"><label>Prescribed Skincare / Products</label><input name="products" class="input" placeholder="e.g. Skintuition SPF 50+, Centella Gel" value="${esc(s ? s.products : '')}"></div>
+          <div class="field full"><label>Post-Treatment Aftercare Advice</label><textarea name="advices" class="textarea" placeholder="Sun protection, downtime rules, follow-up interval...">${esc(s ? s.advices : '')}</textarea></div>
+        </div>
+      </form>
+    `;
+    openModal(s ? 'Edit Clinical Session' : 'Log Clinical / Laser Session', body, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="AAAdmin.submitSessionForm()">Save Session</button>
+    `);
+  }
+
+  function submitSessionForm() {
+    const f = document.getElementById('sessionModalForm');
+    if (!f) return;
+    const fd = new FormData(f);
+    if (!fd.get('patient_id')) { toast('Select a patient', 'error'); return; }
+    const id = fd.get('id') ? Number(fd.get('id')) : null;
+    const payload = {
+      id: id,
+      patient_id: Number(fd.get('patient_id')),
+      doctor_id: Number(fd.get('doctor_id')),
+      date: fd.get('date') || DB.todayISO(),
+      laser: fd.get('laser'),
+      session: fd.get('session'),
+      energy: fd.get('energy'),
+      diseases: fd.get('diseases'),
+      description: fd.get('description'),
+      products: fd.get('products'),
+      advices: fd.get('advices'),
+    };
+    const doSave = function () {
+      DB.saveSession(payload);
+      closeModal();
+      toast(id ? 'Session updated' : 'Session logged', 'success');
+      render();
+    };
+    if (id) requireActionPassword('Edit Session', doSave);
+    else doSave();
+  }
+
+  function viewSessionSheet(id) {
+    const s = DB.getSessions().find(function (x) { return Number(x.id) === Number(id); });
+    if (!s) return;
+    const cfg = DB.getSettings();
+    const html = `
+      <div style="border:1px solid var(--border); border-radius:10px; padding:24px; background:#fff;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:16px;">
+          <div>
+            <h3 style="margin:0; font-size:18px; color:var(--ink-primary);">${esc(cfg.clinicName)} — ${esc(cfg.subtitle)}</h3>
+            <div class="cell-sub">${esc(cfg.shortAddress)} · ${esc(cfg.phone)}</div>
+          </div>
+          <div class="tabular" style="text-align:right;">
+            <strong>Session Sheet #${s.id}</strong>
+            <div class="cell-sub">${fmtDate(s.date)}</div>
+          </div>
+        </div>
+        <div class="field-grid" style="margin-bottom:16px;">
+          <div><div class="kpi-label">Patient</div><strong>${esc(patientName(s.patient_id))}</strong></div>
+          <div><div class="kpi-label">Attending Doctor</div><strong>${esc(doctorName(s.doctor_id))}</strong></div>
+          <div><div class="kpi-label">Laser / Device</div><strong>${esc(s.laser || '—')}</strong></div>
+          <div><div class="kpi-label">Session &amp; Energy</div><strong class="tabular">${esc(s.session || '—')}${s.energy ? ' · ' + s.energy + ' J/cm²' : ''}</strong></div>
+        </div>
+        <div style="margin-bottom:12px;"><div class="kpi-label">Diagnosis</div><div>${esc(s.diseases || '—')}</div></div>
+        <div style="margin-bottom:12px;"><div class="kpi-label">Clinical Notes</div><div>${esc(s.description || '—')}</div></div>
+        <div style="margin-bottom:12px;"><div class="kpi-label">Recommended Skincare</div><div>${esc(s.products || '—')}</div></div>
+        <div><div class="kpi-label">Aftercare Instructions</div><div>${esc(s.advices || '—')}</div></div>
+      </div>
+    `;
+    openModal('Clinical Session Sheet', html, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Close</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">Print Sheet</button>
+    `);
+  }
+
+  // =========================================================================
+  // 5. BILLING & POS INVOICES VIEW
+  // =========================================================================
+  function renderBilling() {
+    const allInv = DB.getInvoices();
+    const q = state.billSearch.trim().toLowerCase();
+
+    const periodInv = allInv.filter(function (i) {
+      return DB.matchesPeriod(i.date, state.billPeriod, state.billCustom);
+    });
+
+    const filtered = periodInv.filter(function (i) {
+      if (state.billPayFilter !== 'all' && i.payment_method !== state.billPayFilter) return false;
+      if (q) {
+        const hay = `${i.invoice_number} ${i.patient_name || ''} ${i.address || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort(function (a, b) {
+      if (state.billSort === 'date-asc') return (a.date || '').localeCompare(b.date || '');
+      if (state.billSort === 'total-desc') return Number(b.total) - Number(a.total);
+      if (state.billSort === 'total-asc') return Number(a.total) - Number(b.total);
+      return `${b.date} ${b.id}`.localeCompare(`${a.date} ${a.id}`);
+    });
+
+    const paid = periodInv.filter(function (i) { return i.status === 'paid'; });
+    const rev = paid.reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+    const disc = paid.reduce(function (s, i) { return s + Number(i.item_discount || 0) + Number(i.discount || 0); }, 0);
+    const gross = rev + disc;
+
+    return `
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Gross Subtotal (${state.billPeriod})</div><div class="kpi-value">${maskAmt(gross)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Discounts</div><div class="kpi-value warning">${maskAmt(disc)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Net Paid Revenue</div><div class="kpi-value success">${maskAmt(rev)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Paid Invoices</div><div class="kpi-value">${paid.length}</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <div class="segmented">
+            ${['Daily', 'Weekly', 'Monthly', 'Annual', 'All', 'Custom'].map(function (p) {
+              return `<button type="button" class="seg-btn ${state.billPeriod === p ? 'active' : ''}" onclick="AAAdmin.setBillFilter('billPeriod','${p}')">${p}</button>`;
+            }).join('')}
+          </div>
+          ${state.billPeriod === 'Custom' ? `
+            <input type="date" class="input tabular" value="${state.billCustom.start}" onchange="AAAdmin.setBillCustom('start', this.value)">
+            <input type="date" class="input tabular" value="${state.billCustom.end}" onchange="AAAdmin.setBillCustom('end', this.value)">
+          ` : ''}
+          <select class="select" onchange="AAAdmin.setBillFilter('billPayFilter', this.value)">
+            <option value="all" ${state.billPayFilter === 'all' ? 'selected' : ''}>All Payments</option>
+            <option value="Cash" ${state.billPayFilter === 'Cash' ? 'selected' : ''}>Cash</option>
+            <option value="Online" ${state.billPayFilter === 'Online' ? 'selected' : ''}>Online</option>
+            <option value="Mixed" ${state.billPayFilter === 'Mixed' ? 'selected' : ''}>Mixed</option>
+          </select>
+          <input type="search" class="input" placeholder="Search invoice # or patient..." value="${esc(state.billSearch)}" oninput="AAAdmin.setBillFilter('billSearch', this.value)">
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleFigures()">${state.showFigures ? 'Hide' : 'Show'}</button>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openInvoiceModal()">+ New Invoice</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          ${filtered.length ? `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Invoice #</th>
+                  <th>Date</th>
+                  <th>Patient</th>
+                  <th>Items</th>
+                  <th>Payment</th>
+                  <th>Net Total</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(function (inv) {
+                  return `
+                    <tr>
+                      <td class="cell-primary tabular">${esc(inv.invoice_number)}</td>
+                      <td class="tabular">${fmtDate(inv.date)}</td>
+                      <td>
+                        <div class="cell-primary">${esc(inv.patient_name || 'Walking Customer')}</div>
+                        <div class="cell-sub">${esc(inv.address || '')}</div>
+                      </td>
+                      <td>${(inv.items || []).length} item${(inv.items || []).length === 1 ? '' : 's'}</td>
+                      <td>
+                        <div>${esc(inv.payment_method)}</div>
+                        ${inv.payment_method === 'Mixed' ? `<div class="cell-sub tabular">Cash ${fmtRs(inv.cash_amount)} / Online ${fmtRs(inv.online_amount)}</div>` : ''}
+                      </td>
+                      <td class="cell-primary tabular">${maskAmt(inv.total)}</td>
+                      <td>${statusBadge(inv.status)}</td>
+                      <td style="text-align:right;">
+                        <div class="actions-cell">
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleInvoicePaid(${inv.id})">${inv.status === 'paid' ? 'Mark Unpaid' : 'Mark Paid'}</button>
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openThermalReceipt(${inv.id})">Receipt</button>
+                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteInvoice(${inv.id})">&times;</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="empty-state"><h3>No invoices for this period</h3><p>Create a patient bill for consultations, treatments, or skincare products.</p></div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  function openInvoiceModal(preselectPatientId, preselectServiceName) {
+    state.invoiceDraft = {
+      mode: preselectPatientId ? 'existing' : 'existing',
+      patient_id: preselectPatientId ? String(preselectPatientId) : '',
+      newName: '',
+      newPhone: '',
+      newAddress: '',
+      items: [],
+      discount: 0,
+      payment_method: 'Cash',
+      cash_amount: 0,
+      online_amount: 0,
+      status: 'paid',
+      date: DB.todayISO(),
+    };
+
+    if (preselectServiceName) {
+      const match = DB.getServices().find(function (s) {
+        return s.name.toLowerCase() === String(preselectServiceName).toLowerCase();
+      });
+      if (match) {
+        state.invoiceDraft.items.push({
+          type: 'service',
+          ref_id: match.id,
+          name: match.name,
+          quantity: 1,
+          price: Number(match.cost || 0),
+          discount: 0,
+        });
+      }
+    }
+
+    renderInvoiceModal();
+  }
+
+  function renderInvoiceModal() {
+    const d = state.invoiceDraft;
+    const patients = DB.getPatients();
+    const doctors = DB.getDoctors().filter(function (x) { return x.status !== 'inactive'; });
+    const services = DB.getServices();
+    const products = DB.getProducts();
+
+    const subtotal = d.items.reduce(function (s, it) { return s + (it.price * it.quantity); }, 0);
+    const itemDisc = d.items.reduce(function (s, it) { return s + Number(it.discount || 0); }, 0);
+    const total = Math.max(0, subtotal - itemDisc - Number(d.discount || 0));
+
+    const body = `
+      <div class="field-grid" style="margin-bottom:16px;">
+        <div class="field full">
+          <label>Customer / Patient Type</label>
+          <div class="segmented">
+            <button type="button" class="seg-btn ${d.mode === 'existing' ? 'active' : ''}" onclick="AAAdmin.invSet('mode','existing')">Existing Patient</button>
+            <button type="button" class="seg-btn ${d.mode === 'new' ? 'active' : ''}" onclick="AAAdmin.invSet('mode','new')">New Patient</button>
+            <button type="button" class="seg-btn ${d.mode === 'walking' ? 'active' : ''}" onclick="AAAdmin.invSet('mode','walking')">Walking Customer</button>
+          </div>
+        </div>
+
+        ${d.mode === 'existing' ? `
+          <div class="field full">
+            <label>Select Patient</label>
+            <select class="select" onchange="AAAdmin.invSet('patient_id', this.value)">
+              <option value="">Choose patient...</option>
+              ${patients.map(function (p) {
+                return `<option value="${p.id}" ${String(d.patient_id) === String(p.id) ? 'selected' : ''}>${esc(p.name)} (${esc(p.phone || '')})</option>`;
+              }).join('')}
+            </select>
+          </div>
+        ` : ''}
+
+        ${d.mode === 'new' ? `
+          <div class="field"><label>Patient Name *</label><input class="input" value="${esc(d.newName)}" oninput="AAAdmin.invSetSilent('newName', this.value)"></div>
+          <div class="field"><label>Phone</label><input class="input tabular" value="${esc(d.newPhone)}" oninput="AAAdmin.invSetSilent('newPhone', this.value)"></div>
+          <div class="field full"><label>Address</label><input class="input" value="${esc(d.newAddress)}" oninput="AAAdmin.invSetSilent('newAddress', this.value)"></div>
+        ` : ''}
+      </div>
+
+      <div style="padding:14px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:10px; margin-bottom:16px;">
+        <div class="kpi-label" style="margin-bottom:10px;">Add Line Items</div>
+        <div class="field-grid" style="grid-template-columns:repeat(3, minmax(0, 1fr));">
+          <div class="field">
+            <label>Add Doctor Consultation</label>
+            <select class="select" onchange="if(this.value){AAAdmin.invAddItem('doctor', this.value); this.value='';}">
+              <option value="">+ Select Doctor</option>
+              ${doctors.map(function (doc) { return `<option value="${doc.id}">${esc(doc.name)} — ${fmtRs(doc.visit_fee)}</option>`; }).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label>Add Clinic Service</label>
+            <select class="select" onchange="if(this.value){AAAdmin.invAddItem('service', this.value); this.value='';}">
+              <option value="">+ Select Service</option>
+              ${services.map(function (s) { return `<option value="${s.id}">${esc(s.name)} — ${fmtRs(s.cost)}</option>`; }).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label>Add Skincare Product</label>
+            <select class="select" onchange="if(this.value){AAAdmin.invAddItem('product', this.value); this.value='';}">
+              <option value="">+ Select Product</option>
+              ${products.map(function (p) { return `<option value="${p.id}" ${p.stock <= 0 ? 'disabled' : ''}>${esc(p.name)} — ${fmtRs(p.price)} (${p.stock} left)</option>`; }).join('')}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="border:1px solid var(--border); border-radius:8px; margin-bottom:16px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th style="width:90px;">Qty</th>
+              <th style="width:110px;">Rate (Rs.)</th>
+              <th style="width:110px;">Disc (Rs.)</th>
+              <th style="text-align:right;">Line Total</th>
+              <th style="width:44px;"></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${d.items.length ? d.items.map(function (it, idx) {
+              const lineNet = Math.max(0, (it.price * it.quantity) - Number(it.discount || 0));
+              return `
+                <tr>
+                  <td>
+                    <div class="cell-primary">${esc(it.name)}</div>
+                    <div class="cell-sub" style="text-transform:capitalize;">${esc(it.type)}</div>
+                  </td>
+                  <td><input type="number" min="1" class="input tabular" style="width:74px; min-height:32px;" value="${it.quantity}" onchange="AAAdmin.invUpdateItem(${idx},'quantity',this.value)"></td>
+                  <td class="tabular">${fmtRs(it.price)}</td>
+                  <td><input type="number" min="0" class="input tabular" style="width:92px; min-height:32px;" value="${it.discount}" onchange="AAAdmin.invUpdateItem(${idx},'discount',this.value)"></td>
+                  <td style="text-align:right;" class="cell-primary tabular">${fmtRs(lineNet)}</td>
+                  <td><button type="button" class="btn-icon danger" onclick="AAAdmin.invRemoveItem(${idx})">&times;</button></td>
+                </tr>
+              `;
+            }).join('') : `<tr><td colspan="6" style="text-align:center; color:var(--ink-muted); padding:20px;">Add a doctor visit, treatment service, or product above.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="field-grid">
+        <div class="field">
+          <label>Payment Method</label>
+          <select class="select" onchange="AAAdmin.invSet('payment_method', this.value)">
+            <option value="Cash" ${d.payment_method === 'Cash' ? 'selected' : ''}>Cash</option>
+            <option value="Online" ${d.payment_method === 'Online' ? 'selected' : ''}>Online Transfer</option>
+            <option value="Mixed" ${d.payment_method === 'Mixed' ? 'selected' : ''}>Mixed (Cash + Online)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Invoice Status</label>
+          <select class="select" onchange="AAAdmin.invSetSilent('status', this.value)">
+            <option value="paid" ${d.status === 'paid' ? 'selected' : ''}>Paid</option>
+            <option value="unpaid" ${d.status === 'unpaid' ? 'selected' : ''}>Unpaid</option>
+          </select>
+        </div>
+        ${d.payment_method === 'Mixed' ? `
+          <div class="field"><label>Cash Portion (Rs.)</label><input type="number" min="0" class="input tabular" value="${d.cash_amount}" oninput="AAAdmin.invSetSilent('cash_amount', Number(this.value)||0)"></div>
+          <div class="field"><label>Online Portion (Rs.)</label><input type="number" min="0" class="input tabular" value="${d.online_amount}" oninput="AAAdmin.invSetSilent('online_amount', Number(this.value)||0)"></div>
+        ` : ''}
+        <div class="field">
+          <label>Invoice Date</label>
+          <input type="date" class="input tabular" value="${d.date}" onchange="AAAdmin.invSetSilent('date', this.value)">
+        </div>
+        <div class="field">
+          <label>Extra Bill Discount (Rs.)</label>
+          <input type="number" min="0" class="input tabular" value="${d.discount}" onchange="AAAdmin.invSet('discount', Number(this.value)||0)">
+        </div>
+      </div>
+
+      <div style="margin-top:16px; padding:14px 16px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div class="cell-sub tabular">Subtotal: ${fmtRs(subtotal)} · Discounts: ${fmtRs(itemDisc + Number(d.discount || 0))}</div>
+        <div style="font-size:18px; font-weight:800; color:var(--ink-primary);" class="tabular">Net Payable: ${fmtRs(total)}</div>
+      </div>
+    `;
+
+    openModal('Create Clinic Invoice', body, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="AAAdmin.submitInvoice()">Save &amp; Print Receipt</button>
+    `, 'modal-lg');
+  }
+
+  function submitInvoice() {
+    const d = state.invoiceDraft;
+    if (!d.items.length) { toast('Add at least one item to the invoice', 'error'); return; }
+
+    let patientId = null;
+    let patientNameVal = 'Walking Customer';
+    let addressVal = '';
+
+    if (d.mode === 'existing') {
+      if (!d.patient_id) { toast('Select a patient or switch to Walking Customer', 'error'); return; }
+      patientId = Number(d.patient_id);
+    } else if (d.mode === 'new') {
+      if (!d.newName.trim()) { toast('Enter new patient name', 'error'); return; }
+      const p = DB.savePatient({ name: d.newName.trim(), phone: d.newPhone.trim(), address: d.newAddress.trim() });
+      patientId = p.id;
+      patientNameVal = p.name;
+      addressVal = p.address;
+    }
+
+    const inv = DB.createInvoice({
+      patient_id: patientId,
+      patient_name: patientNameVal,
+      address: addressVal,
+      date: d.date,
+      items: d.items,
+      discount: Number(d.discount || 0),
+      payment_method: d.payment_method,
+      cash_amount: Number(d.cash_amount || 0),
+      online_amount: Number(d.online_amount || 0),
+      status: d.status,
+    });
+
+    toast(`Invoice ${inv.invoice_number} saved`, 'success');
+    render();
+    openThermalReceipt(inv.id);
+  }
+
+  function openThermalReceipt(invId) {
+    const inv = DB.getInvoices().find(function (i) { return Number(i.id) === Number(invId); });
+    if (!inv) return;
+    const cfg = DB.getSettings();
+    const totalDisc = Number(inv.item_discount || 0) + Number(inv.discount || 0);
+
+    const html = `
+      <div class="thermal-receipt">
+        <h3>${esc(cfg.clinicName)}</h3>
+        <div class="tr-center">${esc(cfg.subtitle)}</div>
+        <div class="tr-center">${esc(cfg.tagline)}</div>
+        <div class="tr-center" style="margin-top:4px;">${esc(cfg.shortAddress)}</div>
+        <div class="tr-center">Tel: ${esc(cfg.phone)}</div>
+        <div class="tr-rule"></div>
+        <div class="tr-row"><span>Invoice:</span><strong>${esc(inv.invoice_number)}</strong></div>
+        <div class="tr-row"><span>Date:</span><span>${fmtDate(inv.date)}</span></div>
+        <div class="tr-row"><span>Patient:</span><span>${esc(inv.patient_name || 'Walking Customer')}</span></div>
+        <div class="tr-row"><span>Status:</span><span style="text-transform:uppercase;">${esc(inv.status)}</span></div>
+        <div class="tr-rule"></div>
+        ${(inv.items || []).map(function (it) {
+          const net = Math.max(0, (it.price * it.quantity) - Number(it.discount || 0));
+          return `
+            <div style="margin-bottom:5px;">
+              <div>${esc(it.name)}</div>
+              <div class="tr-row">
+                <span>${it.quantity} x ${Math.round(it.price)}${it.discount ? ' (-' + Math.round(it.discount) + ')' : ''}</span>
+                <strong>${fmtRs(net)}</strong>
+              </div>
+            </div>
+          `;
+        }).join('')}
+        <div class="tr-rule"></div>
+        <div class="tr-row"><span>Subtotal:</span><span>${fmtRs(inv.subtotal)}</span></div>
+        ${totalDisc > 0 ? `<div class="tr-row"><span>Discount:</span><span>-${fmtRs(totalDisc)}</span></div>` : ''}
+        <div class="tr-row" style="font-size:14px; margin-top:4px;"><strong>NET TOTAL:</strong><strong>${fmtRs(inv.total)}</strong></div>
+        <div class="tr-row"><span>Payment:</span><span>${esc(inv.payment_method)}</span></div>
+        ${inv.payment_method === 'Mixed' ? `<div class="tr-row"><span>Cash / Online:</span><span>${fmtRs(inv.cash_amount)} / ${fmtRs(inv.online_amount)}</span></div>` : ''}
+        <div class="tr-rule"></div>
+        <div class="tr-center">Thank you for visiting Aesthetic Aura.</div>
+        <div class="tr-center">Instagram: ${esc(cfg.instagramHandle)}</div>
+      </div>
+    `;
+
+    openModal(`Receipt · ${inv.invoice_number}`, html, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Close</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">Print 80mm Receipt</button>
+    `);
+  }
+
+  // =========================================================================
+  // 6. SERVICES VIEW
+  // =========================================================================
+  function renderServices() {
+    const services = DB.getServices();
+    const invoices = DB.getInvoices().filter(function (i) { return i.status === 'paid'; });
+    const q = state.servSearch.trim().toLowerCase();
+
+    const usageMap = {};
+    const revMap = {};
+    invoices.forEach(function (inv) {
+      (inv.items || []).forEach(function (it) {
+        if (it.type === 'service') {
+          usageMap[it.ref_id] = (usageMap[it.ref_id] || 0) + Number(it.quantity || 1);
+          revMap[it.ref_id] = (revMap[it.ref_id] || 0) + Math.max(0, (it.price * it.quantity) - Number(it.discount || 0));
+        }
+      });
+    });
+
+    const filtered = services.filter(function (s) {
+      if (q && !s.name.toLowerCase().includes(q) && !(s.department || '').toLowerCase().includes(q)) return false;
+      if (state.servPrice === 'under-5000' && s.cost >= 5000) return false;
+      if (state.servPrice === '5000-10000' && (s.cost < 5000 || s.cost > 10000)) return false;
+      if (state.servPrice === 'above-10000' && s.cost <= 10000) return false;
+      return true;
+    }).sort(function (a, b) {
+      if (state.servSort === 'price-asc') return a.cost - b.cost;
+      if (state.servSort === 'price-desc') return b.cost - a.cost;
+      if (state.servSort === 'alpha') return a.name.localeCompare(b.name);
+      return Number(b.id) - Number(a.id);
+    });
+
+    const totalRev = Object.values(revMap).reduce(function (a, b) { return a + b; }, 0);
+    const totalCount = Object.values(usageMap).reduce(function (a, b) { return a + b; }, 0);
+
+    return `
+      <div class="kpi-grid kpi-grid-3">
+        <div class="kpi-card"><div class="kpi-label">Clinic Treatments</div><div class="kpi-value">${services.length}</div><div class="kpi-sub">${services.filter(function (s) { return s.showOnWeb !== false; }).length} visible on website</div></div>
+        <div class="kpi-card"><div class="kpi-label">Services Billed</div><div class="kpi-value">${totalCount}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Service Revenue</div><div class="kpi-value success">${maskAmt(totalRev)}</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <input type="search" class="input" placeholder="Search services..." value="${esc(state.servSearch)}" oninput="AAAdmin.setSimpleFilter('servSearch', this.value)">
+          <select class="select" onchange="AAAdmin.setSimpleFilter('servPrice', this.value)">
+            <option value="All" ${state.servPrice === 'All' ? 'selected' : ''}>All Prices</option>
+            <option value="under-5000" ${state.servPrice === 'under-5000' ? 'selected' : ''}>Under Rs. 5,000</option>
+            <option value="5000-10000" ${state.servPrice === '5000-10000' ? 'selected' : ''}>Rs. 5,000 – 10,000</option>
+            <option value="above-10000" ${state.servPrice === 'above-10000' ? 'selected' : ''}>Above Rs. 10,000</option>
+          </select>
+          <select class="select" onchange="AAAdmin.setSimpleFilter('servSort', this.value)">
+            <option value="latest" ${state.servSort === 'latest' ? 'selected' : ''}>Default</option>
+            <option value="alpha" ${state.servSort === 'alpha' ? 'selected' : ''}>Name A–Z</option>
+            <option value="price-asc" ${state.servSort === 'price-asc' ? 'selected' : ''}>Price Low–High</option>
+            <option value="price-desc" ${state.servSort === 'price-desc' ? 'selected' : ''}>Price High–Low</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="AAAdmin.openServiceModal()">+ Add Service</button>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Treatment Name</th>
+                <th>Department</th>
+                <th>Fee (Rs.)</th>
+                <th>Billed</th>
+                <th>Website</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.map(function (s) {
+                return `
+                  <tr>
+                    <td>
+                      <div class="cell-primary">${esc(s.name)}</div>
+                      <div class="cell-sub">${esc(s.duration || '45 min')}</div>
+                    </td>
+                    <td>${esc(s.department || 'Dermatology')}</td>
+                    <td class="cell-primary tabular">${fmtRs(s.cost)}</td>
+                    <td class="tabular">${usageMap[s.id] || 0}</td>
+                    <td><span class="badge ${s.showOnWeb !== false ? 'badge-success' : 'badge-neutral'}">${s.showOnWeb !== false ? 'Live' : 'Hidden'}</span></td>
+                    <td style="text-align:right;">
+                      <div class="actions-cell">
+                        <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openServiceModal(${s.id})">Edit</button>
+                        <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteService(${s.id})">&times;</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function openServiceModal(editId) {
+    const s = editId ? DB.getServices().find(function (x) { return Number(x.id) === Number(editId); }) : null;
+    const body = `
+      <form id="serviceModalForm">
+        <input type="hidden" name="id" value="${s ? s.id : ''}">
+        <div class="field-grid">
+          <div class="field full"><label>Service / Treatment Name *</label><input name="name" class="input" value="${esc(s ? s.name : '')}" required></div>
+          <div class="field"><label>Department</label>
+            <select name="department" class="select">
+              ${['Clinical Dermatology', 'Laser Treatments', 'Facials & Glow', 'Skin Rejuvenation', 'Hair Restoration', 'Injectables'].map(function (dep) {
+                return `<option value="${dep}" ${(s ? s.department : 'Clinical Dermatology') === dep ? 'selected' : ''}>${dep}</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <div class="field"><label>Clinic Fee (Rs.) *</label><input name="cost" type="number" min="0" class="input tabular" value="${s ? s.cost : ''}" required></div>
+          <div class="field"><label>Session Duration</label><input name="duration" class="input" placeholder="e.g. 45 min" value="${esc(s ? s.duration : '45 min')}"></div>
+          <div class="field" style="justify-content:flex-end;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-top:8px;">
+              <input type="checkbox" name="showOnWeb" ${(!s || s.showOnWeb !== false) ? 'checked' : ''}> Show on Public Website
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-top:4px;">
+              <input type="checkbox" name="featured" ${(s && s.featured) ? 'checked' : ''}> Feature on Homepage
+            </label>
+          </div>
+          <div class="field full"><label>Public Description</label><textarea name="description" class="textarea" placeholder="Short patient-friendly summary...">${esc(s ? s.description : '')}</textarea></div>
+        </div>
+      </form>
+    `;
+    openModal(s ? 'Edit Clinic Service' : 'Add Clinic Service', body, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="AAAdmin.submitServiceForm()">Save Service</button>
+    `);
+  }
+
+  function submitServiceForm() {
+    const f = document.getElementById('serviceModalForm');
+    if (!f) return;
+    const fd = new FormData(f);
+    if (!String(fd.get('name') || '').trim()) { toast('Service name required', 'error'); return; }
+    const id = fd.get('id') ? Number(fd.get('id')) : null;
+    const payload = {
+      id: id,
+      name: fd.get('name'),
+      department: fd.get('department'),
+      cost: Number(fd.get('cost') || 0),
+      duration: fd.get('duration') || '45 min',
+      description: fd.get('description'),
+      showOnWeb: f.querySelector('[name="showOnWeb"]').checked,
+      featured: f.querySelector('[name="featured"]').checked,
+    };
+    const doSave = function () {
+      DB.saveService(payload);
+      closeModal();
+      toast('Service saved & synced with website', 'success');
+      render();
+    };
+    if (id) requireActionPassword('Edit Service', doSave);
+    else doSave();
+  }
+
+  // =========================================================================
+  // 7. PRODUCTS & INVENTORY VIEW
+  // =========================================================================
+  function renderProducts() {
+    const products = DB.getProducts();
+    const invoices = DB.getInvoices().filter(function (i) { return i.status === 'paid'; });
+    const q = state.prodSearch.trim().toLowerCase();
+
+    const soldMap = {};
+    let prodRevenue = 0;
+    invoices.forEach(function (inv) {
+      (inv.items || []).forEach(function (it) {
+        if (it.type === 'product') {
+          soldMap[it.ref_id] = (soldMap[it.ref_id] || 0) + Number(it.quantity || 1);
+          prodRevenue += Math.max(0, (it.price * it.quantity) - Number(it.discount || 0));
+        }
+      });
+    });
+
+    const filtered = products.filter(function (p) {
+      if (q && !p.name.toLowerCase().includes(q) && !(p.category || '').toLowerCase().includes(q)) return false;
+      if (state.prodStock === 'low' && (p.stock > 5 || p.stock === 0)) return false;
+      if (state.prodStock === 'out' && p.stock > 0) return false;
+      if (state.prodStock === 'in' && p.stock <= 5) return false;
+      return true;
+    }).sort(function (a, b) {
+      if (state.prodSort === 'stock-low') return a.stock - b.stock;
+      if (state.prodSort === 'price-asc') return a.price - b.price;
+      if (state.prodSort === 'price-desc') return b.price - a.price;
+      return Number(b.id) - Number(a.id);
+    });
+
+    const lowCount = products.filter(function (p) { return p.stock <= 5; }).length;
+
+    return `
+      <div class="kpi-grid kpi-grid-3">
+        <div class="kpi-card"><div class="kpi-label">Total Products</div><div class="kpi-value">${products.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Low / Out of Stock (&le;5)</div><div class="kpi-value ${lowCount > 0 ? 'warning' : ''}">${lowCount}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Product Sales Revenue</div><div class="kpi-value success">${maskAmt(prodRevenue)}</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <input type="search" class="input" placeholder="Search skincare inventory..." value="${esc(state.prodSearch)}" oninput="AAAdmin.setSimpleFilter('prodSearch', this.value)">
+          <select class="select" onchange="AAAdmin.setSimpleFilter('prodStock', this.value)">
+            <option value="all" ${state.prodStock === 'all' ? 'selected' : ''}>All Stock</option>
+            <option value="in" ${state.prodStock === 'in' ? 'selected' : ''}>In Stock (&gt;5)</option>
+            <option value="low" ${state.prodStock === 'low' ? 'selected' : ''}>Low Stock (1–5)</option>
+            <option value="out" ${state.prodStock === 'out' ? 'selected' : ''}>Out of Stock</option>
+          </select>
+          <select class="select" onchange="AAAdmin.setSimpleFilter('prodSort', this.value)">
+            <option value="latest" ${state.prodSort === 'latest' ? 'selected' : ''}>Newest</option>
+            <option value="stock-low" ${state.prodSort === 'stock-low' ? 'selected' : ''}>Lowest Stock First</option>
+            <option value="price-asc" ${state.prodSort === 'price-asc' ? 'selected' : ''}>Price Low–High</option>
+            <option value="price-desc" ${state.prodSort === 'price-desc' ? 'selected' : ''}>Price High–Low</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="AAAdmin.openProductModal()">+ Add Product</button>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          ${filtered.length ? `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Units Sold</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(function (p) {
+                  const stBadge = p.stock === 0 ? '<span class="badge badge-danger">Out of Stock</span>' : (p.stock <= 5 ? `<span class="badge badge-warning">Low (${p.stock})</span>` : `<span class="badge badge-success">${p.stock} in stock</span>`);
+                  return `
+                    <tr>
+                      <td class="cell-primary">${esc(p.name)}</td>
+                      <td>${esc(p.category || 'Skincare')}</td>
+                      <td class="cell-primary tabular">${fmtRs(p.price)}</td>
+                      <td class="tabular">${stBadge}</td>
+                      <td class="tabular">${soldMap[p.id] || 0}</td>
+                      <td style="text-align:right;">
+                        <div class="actions-cell">
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.quickRestock(${p.id})">+10 Stock</button>
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openProductModal(${p.id})">Edit</button>
+                          <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteProduct(${p.id})">&times;</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="empty-state"><h3>No products match</h3></div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  function openProductModal(editId) {
+    const p = editId ? DB.getProducts().find(function (x) { return Number(x.id) === Number(editId); }) : null;
+    const body = `
+      <form id="productModalForm">
+        <input type="hidden" name="id" value="${p ? p.id : ''}">
+        <div class="field-grid">
+          <div class="field full"><label>Product Name *</label><input name="name" class="input" value="${esc(p ? p.name : '')}" required></div>
+          <div class="field"><label>Category</label><input name="category" class="input" placeholder="e.g. Sunscreen, Serum" value="${esc(p ? p.category : 'Skincare')}"></div>
+          <div class="field"><label>Unit Price (Rs.) *</label><input name="price" type="number" min="0" class="input tabular" value="${p ? p.price : ''}" required></div>
+          <div class="field"><label>Stock Quantity *</label><input name="stock" type="number" min="0" class="input tabular" value="${p ? p.stock : 10}" required></div>
+        </div>
+      </form>
+    `;
+    openModal(p ? 'Edit Product' : 'Add Skincare Product', body, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="AAAdmin.submitProductForm()">Save Product</button>
+    `);
+  }
+
+  function submitProductForm() {
+    const f = document.getElementById('productModalForm');
+    if (!f) return;
+    const fd = new FormData(f);
+    if (!String(fd.get('name') || '').trim()) { toast('Product name required', 'error'); return; }
+    const id = fd.get('id') ? Number(fd.get('id')) : null;
+    const payload = {
+      id: id,
+      name: fd.get('name'),
+      category: fd.get('category') || 'Skincare',
+      price: Number(fd.get('price') || 0),
+      stock: Number(fd.get('stock') || 0),
+    };
+    const doSave = function () {
+      DB.saveProduct(payload);
+      closeModal();
+      toast('Product saved', 'success');
+      render();
+    };
+    if (id) requireActionPassword('Edit Product', doSave);
+    else doSave();
+  }
+
+  // =========================================================================
+  // 8. DOCTORS VIEW
+  // =========================================================================
+  function renderDoctors() {
+    const doctors = DB.getDoctors();
+    const sessions = DB.getSessions();
+    const invoices = DB.getInvoices().filter(function (i) { return i.status === 'paid'; });
+    const q = state.docSearch.trim().toLowerCase();
+
+    const filtered = doctors.filter(function (d) {
+      if (!q) return true;
+      return `${d.name} ${d.department || ''} ${d.specialization || ''}`.toLowerCase().includes(q);
+    });
+
+    return `
+      <div class="kpi-grid kpi-grid-3">
+        <div class="kpi-card"><div class="kpi-label">Total Doctors</div><div class="kpi-value">${doctors.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Active Doctors</div><div class="kpi-value success">${doctors.filter(function (d) { return d.status === 'active'; }).length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Logged Sessions</div><div class="kpi-value">${sessions.length}</div></div>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" class="input" placeholder="Search doctor or specialization..." value="${esc(state.docSearch)}" oninput="AAAdmin.setSimpleFilter('docSearch', this.value)">
+        <button type="button" class="btn btn-primary" onclick="AAAdmin.openDoctorModal()">+ Add Doctor</button>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Doctor</th>
+                <th>Department &amp; Specialization</th>
+                <th>Mobile</th>
+                <th>Consultation Fee</th>
+                <th>Sessions / Visits</th>
+                <th>Status</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.map(function (d) {
+                const sCount = sessions.filter(function (s) { return Number(s.doctor_id) === Number(d.id); }).length;
+                let vCount = 0;
+                invoices.forEach(function (inv) {
+                  (inv.items || []).forEach(function (it) { if (it.type === 'doctor' && Number(it.ref_id) === Number(d.id)) vCount++; });
+                });
+                return `
+                  <tr>
+                    <td class="cell-primary">${esc(d.name)}</td>
+                    <td>
+                      <div>${esc(d.department || 'Dermatology')}</div>
+                      <div class="cell-sub">${esc(d.specialization || '—')}</div>
+                    </td>
+                    <td class="tabular">${esc(d.mobile || '—')}</td>
+                    <td class="cell-primary tabular">${fmtRs(d.visit_fee)}</td>
+                    <td class="tabular">${sCount} sessions · ${vCount} billed</td>
+                    <td>${statusBadge(d.status || 'active')}</td>
+                    <td style="text-align:right;">
+                      <div class="actions-cell">
+                        <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openDoctorModal(${d.id})">Edit</button>
+                        <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteDoctor(${d.id})">&times;</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function openDoctorModal(editId) {
+    const d = editId ? DB.getDoctors().find(function (x) { return Number(x.id) === Number(editId); }) : null;
+    const body = `
+      <form id="doctorModalForm">
+        <input type="hidden" name="id" value="${d ? d.id : ''}">
+        <div class="field-grid">
+          <div class="field full"><label>Doctor Name *</label><input name="name" class="input" value="${esc(d ? d.name : '')}" required></div>
+          <div class="field"><label>Department</label><input name="department" class="input" value="${esc(d ? d.department : 'Dermatology & Aesthetics')}"></div>
+          <div class="field"><label>Consultation Fee (Rs.)</label><input name="visit_fee" type="number" min="0" class="input tabular" value="${d ? d.visit_fee : 2000}"></div>
+          <div class="field full"><label>Specialization / Credentials</label><input name="specialization" class="input" value="${esc(d ? d.specialization : '')}"></div>
+          <div class="field"><label>Mobile</label><input name="mobile" class="input tabular" value="${esc(d ? d.mobile : '')}"></div>
+          <div class="field"><label>Status</label>
+            <select name="status" class="select">
+              <option value="active" ${(!d || d.status === 'active') ? 'selected' : ''}>Active</option>
+              <option value="inactive" ${(d && d.status === 'inactive') ? 'selected' : ''}>Inactive</option>
+            </select>
+          </div>
+        </div>
+      </form>
+    `;
+    openModal(d ? 'Edit Doctor' : 'Add Doctor', body, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="AAAdmin.submitDoctorForm()">Save Doctor</button>
+    `);
+  }
+
+  function submitDoctorForm() {
+    const f = document.getElementById('doctorModalForm');
+    if (!f) return;
+    const fd = new FormData(f);
+    if (!String(fd.get('name') || '').trim()) { toast('Doctor name required', 'error'); return; }
+    const id = fd.get('id') ? Number(fd.get('id')) : null;
+    const payload = {
+      id: id,
+      name: fd.get('name'),
+      department: fd.get('department'),
+      specialization: fd.get('specialization'),
+      mobile: fd.get('mobile'),
+      visit_fee: Number(fd.get('visit_fee') || 0),
+      status: fd.get('status'),
+    };
+    const doSave = function () {
+      DB.saveDoctor(payload);
+      closeModal();
+      toast('Doctor saved', 'success');
+      render();
+    };
+    if (id) requireActionPassword('Edit Doctor', doSave);
+    else doSave();
+  }
+
+  // =========================================================================
+  // 9. EMPLOYEES, PAYROLL & ATTENDANCE VIEW
+  // =========================================================================
+  function renderEmployees() {
+    const employees = DB.getEmployees();
+    const roles = DB.getEmployeeRoles();
+    const expenses = DB.getExpenses();
+    const attendance = DB.getAttendance();
+    const today = DB.todayISO();
+    const month = state.empMonth;
+    const q = state.empSearch.trim().toLowerCase();
+
+    const activeEmps = employees.filter(function (e) { return e.status !== 'inactive'; });
+    const totalPayroll = activeEmps.reduce(function (s, e) { return s + Number(e.salary || 0); }, 0);
+    const paidSalaries = expenses
+      .filter(function (ex) { return ex.category === 'Salary' && String(ex.date).slice(0, 7) === month; })
+      .reduce(function (s, ex) { return s + Number(ex.amount || 0); }, 0);
+    const remaining = Math.max(0, totalPayroll - paidSalaries);
+
+    const filtered = employees.filter(function (e) {
+      if (state.empRole !== 'All' && e.role !== state.empRole) return false;
+      if (q && !e.name.toLowerCase().includes(q) && !(e.role || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    return `
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Active Staff</div><div class="kpi-value">${activeEmps.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Monthly Payroll (${month})</div><div class="kpi-value">${maskAmt(totalPayroll)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Salaries Paid (${month})</div><div class="kpi-value success">${maskAmt(paidSalaries)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Remaining Payroll</div><div class="kpi-value warning">${maskAmt(remaining)}</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <input type="month" class="input tabular" value="${month}" onchange="AAAdmin.setSimpleFilter('empMonth', this.value)" aria-label="Payroll month">
+          <select class="select" onchange="AAAdmin.setSimpleFilter('empRole', this.value)">
+            <option value="All">All Roles</option>
+            ${roles.map(function (r) { return `<option value="${esc(r)}" ${state.empRole === r ? 'selected' : ''}>${esc(r)}</option>`; }).join('')}
+          </select>
+          <input type="search" class="input" placeholder="Search staff..." value="${esc(state.empSearch)}" oninput="AAAdmin.setSimpleFilter('empSearch', this.value)">
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openAttendanceSheet()">Attendance Sheet</button>
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openRolesModal()">Manage Roles</button>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openEmployeeModal()">+ Add Employee</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          ${filtered.length ? `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Role</th>
+                  <th>Monthly Salary</th>
+                  <th>Today's Attendance (${fmtDate(today)})</th>
+                  <th>Salary (${month})</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(function (e) {
+                  const att = attendance.find(function (a) { return Number(a.employee_id) === Number(e.id) && a.date === today; });
+                  const todayStatus = att ? att.status : '';
+                  const isPaid = expenses.some(function (ex) {
+                    return ex.category === 'Salary' && ex.title === `Salary - ${e.name}` && String(ex.date).slice(0, 7) === month;
+                  });
+                  return `
+                    <tr>
+                      <td>
+                        <div class="cell-primary">${esc(e.name)}</div>
+                        <div class="cell-sub tabular">${esc(e.phone || '—')}</div>
+                      </td>
+                      <td>${esc(e.role)}</td>
+                      <td class="cell-primary tabular">${maskAmt(e.salary)}</td>
+                      <td>
+                        <select class="select" style="min-height:32px; font-size:12.5px;" onchange="AAAdmin.markAttendance(${e.id}, this.value)">
+                          <option value="">Not marked</option>
+                          ${['Present', 'Absent', 'Leave', 'Half Day'].map(function (st) {
+                            return `<option value="${st}" ${todayStatus === st ? 'selected' : ''}>${st}</option>`;
+                          }).join('')}
+                        </select>
+                      </td>
+                      <td>
+                        ${isPaid ? '<span class="badge badge-success">Paid</span>' : `<button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.paySalary(${e.id})">Pay Salary</button>`}
+                      </td>
+                      <td style="text-align:right;">
+                        <div class="actions-cell">
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openEmployeeModal(${e.id})">Edit</button>
+                          <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteEmployee(${e.id})">&times;</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="empty-state"><h3>No employees found</h3></div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  function openEmployeeModal(editId) {
+    const e = editId ? DB.getEmployees().find(function (x) { return Number(x.id) === Number(editId); }) : null;
+    const roles = DB.getEmployeeRoles();
+    const body = `
+      <form id="employeeModalForm">
+        <input type="hidden" name="id" value="${e ? e.id : ''}">
+        <div class="field-grid">
+          <div class="field full"><label>Employee Name *</label><input name="name" class="input" value="${esc(e ? e.name : '')}" required></div>
+          <div class="field"><label>Role</label>
+            <select name="role" class="select">
+              ${roles.map(function (r) { return `<option value="${esc(r)}" ${(e && e.role === r) ? 'selected' : ''}>${esc(r)}</option>`; }).join('')}
+            </select>
+          </div>
+          <div class="field"><label>Phone</label><input name="phone" class="input tabular" value="${esc(e ? e.phone : '')}"></div>
+          <div class="field"><label>Monthly Salary (Rs.) *</label><input name="salary" type="number" min="0" class="input tabular" value="${e ? e.salary : ''}" required></div>
+          <div class="field"><label>Status</label>
+            <select name="status" class="select">
+              <option value="active" ${(!e || e.status === 'active') ? 'selected' : ''}>Active</option>
+              <option value="inactive" ${(e && e.status === 'inactive') ? 'selected' : ''}>Inactive</option>
+            </select>
+          </div>
+        </div>
+      </form>
+    `;
+    openModal(e ? 'Edit Employee' : 'Add Employee', body, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="AAAdmin.submitEmployeeForm()">Save Employee</button>
+    `);
+  }
+
+  function submitEmployeeForm() {
+    const f = document.getElementById('employeeModalForm');
+    if (!f) return;
+    const fd = new FormData(f);
+    if (!String(fd.get('name') || '').trim()) { toast('Employee name required', 'error'); return; }
+    const id = fd.get('id') ? Number(fd.get('id')) : null;
+    const payload = {
+      id: id,
+      name: fd.get('name'),
+      role: fd.get('role'),
+      phone: fd.get('phone'),
+      salary: Number(fd.get('salary') || 0),
+      status: fd.get('status'),
+    };
+    const doSave = function () {
+      DB.saveEmployee(payload);
+      closeModal();
+      toast('Employee saved', 'success');
+      render();
+    };
+    if (id) requireActionPassword('Edit Employee', doSave);
+    else doSave();
+  }
+
+  function openRolesModal() {
+    const roles = DB.getEmployeeRoles();
+    const body = `
+      <div style="display:flex; gap:8px; margin-bottom:16px;">
+        <input id="newRoleInput" class="input" style="flex:1;" placeholder="Add new role (e.g. Aesthetician)">
+        <button type="button" class="btn btn-primary" onclick="AAAdmin.addRole()">Add</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        ${roles.map(function (r) {
+          return `<span class="badge badge-neutral" style="padding:6px 10px; gap:8px;">${esc(r)} <button type="button" style="border:none; background:none; cursor:pointer; font-weight:700;" onclick="AAAdmin.removeRole('${esc(r)}')">&times;</button></span>`;
+        }).join('')}
+      </div>
+    `;
+    openModal('Manage Staff Roles', body, `<button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Done</button>`, 'modal-sm');
+  }
+
+  function openAttendanceSheet() {
+    const employees = DB.getEmployees();
+    const attendance = DB.getAttendance();
+    const month = state.empMonth;
+    const [yr, mo] = month.split('-').map(Number);
+    const daysCount = new Date(yr, mo, 0).getDate();
+
+    const rows = employees.map(function (e) {
+      let p = 0, a = 0, l = 0, h = 0;
+      const empAtt = attendance.filter(function (x) { return Number(x.employee_id) === Number(e.id) && String(x.date).slice(0, 7) === month; });
+      empAtt.forEach(function (x) {
+        if (x.status === 'Present') p++;
+        else if (x.status === 'Absent') a++;
+        else if (x.status === 'Leave') l++;
+        else if (x.status === 'Half Day') h++;
+      });
+      return `<tr>
+        <td class="cell-primary">${esc(e.name)}<div class="cell-sub">${esc(e.role)}</div></td>
+        <td class="tabular"><span class="badge badge-success">${p}</span></td>
+        <td class="tabular"><span class="badge badge-warning">${h}</span></td>
+        <td class="tabular"><span class="badge badge-info">${l}</span></td>
+        <td class="tabular"><span class="badge badge-danger">${a}</span></td>
+        <td class="tabular">${empAtt.length} / ${daysCount}</td>
+      </tr>`;
+    }).join('');
+
+    openModal(`Monthly Attendance Summary · ${month}`, `
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Employee</th><th>Present</th><th>Half Day</th><th>Leave</th><th>Absent</th><th>Marked Days</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="6" style="text-align:center;">No employees yet</td></tr>'}</tbody>
+        </table>
+      </div>
+    `, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Close</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">Print Sheet</button>
+    `, 'modal-lg');
+  }
+
+  // =========================================================================
+  // 10. EXPENSES VIEW
+  // =========================================================================
+  function renderExpenses() {
+    const allExp = DB.getExpenses();
+    const cats = DB.getExpenseCategories();
+    const q = state.expSearch.trim().toLowerCase();
+
+    const periodExp = allExp.filter(function (e) { return DB.matchesPeriod(e.date, state.expPeriod); });
+    const filtered = periodExp.filter(function (e) {
+      if (state.expCat !== 'All' && e.category !== state.expCat) return false;
+      if (q && !e.title.toLowerCase().includes(q) && !(e.category || '').toLowerCase().includes(q)) return false;
+      return true;
+    }).sort(function (a, b) { return `${b.date} ${b.id}`.localeCompare(`${a.date} ${a.id}`); });
+
+    const total = periodExp.reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
+    const salaries = periodExp.filter(function (e) { return e.category === 'Salary'; }).reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
+    const other = total - salaries;
+
+    return `
+      <div class="kpi-grid kpi-grid-3">
+        <div class="kpi-card"><div class="kpi-label">Total Expenses (${state.expPeriod})</div><div class="kpi-value danger">${maskAmt(total)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Salaries</div><div class="kpi-value">${maskAmt(salaries)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Clinic Operations &amp; Supplies</div><div class="kpi-value">${maskAmt(other)}</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <div class="segmented">
+            ${['Daily', 'Weekly', 'Monthly', 'Annual', 'All'].map(function (p) {
+              return `<button type="button" class="seg-btn ${state.expPeriod === p ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('expPeriod','${p}')">${p}</button>`;
+            }).join('')}
+          </div>
+          <select class="select" onchange="AAAdmin.setSimpleFilter('expCat', this.value)">
+            <option value="All">All Categories</option>
+            ${cats.map(function (c) { return `<option value="${esc(c)}" ${state.expCat === c ? 'selected' : ''}>${esc(c)}</option>`; }).join('')}
+          </select>
+          <input type="search" class="input" placeholder="Search expenses..." value="${esc(state.expSearch)}" oninput="AAAdmin.setSimpleFilter('expSearch', this.value)">
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openExpCatsModal()">Categories</button>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openExpenseModal()">+ Add Expense</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          ${filtered.length ? `
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Amount</th><th style="text-align:right;">Actions</th></tr></thead>
+              <tbody>
+                ${filtered.map(function (e) {
+                  return `<tr>
+                    <td class="tabular">${fmtDate(e.date)}</td>
+                    <td class="cell-primary">${esc(e.title)}</td>
+                    <td><span class="badge badge-neutral">${esc(e.category)}</span></td>
+                    <td class="cell-primary tabular">${maskAmt(e.amount)}</td>
+                    <td style="text-align:right;">
+                      <div class="actions-cell">
+                        <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openExpenseModal(${e.id})">Edit</button>
+                        <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteExpense(${e.id})">&times;</button>
+                      </div>
+                    </td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="empty-state"><h3>No expenses recorded</h3></div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  function openExpenseModal(editId) {
+    const e = editId ? DB.getExpenses().find(function (x) { return Number(x.id) === Number(editId); }) : null;
+    const cats = DB.getExpenseCategories();
+    const body = `
+      <form id="expenseModalForm">
+        <input type="hidden" name="id" value="${e ? e.id : ''}">
+        <div class="field-grid">
+          <div class="field full"><label>Expense Title *</label><input name="title" class="input" value="${esc(e ? e.title : '')}" required></div>
+          <div class="field"><label>Amount (Rs.) *</label><input name="amount" type="number" min="0" class="input tabular" value="${e ? e.amount : ''}" required></div>
+          <div class="field"><label>Category</label>
+            <select name="category" class="select">
+              ${cats.map(function (c) { return `<option value="${esc(c)}" ${(e && e.category === c) ? 'selected' : ''}>${esc(c)}</option>`; }).join('')}
+            </select>
+          </div>
+          <div class="field"><label>Date</label><input name="date" type="date" class="input tabular" value="${e ? e.date : DB.todayISO()}"></div>
+        </div>
+      </form>
+    `;
+    openModal(e ? 'Edit Expense' : 'Record Clinic Expense', body, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="AAAdmin.submitExpenseForm()">Save Expense</button>
+    `);
+  }
+
+  function submitExpenseForm() {
+    const f = document.getElementById('expenseModalForm');
+    if (!f) return;
+    const fd = new FormData(f);
+    if (!String(fd.get('title') || '').trim()) { toast('Title is required', 'error'); return; }
+    const id = fd.get('id') ? Number(fd.get('id')) : null;
+    const payload = {
+      id: id,
+      title: fd.get('title'),
+      amount: Number(fd.get('amount') || 0),
+      category: fd.get('category'),
+      date: fd.get('date') || DB.todayISO(),
+    };
+    const doSave = function () {
+      DB.saveExpense(payload);
+      closeModal();
+      toast('Expense saved', 'success');
+      render();
+    };
+    if (id) requireActionPassword('Edit Expense', doSave);
+    else doSave();
+  }
+
+  function openExpCatsModal() {
+    const cats = DB.getExpenseCategories();
+    openModal('Expense Categories', `
+      <div style="display:flex; gap:8px; margin-bottom:16px;">
+        <input id="newCatInput" class="input" style="flex:1;" placeholder="Add category (e.g. Equipment)">
+        <button type="button" class="btn btn-primary" onclick="AAAdmin.addExpCat()">Add</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        ${cats.map(function (c) {
+          return `<span class="badge badge-neutral" style="padding:6px 10px; gap:8px;">${esc(c)} <button type="button" style="border:none; background:none; cursor:pointer; font-weight:700;" onclick="AAAdmin.removeExpCat('${esc(c)}')">&times;</button></span>`;
+        }).join('')}
+      </div>
+    `, `<button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Done</button>`, 'modal-sm');
+  }
+
+  // =========================================================================
+  // 11. FINANCIAL REPORTS VIEW
+  // =========================================================================
+  function renderReports() {
+    const period = state.repPeriod;
+    const invoices = DB.getInvoices().filter(function (i) {
+      return i.status === 'paid' && DB.matchesPeriod(i.date, period, state.repCustom);
+    });
+    const expenses = DB.getExpenses().filter(function (e) {
+      return DB.matchesPeriod(e.date, period, state.repCustom);
+    });
+
+    const grossSales = invoices.reduce(function (s, i) { return s + Number(i.subtotal || i.total || 0); }, 0);
+    const totalDiscounts = invoices.reduce(function (s, i) { return s + Number(i.item_discount || 0) + Number(i.discount || 0); }, 0);
+    const netSales = invoices.reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+    const totalExpenses = expenses.reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
+    const netProfit = netSales - totalExpenses;
+
+    const cashTotal = invoices.reduce(function (s, i) { return s + Number(i.cash_amount || 0); }, 0);
+    const onlineTotal = invoices.reduce(function (s, i) { return s + Number(i.online_amount || 0); }, 0);
+
+    const servAgg = {};
+    const prodAgg = {};
+    let docCount = 0, docNet = 0, servNet = 0, prodNet = 0;
+
+    invoices.forEach(function (inv) {
+      (inv.items || []).forEach(function (it) {
+        const net = Math.max(0, (it.price * it.quantity) - Number(it.discount || 0));
+        if (it.type === 'service') {
+          servNet += net;
+          if (!servAgg[it.name]) servAgg[it.name] = { qty: 0, net: 0 };
+          servAgg[it.name].qty += Number(it.quantity || 1);
+          servAgg[it.name].net += net;
+        } else if (it.type === 'product') {
+          prodNet += net;
+          if (!prodAgg[it.name]) prodAgg[it.name] = { qty: 0, net: 0 };
+          prodAgg[it.name].qty += Number(it.quantity || 1);
+          prodAgg[it.name].net += net;
+        } else if (it.type === 'doctor') {
+          docCount += Number(it.quantity || 1);
+          docNet += net;
+        }
+      });
+    });
+
+    const servRows = Object.entries(servAgg).sort(function (a, b) { return b[1].net - a[1].net; });
+    const prodRows = Object.entries(prodAgg).sort(function (a, b) { return b[1].net - a[1].net; });
+
+    return `
+      <div class="toolbar no-print">
+        <div class="toolbar-group">
+          <div class="segmented">
+            ${['Daily', 'Weekly', 'Monthly', 'Annual', 'All', 'Custom'].map(function (p) {
+              return `<button type="button" class="seg-btn ${period === p ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('repPeriod','${p}')">${p}</button>`;
+            }).join('')}
+          </div>
+          ${period === 'Custom' ? `
+            <input type="date" class="input tabular" value="${state.repCustom.start}" onchange="AAAdmin.setRepCustom('start', this.value)">
+            <input type="date" class="input tabular" value="${state.repCustom.end}" onchange="AAAdmin.setRepCustom('end', this.value)">
+          ` : ''}
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleFigures()">${state.showFigures ? 'Hide Figures' : 'Show Figures'}</button>
+          <button type="button" class="btn btn-primary btn-xs" onclick="window.print()">Print Report</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-5">
+        <div class="kpi-card"><div class="kpi-label">Gross Sales</div><div class="kpi-value">${maskAmt(grossSales)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Discounts</div><div class="kpi-value warning">${maskAmt(totalDiscounts)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Net Revenue</div><div class="kpi-value">${maskAmt(netSales)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Expenses</div><div class="kpi-value danger">${maskAmt(totalExpenses)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Net Profit</div><div class="kpi-value ${netProfit >= 0 ? 'success' : 'danger'}">${maskAmt(netProfit)}</div></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Services Revenue</div><div class="kpi-value">${maskAmt(servNet)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Products Revenue</div><div class="kpi-value">${maskAmt(prodNet)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Doctor Visits (${docCount})</div><div class="kpi-value">${maskAmt(docNet)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Cash vs Online</div><div class="kpi-value" style="font-size:15px;">${maskAmt(cashTotal)} / ${maskAmt(onlineTotal)}</div></div>
+      </div>
+
+      <div class="split-2">
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">Services Breakdown</h2></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Service</th><th>Qty</th><th style="text-align:right;">Net Total</th></tr></thead>
+              <tbody>
+                ${servRows.length ? servRows.map(function (r) {
+                  return `<tr><td class="cell-primary">${esc(r[0])}</td><td class="tabular">${r[1].qty}</td><td style="text-align:right;" class="tabular">${maskAmt(r[1].net)}</td></tr>`;
+                }).join('') : '<tr><td colspan="3" style="text-align:center; color:var(--ink-muted);">No service sales in this period</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">Products Breakdown</h2></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Product</th><th>Qty</th><th style="text-align:right;">Net Total</th></tr></thead>
+              <tbody>
+                ${prodRows.length ? prodRows.map(function (r) {
+                  return `<tr><td class="cell-primary">${esc(r[0])}</td><td class="tabular">${r[1].qty}</td><td style="text-align:right;" class="tabular">${maskAmt(r[1].net)}</td></tr>`;
+                }).join('') : '<tr><td colspan="3" style="text-align:center; color:var(--ink-muted);">No product sales in this period</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 12. SETTINGS VIEW
+  // =========================================================================
+  function renderSettings() {
+    const s = DB.getSettings();
+    const hasActionPass = Boolean((s.action_password || '').trim());
+
+    return `
+      <div class="split-2" style="margin-bottom:18px;">
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">Clinic Profile &amp; Website Info</h2></div>
+          <div class="panel-body">
+            <form id="clinicProfileForm" onsubmit="AAAdmin.saveClinicProfile(event)">
+              <div class="field-grid">
+                <div class="field"><label>Clinic Name</label><input name="clinicName" class="input" value="${esc(s.clinicName)}"></div>
+                <div class="field"><label>Subtitle</label><input name="subtitle" class="input" value="${esc(s.subtitle)}"></div>
+                <div class="field"><label>Phone Number</label><input name="phone" class="input tabular" value="${esc(s.phone)}"></div>
+                <div class="field"><label>WhatsApp (Intl, no +)</label><input name="whatsapp" class="input tabular" value="${esc(s.whatsapp)}"></div>
+                <div class="field full"><label>Clinic Hours</label><input name="hours" class="input" value="${esc(s.hours)}"></div>
+                <div class="field full"><label>Full Address</label><input name="address" class="input" value="${esc(s.address)}"></div>
+                <div class="field full">
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" name="booking_enabled" ${s.booking_enabled !== false ? 'checked' : ''}> Accept Online Patient Bookings on Public Website
+                  </label>
+                </div>
+              </div>
+              <div style="margin-top:16px;">
+                <button type="submit" class="btn btn-primary">Save Clinic Settings</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">Security &amp; Action Passwords</h2></div>
+          <div class="panel-body">
+            <form onsubmit="AAAdmin.updateAdminPassword(event)" style="margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--border);">
+              <div class="field" style="margin-bottom:10px;">
+                <label>Admin Portal Login Password</label>
+                <input id="newAdminLoginPass" type="password" class="input" placeholder="Enter new login password">
+              </div>
+              <button type="submit" class="btn btn-secondary btn-xs">Update Login Password</button>
+            </form>
+
+            <form onsubmit="AAAdmin.updateActionPassword(event)">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <strong style="font-size:13.5px; color:var(--ink-primary);">Sensitive Action Password</strong>
+                <span class="badge ${hasActionPass ? 'badge-success' : 'badge-neutral'}">${hasActionPass ? 'Enabled' : 'Not Set'}</span>
+              </div>
+              <p class="cell-sub" style="margin:0 0 10px;">When enabled, deleting or editing records asks for this security password (matching the Electron software).</p>
+              <div class="field-grid" style="margin-bottom:12px;">
+                <div class="field"><label>New Action Password</label><input id="actPass1" type="password" class="input" placeholder="PIN or password"></div>
+                <div class="field"><label>Confirm Password</label><input id="actPass2" type="password" class="input" placeholder="Repeat password"></div>
+              </div>
+              <div class="toolbar-group">
+                <button type="submit" class="btn btn-primary btn-xs">${hasActionPass ? 'Update Action Password' : 'Enable Action Password'}</button>
+                ${hasActionPass ? `<button type="button" class="btn btn-danger btn-xs" onclick="AAAdmin.removeActionPassword()">Remove</button>` : ''}
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="split-2">
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">Multi-Device Cloud Sync (Optional Supabase)</h2></div>
+          <div class="panel-body">
+            <p class="cell-sub" style="margin:0 0 12px;">Connect a free Supabase project so website patient bookings and admin records synchronize across reception computers and phones.</p>
+            <form onsubmit="AAAdmin.saveSupabaseConfig(event)">
+              <div class="field" style="margin-bottom:10px;">
+                <label>Supabase Project URL</label>
+                <input id="sbUrlInput" class="input" placeholder="https://xxxxx.supabase.co" value="${esc(s.supabase_url || '')}">
+              </div>
+              <div class="field" style="margin-bottom:14px;">
+                <label>Supabase Public Anon Key</label>
+                <input id="sbKeyInput" class="input" placeholder="eyJhbGci..." value="${esc(s.supabase_key || '')}">
+              </div>
+              <div class="toolbar-group">
+                <button type="submit" class="btn btn-primary btn-xs">Save Cloud Config</button>
+                <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.pushCloud()">Push Local &rarr; Cloud</button>
+                <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.pullCloud()">Pull Cloud &rarr; Local</button>
+              </div>
+            </form>
+            <details style="margin-top:14px; font-size:12px; color:var(--ink-muted);">
+              <summary style="cursor:pointer; font-weight:600; color:var(--ink-primary);">One-time Supabase SQL setup</summary>
+              <pre style="margin-top:8px; padding:10px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:6px; overflow-x:auto;">create table if not exists clinic_state (
+  id text primary key,
+  payload jsonb not null,
+  updated_at timestamptz default now()
+);</pre>
+            </details>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">Backup, Restore &amp; Reset</h2></div>
+          <div class="panel-body">
+            <p class="cell-sub" style="margin:0 0 14px;">Download a full JSON backup of all patients, appointments, sessions, invoices, staff, and expenses anytime.</p>
+            <div class="toolbar-group" style="margin-bottom:18px;">
+              <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.downloadBackup()">Download JSON Backup</button>
+              <label class="btn btn-secondary btn-xs" style="cursor:pointer;">
+                Restore JSON Backup
+                <input type="file" accept=".json,application/json" style="display:none;" onchange="AAAdmin.restoreBackup(event)">
+              </label>
+            </div>
+            <div style="padding-top:14px; border-top:1px solid var(--border); display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.restoreDemo()">Reload Sample Data</button>
+              <button type="button" class="btn btn-danger btn-xs" onclick="AAAdmin.clearClinicData()">Clear All Clinic Records</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // MAIN RENDER DISPATCHER
+  // =========================================================================
+  function render() {
+    updateSidebarBadges();
+    const ws = document.getElementById('adminWorkspace');
+    if (!ws) return;
+
+    const views = {
+      dashboard: renderDashboard,
+      appointments: renderAppointments,
+      patients: renderPatients,
+      sessions: renderSessions,
+      billing: renderBilling,
+      services: renderServices,
+      products: renderProducts,
+      doctors: renderDoctors,
+      employees: renderEmployees,
+      expenses: renderExpenses,
+      reports: renderReports,
+      settings: renderSettings,
+    };
+
+    const fn = views[state.view] || renderDashboard;
+    ws.innerHTML = fn();
+  }
+
+  // =========================================================================
+  // PUBLIC CONTROLLER ACTIONS
+  // =========================================================================
+  window.AAAdmin = {
+    switchView: switchView,
+    closeModal: closeModal,
+    toggleFigures: function () { state.showFigures = !state.showFigures; render(); },
+    setDashPeriod: function (p) { state.dashPeriod = p; render(); },
+    setAppFilter: function (k, v) { state[k] = v; render(); },
+    setPatFilter: function (k, v) { state[k] = v; render(); },
+    setSessFilter: function (k, v) { state[k] = v; render(); },
+    setBillFilter: function (k, v) { state[k] = v; render(); },
+    setBillCustom: function (k, v) { state.billCustom[k] = v; render(); },
+    setRepCustom: function (k, v) { state.repCustom[k] = v; render(); },
+    setSimpleFilter: function (k, v) { state[k] = v; render(); },
+
+    openAppointmentModal: openAppointmentModal,
+    submitAppointmentForm: submitAppointmentForm,
+    setAppStatus: function (id, status) {
+      DB.updateAppointmentStatus(id, status);
+      toast(`Appointment marked ${status}`, 'success');
+      render();
+    },
+    deleteAppointment: function (id) {
+      requireActionPassword('Delete Appointment', function () {
+        if (!confirm('Delete this appointment permanently?')) return;
+        DB.deleteAppointment(id);
+        toast('Appointment deleted');
+        render();
+      });
+    },
+    billFromAppointment: function (id) {
+      const a = DB.getAppointments().find(function (x) { return Number(x.id) === Number(id); });
+      if (!a) return;
+      switchView('billing');
+      openInvoiceModal(a.patient_id, a.service_name);
+    },
+
+    viewPatient: function (id) {
+      state.selectedPatientId = id;
+      state.patientProfileTab = 'sessions';
+      render();
+    },
+    setPatientTab: function (tab) { state.patientProfileTab = tab; render(); },
+    openPatientModal: openPatientModal,
+    submitPatientForm: submitPatientForm,
+    deletePatient: function (id) {
+      requireActionPassword('Delete Patient', function () {
+        if (!confirm('Delete this patient record?')) return;
+        DB.deletePatient(id);
+        toast('Patient deleted');
+        render();
+      });
+    },
+
+    openSessionModal: openSessionModal,
+    submitSessionForm: submitSessionForm,
+    viewSessionSheet: viewSessionSheet,
+    deleteSession: function (id) {
+      requireActionPassword('Delete Session', function () {
+        if (!confirm('Delete this session log?')) return;
+        DB.deleteSession(id);
+        toast('Session deleted');
+        render();
+      });
+    },
+
+    openInvoiceModal: openInvoiceModal,
+    invSet: function (k, v) {
+      state.invoiceDraft[k] = v;
+      if (k === 'payment_method' && v === 'Mixed') {
+        const sub = state.invoiceDraft.items.reduce(function (s, i) { return s + (i.price * i.quantity) - Number(i.discount || 0); }, 0);
+        const net = Math.max(0, sub - Number(state.invoiceDraft.discount || 0));
+        state.invoiceDraft.cash_amount = net;
+        state.invoiceDraft.online_amount = 0;
+      }
+      renderInvoiceModal();
+    },
+    invSetSilent: function (k, v) { state.invoiceDraft[k] = v; },
+    invAddItem: function (type, refId) {
+      const id = Number(refId);
+      if (type === 'doctor') {
+        const d = DB.getDoctors().find(function (x) { return Number(x.id) === id; });
+        if (d) state.invoiceDraft.items.push({ type: 'doctor', ref_id: d.id, name: `${d.name} (Consultation)`, quantity: 1, price: Number(d.visit_fee || 0), discount: 0 });
+      } else if (type === 'service') {
+        const s = DB.getServices().find(function (x) { return Number(x.id) === id; });
+        if (s) state.invoiceDraft.items.push({ type: 'service', ref_id: s.id, name: s.name, quantity: 1, price: Number(s.cost || 0), discount: 0 });
+      } else if (type === 'product') {
+        const p = DB.getProducts().find(function (x) { return Number(x.id) === id; });
+        if (p) state.invoiceDraft.items.push({ type: 'product', ref_id: p.id, name: p.name, quantity: 1, price: Number(p.price || 0), discount: 0 });
+      }
+      renderInvoiceModal();
+    },
+    invUpdateItem: function (idx, field, val) {
+      if (!state.invoiceDraft.items[idx]) return;
+      state.invoiceDraft.items[idx][field] = Math.max(field === 'quantity' ? 1 : 0, Number(val) || 0);
+      renderInvoiceModal();
+    },
+    invRemoveItem: function (idx) {
+      state.invoiceDraft.items.splice(idx, 1);
+      renderInvoiceModal();
+    },
+    submitInvoice: submitInvoice,
+    openThermalReceipt: openThermalReceipt,
+    toggleInvoicePaid: function (id) {
+      DB.toggleInvoiceStatus(id);
+      toast('Invoice status updated', 'success');
+      render();
+    },
+    deleteInvoice: function (id) {
+      requireActionPassword('Delete Invoice', function () {
+        if (!confirm('Delete this invoice?')) return;
+        DB.deleteInvoice(id);
+        toast('Invoice deleted');
+        render();
+      });
+    },
+
+    openServiceModal: openServiceModal,
+    submitServiceForm: submitServiceForm,
+    deleteService: function (id) {
+      requireActionPassword('Delete Service', function () {
+        if (!confirm('Remove this clinic service?')) return;
+        DB.deleteService(id);
+        toast('Service removed');
+        render();
+      });
+    },
+
+    openProductModal: openProductModal,
+    submitProductForm: submitProductForm,
+    quickRestock: function (id) {
+      const p = DB.getProducts().find(function (x) { return Number(x.id) === Number(id); });
+      if (!p) return;
+      DB.saveProduct(Object.assign({}, p, { stock: Number(p.stock || 0) + 10 }));
+      toast(`Added +10 stock to ${p.name}`, 'success');
+      render();
+    },
+    deleteProduct: function (id) {
+      requireActionPassword('Delete Product', function () {
+        if (!confirm('Delete this product?')) return;
+        DB.deleteProduct(id);
+        toast('Product deleted');
+        render();
+      });
+    },
+
+    openDoctorModal: openDoctorModal,
+    submitDoctorForm: submitDoctorForm,
+    deleteDoctor: function (id) {
+      requireActionPassword('Delete Doctor', function () {
+        if (!confirm('Remove this doctor?')) return;
+        DB.deleteDoctor(id);
+        toast('Doctor removed');
+        render();
+      });
+    },
+
+    openEmployeeModal: openEmployeeModal,
+    submitEmployeeForm: submitEmployeeForm,
+    deleteEmployee: function (id) {
+      requireActionPassword('Delete Employee', function () {
+        if (!confirm('Delete this employee?')) return;
+        DB.deleteEmployee(id);
+        toast('Employee deleted');
+        render();
+      });
+    },
+    markAttendance: function (empId, status) {
+      if (!status) return;
+      DB.markAttendance(empId, DB.todayISO(), status);
+      toast(`Attendance marked: ${status}`, 'success');
+      render();
+    },
+    paySalary: function (empId) {
+      requireActionPassword('Pay Monthly Salary', function () {
+        const res = DB.payEmployeeSalary(empId, state.empMonth);
+        if (res) toast(`Salary paid & logged to Expenses (${fmtRs(res.amount)})`, 'success');
+        else toast('Salary already paid for this month', 'error');
+        render();
+      });
+    },
+    openRolesModal: openRolesModal,
+    addRole: function () {
+      const inp = document.getElementById('newRoleInput');
+      if (!inp || !inp.value.trim()) return;
+      DB.addEmployeeRole(inp.value.trim());
+      openRolesModal();
+      render();
+    },
+    removeRole: function (name) {
+      DB.deleteEmployeeRole(name);
+      openRolesModal();
+      render();
+    },
+    openAttendanceSheet: openAttendanceSheet,
+
+    openExpenseModal: openExpenseModal,
+    submitExpenseForm: submitExpenseForm,
+    deleteExpense: function (id) {
+      requireActionPassword('Delete Expense', function () {
+        if (!confirm('Delete this expense?')) return;
+        DB.deleteExpense(id);
+        toast('Expense deleted');
+        render();
+      });
+    },
+    openExpCatsModal: openExpCatsModal,
+    addExpCat: function () {
+      const inp = document.getElementById('newCatInput');
+      if (!inp || !inp.value.trim()) return;
+      DB.addExpenseCategory(inp.value.trim());
+      openExpCatsModal();
+      render();
+    },
+    removeExpCat: function (name) {
+      DB.deleteExpenseCategory(name);
+      openExpCatsModal();
+      render();
+    },
+
+    saveClinicProfile: function (ev) {
+      ev.preventDefault();
+      const f = ev.target;
+      const fd = new FormData(f);
+      DB.updateSettings({
+        clinicName: String(fd.get('clinicName') || 'Aesthetic Aura').trim(),
+        subtitle: String(fd.get('subtitle') || 'By Dr. Maryum Qazi').trim(),
+        phone: String(fd.get('phone') || '0300 0140566').trim(),
+        whatsapp: String(fd.get('whatsapp') || '923000140566').replace(/\D/g, ''),
+        hours: String(fd.get('hours') || '').trim(),
+        address: String(fd.get('address') || '').trim(),
+        booking_enabled: f.querySelector('[name="booking_enabled"]').checked,
+      });
+      toast('Clinic profile saved & synced with public website', 'success');
+      render();
+    },
+    updateAdminPassword: function (ev) {
+      ev.preventDefault();
+      const val = (document.getElementById('newAdminLoginPass') || {}).value || '';
+      if (val.trim().length < 4) { toast('Password must be at least 4 characters', 'error'); return; }
+      DB.updateSettings({ admin_password: val.trim() });
+      document.getElementById('newAdminLoginPass').value = '';
+      toast('Admin login password updated', 'success');
+    },
+    updateActionPassword: function (ev) {
+      ev.preventDefault();
+      const p1 = (document.getElementById('actPass1') || {}).value || '';
+      const p2 = (document.getElementById('actPass2') || {}).value || '';
+      if (!p1.trim()) { toast('Enter a security password', 'error'); return; }
+      if (p1 !== p2) { toast('Passwords do not match', 'error'); return; }
+      DB.updateSettings({ action_password: p1.trim() });
+      toast('Action security password enabled', 'success');
+      render();
+    },
+    removeActionPassword: function () {
+      requireActionPassword('Remove Action Password', function () {
+        DB.updateSettings({ action_password: '' });
+        toast('Action security password removed');
+        render();
+      });
+    },
+    saveSupabaseConfig: function (ev) {
+      ev.preventDefault();
+      DB.updateSettings({
+        supabase_url: (document.getElementById('sbUrlInput') || {}).value.trim(),
+        supabase_key: (document.getElementById('sbKeyInput') || {}).value.trim(),
+      });
+      toast('Supabase configuration saved', 'success');
+    },
+    pushCloud: async function () {
+      const res = await DB.pushToSupabase();
+      if (res.ok) toast('Clinic data pushed to cloud', 'success');
+      else toast(`Cloud push failed: ${res.error}`, 'error');
+    },
+    pullCloud: async function () {
+      const res = await DB.pullFromSupabase();
+      if (res.ok) {
+        toast('Clinic data restored from cloud', 'success');
+        render();
+      } else {
+        toast(`Cloud pull failed: ${res.error}`, 'error');
+      }
+    },
+    downloadBackup: function () {
+      const json = DB.exportBackupJSON();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `aesthetic-aura-backup-${DB.todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Backup downloaded', 'success');
+    },
+    restoreBackup: function (ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        try {
+          DB.importBackupJSON(reader.result);
+          toast('Clinic backup restored', 'success');
+          render();
+        } catch (err) {
+          toast(err.message || 'Invalid backup file', 'error');
+        }
+      };
+      reader.readAsText(file);
+    },
+    restoreDemo: function () {
+      if (!confirm('Reload sample clinic data? Current local records will be replaced.')) return;
+      DB.restoreDemoData();
+      toast('Sample clinic data loaded', 'success');
+      render();
+    },
+    clearClinicData: function () {
+      requireActionPassword('Clear All Clinic Data', function () {
+        if (!confirm('Permanently delete all patients, appointments, sessions, invoices, staff, and expenses?')) return;
+        DB.resetToFreshClinic();
+        toast('All transactional records cleared');
+        render();
+      });
+    },
+  };
+
+  // =========================================================================
+  // BOOTSTRAP & AUTH
+  // =========================================================================
+  function unlockPortal() {
+    document.getElementById('authOverlay').style.display = 'none';
+    document.getElementById('appShell').style.display = 'flex';
+    render();
+    checkReminders();
+  }
+
+  function lockPortal() {
+    sessionStorage.removeItem(SESSION_AUTH_KEY);
+    document.getElementById('appShell').style.display = 'none';
+    document.getElementById('authOverlay').style.display = 'flex';
+    const inp = document.getElementById('adminPasswordInput');
+    if (inp) { inp.value = ''; inp.focus(); }
+  }
+
+  function updateClock() {
+    const el = document.getElementById('topbarClock');
+    if (!el) return;
+    const now = new Date();
+    el.textContent = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ' · ' +
+      now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const settings = DB.getSettings();
+    const hint = document.getElementById('defaultPasswordHint');
+    if (hint && settings.admin_password !== 'aura2026') {
+      hint.style.visibility = 'hidden';
+    }
+
+    // Auth Login Form
+    const loginForm = document.getElementById('adminLoginForm');
+    if (loginForm) {
+      loginForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        const entered = (document.getElementById('adminPasswordInput') || {}).value || '';
+        const expected = DB.getSettings().admin_password || 'aura2026';
+        const err = document.getElementById('adminLoginError');
+        if (entered === expected) {
+          sessionStorage.setItem(SESSION_AUTH_KEY, '1');
+          err.textContent = '';
+          unlockPortal();
+        } else {
+          err.textContent = 'Incorrect password. Please try again.';
+        }
+      });
+    }
+
+    // Sidebar navigation
+    const nav = document.getElementById('sidebarNav');
+    if (nav) {
+      nav.addEventListener('click', function (ev) {
+        const btn = ev.target.closest('.nav-item');
+        if (!btn) return;
+        switchView(btn.dataset.view);
+      });
+    }
+
+    // Mobile sidebar toggle
+    const toggleBtn = document.getElementById('sidebarToggleBtn');
+    const sbBackdrop = document.getElementById('sidebarBackdrop');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', function () {
+        document.getElementById('adminSidebar').classList.toggle('open');
+        sbBackdrop.classList.toggle('open');
+      });
+    }
+    if (sbBackdrop) sbBackdrop.addEventListener('click', closeMobileSidebar);
+
+    // Quick topbar buttons
+    const quickBook = document.getElementById('quickNewBookingBtn');
+    if (quickBook) quickBook.addEventListener('click', function () { openAppointmentModal(); });
+
+    const quickInv = document.getElementById('quickNewInvoiceBtn');
+    if (quickInv) quickInv.addEventListener('click', function () { openInvoiceModal(); });
+
+    const lockBtn = document.getElementById('lockAdminBtn');
+    if (lockBtn) lockBtn.addEventListener('click', lockPortal);
+
+    // Modal close bindings
+    const closeBtn = document.getElementById('closeAdminModalBtn');
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    const modalBackdrop = document.getElementById('adminModal');
+    if (modalBackdrop) {
+      modalBackdrop.addEventListener('click', function (ev) {
+        if (ev.target === modalBackdrop) closeModal();
+      });
+    }
+
+    // Action password modal bindings
+    const actForm = document.getElementById('actionPassForm');
+    if (actForm) {
+      actForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        const entered = (document.getElementById('actionPassInput') || {}).value || '';
+        const expected = DB.getSettings().action_password || '';
+        const err = document.getElementById('actionPassError');
+        if (entered === expected) {
+          const cb = state.pendingActionCb;
+          closeActionPassModal();
+          if (typeof cb === 'function') cb();
+        } else {
+          err.textContent = 'Incorrect security password.';
+        }
+      });
+    }
+    document.getElementById('closeActionPassBtn').addEventListener('click', closeActionPassModal);
+    document.getElementById('cancelActionPassBtn').addEventListener('click', closeActionPassModal);
+
+    // Reminder dismiss
+    document.getElementById('dismissReminderBtn').addEventListener('click', function () {
+      const banner = document.getElementById('reminderBanner');
+      const appId = Number(banner.dataset.appId);
+      if (appId) {
+        const apps = DB.getAppointments();
+        const item = apps.find(function (a) { return Number(a.id) === appId; });
+        if (item) DB.saveAppointment(Object.assign({}, item, { reminder_notified: true }));
+      }
+      banner.classList.remove('show');
+    });
+
+    // Escape closes modals
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') {
+        closeModal();
+        closeActionPassModal();
+      }
+    });
+
+    // Live updates across tabs (e.g. patient books on website tab → admin updates immediately!)
+    window.addEventListener('aa-db-update', function () {
+      if (sessionStorage.getItem(SESSION_AUTH_KEY) === '1') render();
+    });
+
+    updateClock();
+    setInterval(updateClock, 15000);
+    setInterval(checkReminders, 30000);
+
+    if (sessionStorage.getItem(SESSION_AUTH_KEY) === '1') {
+      unlockPortal();
+    }
+  });
+})();

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Treatments — Aesthetic Aura Clinic by Dr. Maryum Qazi</title>
+  <meta name="description" content="Explore clinical dermatology, laser toning, HydraFacials, PRP microneedling, acne and pigmentation treatments at Aesthetic Aura Clinic, Wah Cantt.">
+  <meta name="theme-color" content="#FAF8F5">
+  <link rel="icon" type="image/jpeg" href="assets/images/logo.jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+
+  <main id="mainContent">
+    <section class="page-banner">
+      <div class="site-container">
+        <h1>Clinic Treatments</h1>
+        <p>Doctor-led dermatology, laser therapy, and skin rejuvenation tailored to South Asian skin. Select any procedure below to request an appointment.</p>
+      </div>
+    </section>
+
+    <section class="section section-porcelain">
+      <div class="site-container">
+        <div class="filter-bar">
+          <div class="filter-pills" id="departmentFilters" role="tablist" aria-label="Filter treatments by department"></div>
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="treatmentSearch" class="form-input" placeholder="Search treatments..." aria-label="Search treatments">
+          </div>
+        </div>
+
+        <div class="treatments-grid" id="allTreatmentsGrid"></div>
+      </div>
+    </section>
+
+    <section class="section section-white">
+      <div class="site-container" style="display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap;">
+        <div>
+          <h2 class="section-title" style="margin-bottom:8px;">Not sure which treatment fits your skin?</h2>
+          <p class="section-sub">Book a clinical consultation with Dr. Maryum Qazi for a personalized skin analysis and treatment roadmap.</p>
+        </div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <a href="book.html?service=Dermatology%20Consultation" class="btn btn-primary">Book a Consultation</a>
+          <a href="https://wa.me/923000140566" target="_blank" rel="noopener" class="btn btn-outline">WhatsApp Clinic</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="assets/js/clinic-db.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script>
+    (function () {
+      let activeDept = 'All';
+      let query = '';
+
+      function render() {
+        const filtersEl = document.getElementById('departmentFilters');
+        const gridEl = document.getElementById('allTreatmentsGrid');
+        if (!filtersEl || !gridEl || !window.ClinicDB) return;
+        const esc = window.ClinicDB.escapeHtml;
+        const services = window.ClinicDB.getServices(true);
+
+        const depts = ['All'];
+        services.forEach(function (s) {
+          if (s.department && !depts.includes(s.department)) depts.push(s.department);
+        });
+
+        filtersEl.innerHTML = depts.map(function (d) {
+          return `<button type="button" class="filter-pill ${d === activeDept ? 'active' : ''}" data-dept="${esc(d)}" role="tab" aria-selected="${d === activeDept}">${esc(d)}</button>`;
+        }).join('');
+
+        const filtered = services.filter(function (s) {
+          const matchDept = activeDept === 'All' || s.department === activeDept;
+          const q = query.trim().toLowerCase();
+          const matchQ = !q || s.name.toLowerCase().includes(q) || (s.description || '').toLowerCase().includes(q) || (s.department || '').toLowerCase().includes(q);
+          return matchDept && matchQ;
+        });
+
+        if (!filtered.length) {
+          gridEl.innerHTML = `<div style="grid-column:1/-1; padding:48px 24px; text-align:center; background:#fff; border:1px solid var(--border-hairline); border-radius:12px;"><h3 style="font-size:22px; margin-bottom:8px;">No matching treatments found</h3><p style="margin:0 auto; color:var(--ink-muted);">Try another keyword or book a general dermatology consultation with Dr. Maryum Qazi.</p></div>`;
+          return;
+        }
+
+        gridEl.innerHTML = filtered.map(function (s) {
+          return `
+            <article class="treatment-card">
+              <div class="treatment-meta-row">
+                <span>${esc(s.department || 'Dermatology')}</span>
+                <span class="treatment-duration tabular">${esc(s.duration || '45 min')}</span>
+              </div>
+              <h2 class="treatment-name">${esc(s.name)}</h2>
+              <p class="treatment-desc">${esc(s.description || 'Dermatologist-supervised procedure tailored to your skin.')}</p>
+              <a href="book.html?service=${encodeURIComponent(s.name)}" class="treatment-link">
+                <span>Book This Treatment</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </a>
+            </article>
+          `;
+        }).join('');
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        render();
+        const filtersEl = document.getElementById('departmentFilters');
+        const searchEl = document.getElementById('treatmentSearch');
+        if (filtersEl) {
+          filtersEl.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('.filter-pill');
+            if (!btn) return;
+            activeDept = btn.getAttribute('data-dept') || 'All';
+            render();
+          });
+        }
+        if (searchEl) {
+          searchEl.addEventListener('input', function () {
+            query = searchEl.value;
+            render();
+          });
+        }
+      });
+      window.addEventListener('aa-db-update', render);
+    })();
+  </script>
+</body>
+</html>
