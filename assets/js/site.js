@@ -1,10 +1,159 @@
 /**
- * Aesthetic Aura Clinic — Shared Public Navigation, Footer & Booking Helpers
+ * Aesthetic Aura Clinic — Shared Navigation, Directional 3D Page Transitions,
+ * Luxury Micro-Interactions (SpotlightCard, Magnet, FadeContent, Parallax) & Booking Engine
  */
 
 (function () {
   'use strict';
 
+  // ── 1. Hussnain-Style Directional 3D Page-Change Transition & Hover Prefetch ──
+  function initPageTransition() {
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const supportsViewTransition = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('view-transition-name: aa-nav');
+
+    const PAGE_ORDER = {
+      '': 0,
+      'index.html': 0,
+      'treatments.html': 1,
+      'book.html': 2,
+      'about.html': 3,
+      'contact.html': 4,
+      'privacy.html': 5,
+      'terms.html': 6,
+    };
+
+    function getPageRank(urlStr) {
+      try {
+        const u = new URL(urlStr, window.location.href);
+        const file = (u.pathname.split('/').pop() || '').toLowerCase();
+        return Object.prototype.hasOwnProperty.call(PAGE_ORDER, file) ? PAGE_ORDER[file] : 1;
+      } catch (e) {
+        return 1;
+      }
+    }
+
+    let storedDir = 'forward';
+    try {
+      storedDir = sessionStorage.getItem('aa_nav_dir') || 'forward';
+    } catch (e) {}
+    document.documentElement.dataset.navDir = storedDir;
+
+    function triggerFallbackSwap(dir) {
+      if (reducedMotion || !document.body) return;
+      const cls = dir === 'back' ? 'aa-fallback-enter-back' : 'aa-fallback-enter-forward';
+      document.body.classList.remove('aa-fallback-enter-forward', 'aa-fallback-enter-back');
+      void document.body.offsetWidth;
+      document.body.classList.add(cls);
+      setTimeout(function () {
+        if (document.body) document.body.classList.remove(cls);
+      }, 620);
+    }
+
+    window.addEventListener('pageswap', function (e) {
+      if (!e.activation || !e.activation.entry) return;
+      const fromRank = getPageRank(window.location.href);
+      const toRank = getPageRank(e.activation.entry.url);
+      const dir = toRank < fromRank ? 'back' : 'forward';
+      document.documentElement.dataset.navDir = dir;
+      try { sessionStorage.setItem('aa_nav_dir', dir); } catch (err) {}
+    });
+
+    window.addEventListener('pagereveal', function (e) {
+      let dir = 'forward';
+      try { dir = sessionStorage.getItem('aa_nav_dir') || 'forward'; } catch (err) {}
+      if (window.navigation && window.navigation.activation && window.navigation.activation.from) {
+        const fromRank = getPageRank(window.navigation.activation.from.url);
+        const curRank = getPageRank(window.location.href);
+        if (curRank !== fromRank) dir = curRank < fromRank ? 'back' : 'forward';
+      }
+      document.documentElement.dataset.navDir = dir;
+      if (!e.viewTransition) {
+        triggerFallbackSwap(dir);
+      }
+    });
+
+    function mountProgressAndListeners() {
+      if (!reducedMotion && (!supportsViewTransition || !('onpagereveal' in window) || window.location.protocol === 'file:')) {
+        triggerFallbackSwap(storedDir);
+      }
+
+      let bar = document.getElementById('aaNavProgress');
+      if (!bar && document.body) {
+        bar = document.createElement('div');
+        bar.id = 'aaNavProgress';
+        bar.className = 'aa-nav-progress';
+        bar.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(bar);
+      }
+
+      window.addEventListener('pageshow', function () {
+        if (bar) bar.classList.remove('is-active');
+      });
+
+      if (window.__aaNavPerfBound) return;
+      window.__aaNavPerfBound = true;
+      const prefetched = new Set();
+
+      function getInternalUrl(link) {
+        if (!link) return null;
+        const href = link.getAttribute('href') || '';
+        if (
+          !href ||
+          href.startsWith('#') ||
+          href.startsWith('mailto:') ||
+          href.startsWith('tel:') ||
+          href.startsWith('javascript:') ||
+          href.includes('admin') ||
+          link.target === '_blank' ||
+          link.hasAttribute('download')
+        ) return null;
+        let dest;
+        try { dest = new URL(href, window.location.href); } catch (err) { return null; }
+        if (dest.origin !== window.location.origin) return null;
+        if (dest.pathname === window.location.pathname && dest.search === window.location.search) return null;
+        return dest;
+      }
+
+      function prefetchLink(e) {
+        const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        const dest = getInternalUrl(link);
+        if (!dest || prefetched.has(dest.href)) return;
+        prefetched.add(dest.href);
+        const hint = document.createElement('link');
+        hint.rel = 'prefetch';
+        hint.href = dest.href;
+        hint.as = 'document';
+        document.head.appendChild(hint);
+      }
+
+      document.addEventListener('pointerenter', prefetchLink, true);
+      document.addEventListener('touchstart', prefetchLink, { passive: true, capture: true });
+
+      document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        const dest = getInternalUrl(link);
+        if (!dest) return;
+        const fromRank = getPageRank(window.location.href);
+        const toRank = getPageRank(dest.href);
+        const dir = toRank < fromRank ? 'back' : 'forward';
+        document.documentElement.dataset.navDir = dir;
+        try { sessionStorage.setItem('aa_nav_dir', dir); } catch (err) {}
+        if (bar) bar.classList.add('is-active');
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', mountProgressAndListeners);
+    } else {
+      mountProgressAndListeners();
+    }
+  }
+
+  // Bind View Transition direction immediately before first paint / pagereveal
+  initPageTransition();
+
+  // ── 2. Shared Header & Footer ──
   function getActivePage() {
     const path = window.location.pathname;
     if (path.endsWith('treatments.html')) return 'treatments.html';
@@ -35,7 +184,7 @@
     if (headerTarget) {
       headerTarget.innerHTML = `
         <a href="#mainContent" class="skip-link">Skip to main content</a>
-        <header class="site-header">
+        <header class="site-header" id="mainSiteHeader">
           <div class="site-container header-inner">
             <a href="index.html" class="brand-link" aria-label="${esc(cfg.clinicName)} Home">
               <img src="assets/images/logo.jpeg" alt="${esc(cfg.clinicName)} logo" class="brand-mark" width="44" height="44">
@@ -53,15 +202,16 @@
             </nav>
 
             <div class="header-actions">
-              <a href="book.html" class="btn btn-primary btn-sm header-cta-desktop">Book Appointment</a>
+              <a href="book.html" class="btn btn-primary btn-sm header-cta-desktop rb-magnet">Book Appointment</a>
               <button type="button" class="mobile-menu-btn" id="openMobileNav" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNavDrawer">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
               </button>
             </div>
           </div>
         </header>
+        <div class="aa-scroll-progress" id="aaScrollProgress" aria-hidden="true"></div>
 
-        <div class="mobile-drawer" id="mobileNavDrawer" aria-hidden="true">
+        <div class="mobile-drawer" id="mobileNavDrawer" aria-hidden="true" data-lenis-prevent>
           <div class="mobile-drawer-backdrop" id="closeMobileBackdrop"></div>
           <div class="mobile-drawer-panel" role="dialog" aria-modal="true" aria-label="Navigation Menu">
             <div class="mobile-drawer-top">
@@ -161,7 +311,120 @@
     }
   }
 
-  // Reusable Patient Booking Widget initializer (works on index.html and book.html)
+  // ── 3. Luxury Micro-Interactions (React Bits + MotionSites inspired) ──
+  function initLuxuryMotion() {
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+    const isMobile = window.innerWidth <= 768;
+
+    // Header Scroll Elevation + Thin Reading Progress Bar
+    function syncScrollChrome() {
+      const y = window.scrollY || window.pageYOffset || 0;
+      const header = document.getElementById('mainSiteHeader');
+      if (header) header.classList.toggle('is-scrolled', y > 24);
+
+      const prog = document.getElementById('aaScrollProgress');
+      if (prog) {
+        const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const ratio = Math.max(0, Math.min(1, y / docH));
+        prog.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+    }
+
+    if (!window.__aaScrollChromeBound) {
+      window.__aaScrollChromeBound = true;
+      window.addEventListener('scroll', syncScrollChrome, { passive: true });
+    }
+    syncScrollChrome();
+
+    // React Bits FadeContent Staggered Scroll Reveal (desktop only; instant on mobile & reduced motion)
+    const revealTargets = Array.from(document.querySelectorAll(
+      '.section-head, .treatment-card, .doctor-photo, .booking-panel, .info-box, .clinic-photo-card, .pillar-row'
+    ));
+
+    if (!reducedMotion && !isMobile && 'IntersectionObserver' in window) {
+      if (!window.__aaRevealObserver) {
+        window.__aaRevealObserver = new IntersectionObserver(function (entries, obs) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
+      }
+      revealTargets.forEach(function (el, idx) {
+        if (el.dataset.aaRevealBound) return;
+        el.dataset.aaRevealBound = '1';
+        el.classList.add('aa-reveal');
+        const stagger = (idx % 3) * 75;
+        el.style.setProperty('--reveal-delay', `${stagger}ms`);
+        window.__aaRevealObserver.observe(el);
+      });
+    } else {
+      revealTargets.forEach(function (el) {
+        el.classList.remove('aa-reveal');
+        el.classList.add('is-visible');
+      });
+    }
+
+    if (reducedMotion || !isFinePointer) return;
+
+    // React Bits SpotlightCard Cursor Glow on Treatment Cards & Pillar Cards
+    document.querySelectorAll('.treatment-card, .pillar-row').forEach(function (card) {
+      if (card.dataset.aaSpotBound) return;
+      card.dataset.aaSpotBound = '1';
+      card.addEventListener('mousemove', function (e) {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--spot-x', `${(e.clientX - rect.left).toFixed(1)}px`);
+        card.style.setProperty('--spot-y', `${(e.clientY - rect.top).toFixed(1)}px`);
+      });
+    });
+
+    // React Bits Magnetic Pull on Primary CTAs (.rb-magnet)
+    document.querySelectorAll('.rb-magnet').forEach(function (btn) {
+      if (btn.dataset.aaMagBound) return;
+      btn.dataset.aaMagBound = '1';
+      const strength = parseFloat(btn.dataset.magnetStrength || '0.2');
+      btn.addEventListener('mousemove', function (e) {
+        const rect = btn.getBoundingClientRect();
+        const dx = (e.clientX - (rect.left + rect.width / 2)) * strength;
+        const dy = (e.clientY - (rect.top + rect.height / 2)) * strength;
+        btn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      });
+      btn.addEventListener('mouseleave', function () {
+        btn.style.transform = '';
+      });
+    });
+
+    // Subtle Scroll Parallax on Editorial Clinic Photos
+    if (!window.__aaParallaxBound) {
+      window.__aaParallaxBound = true;
+      let rafPending = false;
+      function updateParallax() {
+        rafPending = false;
+        const vh = window.innerHeight || 800;
+        document.querySelectorAll('.doctor-photo, .clinic-photo-card').forEach(function (box) {
+          const img = box.querySelector('img');
+          if (!img) return;
+          const rect = box.getBoundingClientRect();
+          if (rect.bottom < -40 || rect.top > vh + 40) return;
+          const progress = (rect.top + rect.height / 2 - vh / 2) / (vh / 2 + rect.height / 2);
+          const offsetY = Math.max(-18, Math.min(18, progress * 20));
+          img.style.setProperty('--parallax-y', `${offsetY.toFixed(1)}px`);
+          img.classList.add('has-scroll-parallax');
+        });
+      }
+      window.addEventListener('scroll', function () {
+        if (!rafPending) {
+          rafPending = true;
+          requestAnimationFrame(updateParallax);
+        }
+      }, { passive: true });
+    }
+  }
+
+  // ── 4. Reusable Patient Booking Form Engine ──
   function initBookingForm(config) {
     const form = document.getElementById(config.formId);
     const confirmBox = document.getElementById(config.confirmId);
@@ -176,7 +439,6 @@
     const timeHidden = form.querySelector('[name="time"]');
     const slotsContainer = form.querySelector('[data-time-slots]');
 
-    // Populate Services from ClinicDB
     if (serviceSelect) {
       const services = window.ClinicDB.getServices(true);
       const urlParams = new URLSearchParams(window.location.search);
@@ -189,7 +451,6 @@
         }).join('');
     }
 
-    // Populate Doctors from ClinicDB
     if (doctorSelect) {
       const doctors = window.ClinicDB.getDoctors().filter(function (d) { return d.status !== 'inactive'; });
       doctorSelect.innerHTML = doctors.map(function (d) {
@@ -197,14 +458,12 @@
       }).join('');
     }
 
-    // Set default & min date to today
     if (dateInput) {
       const today = window.ClinicDB.todayISO();
       dateInput.min = today;
       if (!dateInput.value) dateInput.value = today;
     }
 
-    // Render clickable time slots (8 balanced slots: 2x4 desktop, 4x2 mobile)
     const slots = ['11:00', '12:00', '13:00', '14:00', '16:00', '17:00', '18:00', '19:00'];
     if (slotsContainer && timeHidden) {
       const initial = timeHidden.value || '12:00';
@@ -222,7 +481,6 @@
       });
     }
 
-    // Show notice if bookings are paused in Admin Settings
     const noticeEl = document.getElementById(config.noticeId || '');
     if (noticeEl && settings.booking_enabled === false) {
       noticeEl.style.display = 'block';
@@ -319,9 +577,17 @@
 
   window.SiteUI = {
     renderHeaderFooter: renderHeaderFooter,
+    initLuxuryMotion: initLuxuryMotion,
     initBookingForm: initBookingForm,
   };
 
-  document.addEventListener('DOMContentLoaded', renderHeaderFooter);
-  window.addEventListener('aa-db-update', renderHeaderFooter);
+  document.addEventListener('DOMContentLoaded', function () {
+    renderHeaderFooter();
+    initLuxuryMotion();
+    setTimeout(initLuxuryMotion, 180);
+  });
+  window.addEventListener('aa-db-update', function () {
+    renderHeaderFooter();
+    setTimeout(initLuxuryMotion, 100);
+  });
 })();

@@ -7,6 +7,7 @@
   <meta name="description" content="Aesthetic Aura by Dr. Maryum Qazi — Clinical dermatology, laser treatments, HydraFacial, PRP microneedling, and personalized skin care in New City Phase 2, Wah Cantt.">
   <meta name="theme-color" content="#FAF8F5">
   <link rel="icon" type="image/jpeg" href="assets/images/logo.jpeg">
+  <link rel="preload" as="image" href="assets/images/clinic-hero.jpg" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
@@ -16,45 +17,101 @@
   <div id="siteHeader"></div>
 
   <main id="mainContent">
-    <!-- Hero -->
-    <section class="hero-section">
-      <div class="site-container">
-        <div class="hero-grid">
-          <div>
-            <h1 class="hero-title">Medical Dermatology &amp; Aesthetic Laser Care in Wah Cantt</h1>
-            <p class="hero-lead">
-              Aesthetic Aura by Dr. Maryum Qazi offers clinical dermatology, Q-Switch and diode laser procedures, HydraFacials, and PRP skin and hair restoration in a calm, doctor-led setting.
-            </p>
-            <div class="hero-actions">
-              <a href="book.html" class="btn btn-primary">Book an Appointment</a>
-              <a href="treatments.html" class="btn btn-outline">Explore Treatments</a>
-            </div>
-            <div class="hero-facts">
-              <div class="hero-fact">
-                <strong>Dr. Maryum Qazi</strong>
-                <span>MBBS · PGDIP (Ireland) · AACME / UK</span>
-              </div>
-              <div class="hero-fact">
-                <strong>New City Phase 2</strong>
-                <span>Shop #1, City Center Plaza, Gate #1</span>
-              </div>
-              <div class="hero-fact">
-                <strong class="tabular">0300 0140566</strong>
-                <span>Mon – Sat · 11:00 AM – 8:00 PM</span>
-              </div>
-            </div>
+    <!-- ═══ 1. HUSSNAIN-STYLE ANIMATED PANEL-WIPE CLINIC HERO ════════ -->
+    <section class="ms-hero" id="msHero" data-slide="0">
+      <!-- Curtain Wipe Gradient Layers -->
+      <div class="ms-bg-layer ms-bg-base" id="msBgBase" aria-hidden="true"></div>
+      <div class="ms-bg-layer ms-bg-wipe" id="msBgWipe" aria-hidden="true"></div>
+
+      <!-- Subtle Paper Grain Texture -->
+      <div class="ms-grain-overlay" aria-hidden="true"></div>
+
+      <!-- Subtle Full-Hero Feathered Photo Backdrop -->
+      <div class="ms-bg-photo-wrap" id="msBgPhotoWrap" aria-hidden="true">
+        <img id="msBgPhotoA" class="ms-bg-photo is-active" src="assets/images/clinic-hero.jpg" alt="">
+        <img id="msBgPhotoB" class="ms-bg-photo" src="assets/images/clinic-suite.jpg" alt="">
+      </div>
+
+      <!-- Ambient Light Orbs -->
+      <div class="rb-aurora-bg" aria-hidden="true">
+        <span class="rb-aurora-orb rb-aurora-orb-1"></span>
+        <span class="rb-aurora-orb rb-aurora-orb-2"></span>
+      </div>
+
+      <div class="site-container ms-hero-inner">
+        <div class="ms-hero-copy">
+          <h1 class="ms-hero-title" aria-label="Aesthetic Aura Skin &amp; Laser Clinic">
+            <span class="rb-blur-line">
+              <span class="rb-blur-word" style="--rb-delay: 0.06s">AESTHETIC</span>
+              <span class="rb-blur-word" style="--rb-delay: 0.16s">AURA</span>
+            </span>
+            <span class="rb-blur-line">
+              <span class="rb-blur-word" style="--rb-delay: 0.26s">SKIN</span>
+              <span class="rb-blur-word" style="--rb-delay: 0.34s">&amp;</span>
+              <span class="rb-blur-word" style="--rb-delay: 0.42s">LASER</span>
+              <span class="rb-blur-word" style="--rb-delay: 0.50s">CLINIC</span>
+            </span>
+          </h1>
+
+          <div class="ms-hero-credentials">
+            <strong>DR. MARYUM QAZI</strong> &middot; MBBS &middot; PGDIP (IRELAND) &middot; AACME / UK &middot; WAH CANTT
           </div>
 
-          <div class="hero-media">
-            <div class="hero-frame">
-              <img src="assets/images/clinic-hero.jpg" alt="Aesthetic Aura Clinic reception and consultation studio in Wah Cantt" width="960" height="720" fetchpriority="high">
-            </div>
+          <div class="ms-hero-actions">
+            <a href="book.html" class="btn btn-primary rb-magnet" data-magnet-strength="0.22">
+              <span>Book Appointment</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+            <a href="treatments.html" class="btn btn-outline">
+              Explore Treatments
+            </a>
           </div>
+
+          <!-- Translucent Kinetic Backdrop Word -->
+          <div class="ms-giant-word" id="msGiantWord" aria-hidden="true">FACIALS</div>
+        </div>
+
+        <div class="ms-hero-media">
+          <div class="ms-mobile-word" id="msMobileWord" aria-hidden="true">FACIALS</div>
+          <div class="ms-hero-stage" id="msHeroStage">
+            <div class="ms-hero-ring" id="msHeroRing" aria-hidden="true"></div>
+            <a href="book.html?service=Signature%20Hydrafacial" class="ms-hero-circle" id="heroCircleStage" aria-label="Book Signature Hydrafacial">
+              <img id="heroImgA" class="hero-swap-img is-active" src="assets/images/clinic-hero.jpg" alt="Aesthetic Aura Clinic reception studio" fetchpriority="high">
+              <img id="heroImgB" class="hero-swap-img" src="assets/images/clinic-suite.jpg" alt="" aria-hidden="true">
+            </a>
+
+            <!-- Floating Active Treatment Tag -->
+            <a href="book.html?service=Signature%20Hydrafacial" class="ms-piece-pill" id="msPiecePill">
+              <span class="ms-piece-name" id="msPieceName">Signature Hydrafacial</span>
+              <span class="ms-piece-meta" id="msPieceMeta">45 min</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Interactive Slider Controls -->
+      <div class="site-container ms-hero-controls">
+        <div class="ms-tabs-wrap" id="msHeroTabs" role="tablist" aria-label="Featured clinic specialties">
+          <button type="button" class="ms-tab active" data-slide="0" role="tab" aria-selected="true">Facials</button>
+          <button type="button" class="ms-tab" data-slide="1" role="tab" aria-selected="false">Laser</button>
+          <button type="button" class="ms-tab" data-slide="2" role="tab" aria-selected="false">Dermatology</button>
+          <span class="ms-tab-indicator" id="msTabIndicator" aria-hidden="true"></span>
+        </div>
+
+        <div class="ms-arrows-wrap">
+          <span class="ms-slide-counter" id="msSlideCounter">01 / 03</span>
+          <button type="button" class="ms-arrow-btn" id="msHeroPrev" aria-label="Previous specialty">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button type="button" class="ms-arrow-btn" id="msHeroNext" aria-label="Next specialty">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
         </div>
       </div>
     </section>
 
-    <!-- Signature Treatments -->
+    <!-- ═══ 2. SIGNATURE TREATMENTS ═══════════════════════════════════ -->
     <section class="section section-white" id="treatments">
       <div class="site-container">
         <div class="section-head">
@@ -69,7 +126,7 @@
       </div>
     </section>
 
-    <!-- Meet Dr. Maryum Qazi -->
+    <!-- ═══ 3. MEET DR. MARYUM QAZI ═══════════════════════════════════ -->
     <section class="section section-navy">
       <div class="site-container">
         <div class="doctor-grid">
@@ -101,7 +158,7 @@
               </li>
             </ul>
             <div class="doctor-actions">
-              <a href="about.html" class="btn btn-light">About the Clinic</a>
+              <a href="about.html" class="btn btn-light rb-magnet">About the Clinic</a>
               <a href="https://www.instagram.com/drmaryumqazi/" target="_blank" rel="noopener" class="btn btn-ghost-light">Instagram @drmaryumqazi</a>
             </div>
           </div>
@@ -109,7 +166,7 @@
       </div>
     </section>
 
-    <!-- Simple Online Appointment Booking -->
+    <!-- ═══ 4. SIMPLE ONLINE APPOINTMENT BOOKING ═════════════════════ -->
     <section class="section" id="book-visit">
       <div class="site-container">
         <div class="section-head">
@@ -206,9 +263,320 @@
   <div id="siteFooter"></div>
 
   <script src="assets/js/clinic-db.js"></script>
+  <script src="assets/js/smooth-scroll.js"></script>
   <script src="assets/js/site.js"></script>
   <script>
     (function () {
+      'use strict';
+
+      // ── 1. Panel-Wipe Clinic Hero Showcase Controller ──
+      function initClinicHero() {
+        const heroEl = document.getElementById('msHero');
+        const bgBase = document.getElementById('msBgBase');
+        const bgWipe = document.getElementById('msBgWipe');
+        const bgPhotoWrap = document.getElementById('msBgPhotoWrap');
+        const bgPhotoA = document.getElementById('msBgPhotoA');
+        const bgPhotoB = document.getElementById('msBgPhotoB');
+        const giantWord = document.getElementById('msGiantWord');
+        const mobileWord = document.getElementById('msMobileWord');
+        const stageEl = document.getElementById('msHeroStage');
+        const ringEl = document.getElementById('msHeroRing');
+        const circleEl = document.getElementById('heroCircleStage');
+        const imgA = document.getElementById('heroImgA');
+        const imgB = document.getElementById('heroImgB');
+        const piecePill = document.getElementById('msPiecePill');
+        const pieceName = document.getElementById('msPieceName');
+        const pieceMeta = document.getElementById('msPieceMeta');
+        const tabsWrap = document.getElementById('msHeroTabs');
+        const indicator = document.getElementById('msTabIndicator');
+        const counterEl = document.getElementById('msSlideCounter');
+        const prevBtn = document.getElementById('msHeroPrev');
+        const nextBtn = document.getElementById('msHeroNext');
+
+        if (!heroEl || !circleEl || !imgA || !imgB) return;
+
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+
+        const slides = [
+          {
+            word: 'FACIALS',
+            bg: 'linear-gradient(125deg, #F6F1E7 0%, #DFD0B5 54%, #BFA47A 100%)',
+            service: 'Signature Hydrafacial',
+            duration: '45 min',
+            img: 'assets/images/clinic-hero.jpg',
+          },
+          {
+            word: 'LASER',
+            bg: 'linear-gradient(125deg, #EAEFF5 0%, #BCC9DC 54%, #8DA3C0 100%)',
+            service: 'Q-Switch Laser Toning',
+            duration: '35 min',
+            img: 'assets/images/clinic-suite.jpg',
+          },
+          {
+            word: 'SKIN',
+            bg: 'linear-gradient(125deg, #F6ECEA 0%, #DEC3BE 54%, #B9928B 100%)',
+            service: 'PRP Face with Microneedling',
+            duration: '60 min',
+            img: 'assets/images/clinic-care.jpg',
+          },
+        ];
+
+        const heroShapes = [
+          '50% 50% 18% 18% / 44% 44% 12% 12%',
+          '58% 42% 46% 54% / 44% 52% 48% 56%',
+          '26% 26% 26% 26% / 26% 26% 26% 26%',
+          '46% 16% 46% 16% / 46% 16% 46% 16%',
+          '42% 58% 52% 48% / 56% 42% 58% 44%',
+        ];
+
+        let currentIdx = 0;
+        let activeSlot = 'A';
+        let isAnimating = false;
+        let isPaused = false;
+        let lastShapeIdx = -1;
+        let autoTimer = null;
+        let touchStartX = 0;
+
+        function applyRandomShape() {
+          const candidates = heroShapes.map(function (_, i) { return i; }).filter(function (i) { return i !== lastShapeIdx; });
+          const pick = candidates[Math.floor(Math.random() * candidates.length)];
+          lastShapeIdx = pick;
+          const r = heroShapes[pick];
+          circleEl.style.borderRadius = r;
+          if (ringEl) ringEl.style.borderRadius = r;
+        }
+        applyRandomShape();
+
+        function positionIndicator(idx) {
+          if (!tabsWrap || !indicator) return;
+          const tab = tabsWrap.querySelector(`.ms-tab[data-slide="${idx}"]`);
+          if (!tab) return;
+          indicator.style.width = `${tab.offsetWidth}px`;
+          indicator.style.transform = `translate3d(${tab.offsetLeft}px, 0, 0)`;
+        }
+
+        function restartProgress() {
+          if (!indicator || reducedMotion) return;
+          indicator.classList.remove('is-counting');
+          void indicator.offsetWidth;
+          indicator.classList.add('is-counting');
+        }
+
+        function applyMeta(idx, animate) {
+          const s = slides[idx];
+          const url = `book.html?service=${encodeURIComponent(s.service)}`;
+          circleEl.href = url;
+          circleEl.setAttribute('aria-label', `Book ${s.service}`);
+          if (piecePill) {
+            piecePill.href = url;
+            if (animate && !reducedMotion) {
+              piecePill.classList.remove('ms-pill-pop');
+              void piecePill.offsetWidth;
+              piecePill.classList.add('ms-pill-pop');
+            }
+          }
+          if (pieceName) pieceName.textContent = s.service;
+          if (pieceMeta) pieceMeta.textContent = s.duration;
+          if (counterEl) {
+            counterEl.textContent = `0${idx + 1} / 0${slides.length}`;
+            if (animate && !reducedMotion) {
+              counterEl.classList.remove('ms-counter-tick');
+              void counterEl.offsetWidth;
+              counterEl.classList.add('ms-counter-tick');
+            }
+          }
+          if (tabsWrap) {
+            tabsWrap.querySelectorAll('.ms-tab').forEach(function (t, i) {
+              const act = i === idx;
+              t.classList.toggle('active', act);
+              t.setAttribute('aria-selected', act ? 'true' : 'false');
+            });
+            positionIndicator(idx);
+            restartProgress();
+          }
+        }
+
+        const wordModes = ['split-rise', 'flip-3d', 'decrypt', 'blur-expand', 'center-bloom', 'curtain-wipe'];
+        function renderKineticWord(el, word, mode) {
+          if (!el) return;
+          clearTimeout(el._wordTimer);
+          clearInterval(el._decryptInterval);
+          if (reducedMotion) {
+            el.textContent = word;
+            return;
+          }
+          el.classList.remove('ms-kw-exit', 'ms-kw-split-rise', 'ms-kw-flip-3d', 'ms-kw-blur-expand', 'ms-kw-center-bloom', 'ms-kw-curtain-wipe', 'ms-kw-decrypt');
+          void el.offsetWidth;
+          el.classList.add('ms-kw-exit');
+
+          el._wordTimer = setTimeout(function () {
+            el.classList.remove('ms-kw-exit');
+            const chars = Array.from(word);
+
+            if (mode === 'decrypt') {
+              const pool = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+              let frame = 0;
+              const totalFrames = chars.length * 3 + 6;
+              el.classList.add('ms-kw-decrypt');
+              el._decryptInterval = setInterval(function () {
+                frame++;
+                const locked = Math.floor(frame / 3);
+                el.textContent = chars.map(function (ch, i) {
+                  return i < locked || ch === ' ' ? ch : pool[Math.floor(Math.random() * pool.length)];
+                }).join('');
+                if (frame >= totalFrames) {
+                  clearInterval(el._decryptInterval);
+                  el.textContent = word;
+                }
+              }, 34);
+              return;
+            }
+
+            if (mode === 'curtain-wipe') {
+              el.textContent = word;
+              void el.offsetWidth;
+              el.classList.add('ms-kw-curtain-wipe');
+              return;
+            }
+
+            const mid = (chars.length - 1) / 2;
+            el.innerHTML = chars.map(function (ch, i) {
+              const delay = mode === 'center-bloom' ? Math.round(Math.abs(i - mid) * 58) : i * 44;
+              const safe = ch === ' ' ? '&nbsp;' : ch;
+              if (mode === 'split-rise') {
+                return `<span class="ms-ch-mask"><span class="ms-ch" style="--ch-delay:${delay}ms">${safe}</span></span>`;
+              }
+              return `<span class="ms-ch" style="--ch-delay:${delay}ms">${safe}</span>`;
+            }).join('');
+            void el.offsetWidth;
+            el.classList.add(`ms-kw-${mode}`);
+          }, 210);
+        }
+
+        function goToSlide(targetIdx, direction) {
+          const nextIdx = (targetIdx + slides.length) % slides.length;
+          if (nextIdx === currentIdx || isAnimating) return;
+          const nextSlide = slides[nextIdx];
+          isAnimating = true;
+
+          if (!reducedMotion && bgWipe) {
+            bgWipe.style.background = nextSlide.bg;
+            bgWipe.style.opacity = '1';
+            bgWipe.classList.remove('wiping-next', 'wiping-prev');
+            void bgWipe.offsetWidth;
+            bgWipe.classList.add(direction >= 0 ? 'wiping-next' : 'wiping-prev');
+          } else if (bgBase) {
+            bgBase.style.background = nextSlide.bg;
+          }
+
+          const pool = wordModes.filter(function (m) { return m !== heroEl._lastMode; });
+          const mode = pool[Math.floor(Math.random() * pool.length)];
+          heroEl._lastMode = mode;
+          renderKineticWord(giantWord, nextSlide.word, mode);
+          renderKineticWord(mobileWord, nextSlide.word, mode);
+
+          const incoming = activeSlot === 'A' ? imgB : imgA;
+          const outgoing = activeSlot === 'A' ? imgA : imgB;
+          incoming.src = nextSlide.img;
+          incoming.alt = nextSlide.service;
+          incoming.removeAttribute('aria-hidden');
+          outgoing.setAttribute('aria-hidden', 'true');
+          incoming.classList.add('is-active');
+          outgoing.classList.remove('is-active');
+
+          if (bgPhotoA && bgPhotoB) {
+            const inBg = activeSlot === 'A' ? bgPhotoB : bgPhotoA;
+            const outBg = activeSlot === 'A' ? bgPhotoA : bgPhotoB;
+            inBg.src = nextSlide.img;
+            inBg.classList.add('is-active');
+            outBg.classList.remove('is-active');
+          }
+          activeSlot = activeSlot === 'A' ? 'B' : 'A';
+          applyRandomShape();
+          applyMeta(nextIdx, true);
+
+          setTimeout(function () {
+            if (bgBase) bgBase.style.background = nextSlide.bg;
+            if (bgWipe) {
+              bgWipe.classList.remove('wiping-next', 'wiping-prev');
+              bgWipe.style.opacity = '0';
+            }
+            currentIdx = nextIdx;
+            isAnimating = false;
+          }, reducedMotion ? 20 : 800);
+        }
+
+        function resetAuto() {
+          clearInterval(autoTimer);
+          if (reducedMotion) return;
+          autoTimer = setInterval(function () {
+            if (!isPaused && !document.hidden) goToSlide(currentIdx + 1, 1);
+          }, 5200);
+        }
+
+        if (bgBase) bgBase.style.background = slides[0].bg;
+        applyMeta(0, false);
+        setTimeout(function () { positionIndicator(currentIdx); }, 120);
+        window.addEventListener('resize', function () { positionIndicator(currentIdx); }, { passive: true });
+        resetAuto();
+
+        if (tabsWrap) {
+          tabsWrap.addEventListener('click', function (e) {
+            const btn = e.target.closest('.ms-tab');
+            if (!btn) return;
+            const target = Number(btn.dataset.slide);
+            goToSlide(target, target >= currentIdx ? 1 : -1);
+            resetAuto();
+          });
+        }
+        if (prevBtn) prevBtn.addEventListener('click', function () { goToSlide(currentIdx - 1, -1); resetAuto(); });
+        if (nextBtn) nextBtn.addEventListener('click', function () { goToSlide(currentIdx + 1, 1); resetAuto(); });
+
+        heroEl.addEventListener('mouseenter', function () { isPaused = true; });
+        heroEl.addEventListener('mouseleave', function () {
+          isPaused = false;
+          if (stageEl) stageEl.style.transform = '';
+          if (bgPhotoWrap) bgPhotoWrap.style.transform = '';
+          if (piecePill) {
+            piecePill.style.setProperty('--ms-px', '0px');
+            piecePill.style.setProperty('--ms-py', '0px');
+          }
+        });
+
+        // Subtle 3D perspective tilt on fine pointer desktop
+        if (!reducedMotion && isFinePointer) {
+          heroEl.addEventListener('mousemove', function (e) {
+            const rect = heroEl.getBoundingClientRect();
+            const nx = (e.clientX - rect.left) / rect.width - 0.5;
+            const ny = (e.clientY - rect.top) / rect.height - 0.5;
+            if (stageEl) {
+              stageEl.style.transform = `perspective(1000px) rotateY(${(nx * 6).toFixed(2)}deg) rotateX(${(-ny * 6).toFixed(2)}deg)`;
+            }
+            if (bgPhotoWrap) {
+              bgPhotoWrap.style.transform = `translate3d(${(-nx * 18).toFixed(1)}px, ${(-ny * 14).toFixed(1)}px, 0)`;
+            }
+            if (piecePill) {
+              piecePill.style.setProperty('--ms-px', `${(nx * 14).toFixed(1)}px`);
+              piecePill.style.setProperty('--ms-py', `${(ny * 8).toFixed(1)}px`);
+            }
+          });
+        }
+
+        // Touch swipe support on mobile
+        heroEl.addEventListener('touchstart', function (e) {
+          touchStartX = e.touches[0].clientX;
+        }, { passive: true });
+        heroEl.addEventListener('touchend', function (e) {
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          if (Math.abs(dx) > 48) {
+            goToSlide(currentIdx + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+            resetAuto();
+          }
+        }, { passive: true });
+      }
+
+      // ── 2. Render Signature Treatments ──
       function renderFeaturedTreatments() {
         const grid = document.getElementById('homeTreatmentsGrid');
         if (!grid || !window.ClinicDB) return;
@@ -233,9 +601,11 @@
             </article>
           `;
         }).join('');
+        if (window.SiteUI && window.SiteUI.initLuxuryMotion) window.SiteUI.initLuxuryMotion();
       }
 
       document.addEventListener('DOMContentLoaded', function () {
+        initClinicHero();
         renderFeaturedTreatments();
         if (window.SiteUI) {
           window.SiteUI.initBookingForm({
