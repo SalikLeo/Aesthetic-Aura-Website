@@ -333,10 +333,16 @@
         let currentIdx = 0;
         let activeSlot = 'A';
         let isAnimating = false;
-        let isPaused = false;
         let lastShapeIdx = -1;
         let autoTimer = null;
         let touchStartX = 0;
+        let touchStartY = 0;
+
+        // Preload all hero images immediately so transitions never stall
+        slides.forEach(function (s) {
+          const im = new Image();
+          im.src = s.img;
+        });
 
         function applyRandomShape() {
           const candidates = heroShapes.map(function (_, i) { return i; }).filter(function (i) { return i !== lastShapeIdx; });
@@ -361,6 +367,24 @@
           indicator.classList.remove('is-counting');
           void indicator.offsetWidth;
           indicator.classList.add('is-counting');
+        }
+
+        function isHeroVisible() {
+          const r = heroEl.getBoundingClientRect();
+          return r.bottom > 40 && r.top < (window.innerHeight || 800);
+        }
+
+        function scheduleNextSlide() {
+          clearTimeout(autoTimer);
+          if (reducedMotion) return;
+          restartProgress();
+          autoTimer = setTimeout(function () {
+            if (!document.hidden && isHeroVisible()) {
+              goToSlide(currentIdx + 1, 1);
+            } else {
+              scheduleNextSlide();
+            }
+          }, 5200);
         }
 
         function applyMeta(idx, animate) {
@@ -393,7 +417,6 @@
               t.setAttribute('aria-selected', act ? 'true' : 'false');
             });
             positionIndicator(idx);
-            restartProgress();
           }
         }
 
@@ -459,67 +482,87 @@
           if (nextIdx === currentIdx || isAnimating) return;
           const nextSlide = slides[nextIdx];
           isAnimating = true;
+          clearTimeout(autoTimer);
 
-          if (!reducedMotion && bgWipe) {
-            bgWipe.style.background = nextSlide.bg;
-            bgWipe.style.opacity = '1';
-            bgWipe.classList.remove('wiping-next', 'wiping-prev');
-            void bgWipe.offsetWidth;
-            bgWipe.classList.add(direction >= 0 ? 'wiping-next' : 'wiping-prev');
-          } else if (bgBase) {
-            bgBase.style.background = nextSlide.bg;
-          }
-
-          const pool = wordModes.filter(function (m) { return m !== heroEl._lastMode; });
-          const mode = pool[Math.floor(Math.random() * pool.length)];
-          heroEl._lastMode = mode;
-          renderKineticWord(giantWord, nextSlide.word, mode);
-          renderKineticWord(mobileWord, nextSlide.word, mode);
-
-          const incoming = activeSlot === 'A' ? imgB : imgA;
-          const outgoing = activeSlot === 'A' ? imgA : imgB;
-          incoming.src = nextSlide.img;
-          incoming.alt = nextSlide.service;
-          incoming.removeAttribute('aria-hidden');
-          outgoing.setAttribute('aria-hidden', 'true');
-          incoming.classList.add('is-active');
-          outgoing.classList.remove('is-active');
-
-          if (bgPhotoA && bgPhotoB) {
-            const inBg = activeSlot === 'A' ? bgPhotoB : bgPhotoA;
-            const outBg = activeSlot === 'A' ? bgPhotoA : bgPhotoB;
-            inBg.src = nextSlide.img;
-            inBg.classList.add('is-active');
-            outBg.classList.remove('is-active');
-          }
-          activeSlot = activeSlot === 'A' ? 'B' : 'A';
-          applyRandomShape();
-          applyMeta(nextIdx, true);
-
-          setTimeout(function () {
-            if (bgBase) bgBase.style.background = nextSlide.bg;
-            if (bgWipe) {
+          function runTransition() {
+            if (!reducedMotion && bgWipe) {
               bgWipe.classList.remove('wiping-next', 'wiping-prev');
-              bgWipe.style.opacity = '0';
+              bgWipe.style.background = nextSlide.bg;
+              bgWipe.style.clipPath = direction >= 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)';
+              void bgWipe.offsetWidth;
+              bgWipe.style.clipPath = '';
+              bgWipe.classList.add(direction >= 0 ? 'wiping-next' : 'wiping-prev');
+            } else if (bgBase) {
+              bgBase.style.background = nextSlide.bg;
             }
-            currentIdx = nextIdx;
-            isAnimating = false;
-          }, reducedMotion ? 20 : 800);
+
+            const pool = wordModes.filter(function (m) { return m !== heroEl._lastMode; });
+            const mode = pool[Math.floor(Math.random() * pool.length)];
+            heroEl._lastMode = mode;
+            renderKineticWord(giantWord, nextSlide.word, mode);
+            renderKineticWord(mobileWord, nextSlide.word, mode);
+
+            const incoming = activeSlot === 'A' ? imgB : imgA;
+            const outgoing = activeSlot === 'A' ? imgA : imgB;
+            incoming.src = nextSlide.img;
+            incoming.alt = nextSlide.service;
+            incoming.removeAttribute('aria-hidden');
+            outgoing.setAttribute('aria-hidden', 'true');
+            incoming.classList.add('is-active');
+            outgoing.classList.remove('is-active');
+
+            if (bgPhotoA && bgPhotoB) {
+              const inBg = activeSlot === 'A' ? bgPhotoB : bgPhotoA;
+              const outBg = activeSlot === 'A' ? bgPhotoA : bgPhotoB;
+              inBg.src = nextSlide.img;
+              inBg.classList.add('is-active');
+              outBg.classList.remove('is-active');
+            }
+            activeSlot = activeSlot === 'A' ? 'B' : 'A';
+            applyRandomShape();
+            applyMeta(nextIdx, true);
+            scheduleNextSlide();
+
+            setTimeout(function () {
+              if (bgBase) bgBase.style.background = nextSlide.bg;
+              if (bgWipe) {
+                bgWipe.classList.remove('wiping-next', 'wiping-prev');
+                bgWipe.style.opacity = '';
+              }
+              currentIdx = nextIdx;
+              heroEl.dataset.slide = String(nextIdx);
+              isAnimating = false;
+            }, reducedMotion ? 20 : 840);
+          }
+
+          const preloader = new Image();
+          let started = false;
+          function startOnce() {
+            if (started) return;
+            started = true;
+            runTransition();
+          }
+          preloader.onload = startOnce;
+          preloader.onerror = startOnce;
+          preloader.src = nextSlide.img;
+          if (preloader.complete) startOnce();
         }
 
-        function resetAuto() {
-          clearInterval(autoTimer);
-          if (reducedMotion) return;
-          autoTimer = setInterval(function () {
-            if (!isPaused && !document.hidden) goToSlide(currentIdx + 1, 1);
-          }, 5200);
+        function kickArrow(btn, cls) {
+          if (!btn || reducedMotion) return;
+          btn.classList.remove('ms-arrow-kick-left', 'ms-arrow-kick-right');
+          void btn.offsetWidth;
+          btn.classList.add(cls);
         }
 
         if (bgBase) bgBase.style.background = slides[0].bg;
         applyMeta(0, false);
         setTimeout(function () { positionIndicator(currentIdx); }, 120);
         window.addEventListener('resize', function () { positionIndicator(currentIdx); }, { passive: true });
-        resetAuto();
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden && !isAnimating) scheduleNextSlide();
+        });
+        scheduleNextSlide();
 
         if (tabsWrap) {
           tabsWrap.addEventListener('click', function (e) {
@@ -527,15 +570,13 @@
             if (!btn) return;
             const target = Number(btn.dataset.slide);
             goToSlide(target, target >= currentIdx ? 1 : -1);
-            resetAuto();
           });
         }
-        if (prevBtn) prevBtn.addEventListener('click', function () { goToSlide(currentIdx - 1, -1); resetAuto(); });
-        if (nextBtn) nextBtn.addEventListener('click', function () { goToSlide(currentIdx + 1, 1); resetAuto(); });
+        if (prevBtn) prevBtn.addEventListener('click', function () { kickArrow(prevBtn, 'ms-arrow-kick-left'); goToSlide(currentIdx - 1, -1); });
+        if (nextBtn) nextBtn.addEventListener('click', function () { kickArrow(nextBtn, 'ms-arrow-kick-right'); goToSlide(currentIdx + 1, 1); });
 
-        heroEl.addEventListener('mouseenter', function () { isPaused = true; });
+        // Reset 3D tilt smoothly on mouse leave
         heroEl.addEventListener('mouseleave', function () {
-          isPaused = false;
           if (stageEl) stageEl.style.transform = '';
           if (bgPhotoWrap) bgPhotoWrap.style.transform = '';
           if (piecePill) {
@@ -544,34 +585,43 @@
           }
         });
 
-        // Subtle 3D perspective tilt on fine pointer desktop
+        // Subtle rAF-throttled 3D perspective tilt on fine pointer desktop
         if (!reducedMotion && isFinePointer) {
+          let tiltRaf = null;
           heroEl.addEventListener('mousemove', function (e) {
-            const rect = heroEl.getBoundingClientRect();
-            const nx = (e.clientX - rect.left) / rect.width - 0.5;
-            const ny = (e.clientY - rect.top) / rect.height - 0.5;
-            if (stageEl) {
-              stageEl.style.transform = `perspective(1000px) rotateY(${(nx * 6).toFixed(2)}deg) rotateX(${(-ny * 6).toFixed(2)}deg)`;
-            }
-            if (bgPhotoWrap) {
-              bgPhotoWrap.style.transform = `translate3d(${(-nx * 18).toFixed(1)}px, ${(-ny * 14).toFixed(1)}px, 0)`;
-            }
-            if (piecePill) {
-              piecePill.style.setProperty('--ms-px', `${(nx * 14).toFixed(1)}px`);
-              piecePill.style.setProperty('--ms-py', `${(ny * 8).toFixed(1)}px`);
-            }
+            if (tiltRaf) return;
+            tiltRaf = requestAnimationFrame(function () {
+              tiltRaf = null;
+              const rect = heroEl.getBoundingClientRect();
+              const nx = (e.clientX - rect.left) / rect.width - 0.5;
+              const ny = (e.clientY - rect.top) / rect.height - 0.5;
+              if (stageEl) {
+                stageEl.style.transform = `perspective(950px) rotateY(${(nx * 6).toFixed(2)}deg) rotateX(${(-ny * 5).toFixed(2)}deg)`;
+              }
+              if (bgPhotoWrap) {
+                bgPhotoWrap.style.transform = `translate3d(${(-nx * 18).toFixed(1)}px, ${(-ny * 14).toFixed(1)}px, 0)`;
+              }
+              if (piecePill) {
+                piecePill.style.setProperty('--ms-px', `${(nx * 14).toFixed(1)}px`);
+                piecePill.style.setProperty('--ms-py', `${(ny * 8).toFixed(1)}px`);
+              }
+            });
           });
         }
 
         // Touch swipe support on mobile
         heroEl.addEventListener('touchstart', function (e) {
-          touchStartX = e.touches[0].clientX;
+          if (e.touches && e.touches[0]) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          }
         }, { passive: true });
         heroEl.addEventListener('touchend', function (e) {
+          if (!e.changedTouches || !e.changedTouches[0]) return;
           const dx = e.changedTouches[0].clientX - touchStartX;
-          if (Math.abs(dx) > 48) {
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
             goToSlide(currentIdx + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
-            resetAuto();
           }
         }, { passive: true });
       }

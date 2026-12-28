@@ -644,25 +644,26 @@ p:last-child {
 
 .ms-bg-wipe {
   opacity: 0;
-  will-change: clip-path;
+  clip-path: inset(0 0 0 100%);
+  will-change: clip-path, opacity;
 }
 
 .ms-bg-wipe.wiping-next {
-  animation: msCurtainNext 0.8s var(--ease-wipe) forwards;
+  animation: msCurtainNext 0.82s var(--ease-wipe) both;
 }
 
 .ms-bg-wipe.wiping-prev {
-  animation: msCurtainPrev 0.8s var(--ease-wipe) forwards;
+  animation: msCurtainPrev 0.82s var(--ease-wipe) both;
 }
 
 @keyframes msCurtainNext {
-  0% { clip-path: inset(0 0 0 100%); }
-  100% { clip-path: inset(0 0 0 0); }
+  0% { opacity: 1; clip-path: inset(0 0 0 100%); }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); }
 }
 
 @keyframes msCurtainPrev {
-  0% { clip-path: inset(0 100% 0 0); }
-  100% { clip-path: inset(0 0 0 0); }
+  0% { opacity: 1; clip-path: inset(0 100% 0 0); }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); }
 }
 
 /* Tactile Paper Grain Overlay (MotionSites finish) */
@@ -1221,6 +1222,26 @@ p:last-child {
   border-color: var(--ink-navy);
   color: #FFFFFF;
   transform: scale(1.06);
+}
+
+.ms-arrow-btn.ms-arrow-kick-left svg {
+  animation: msArrowKickLeft 0.34s var(--ease-out);
+}
+
+.ms-arrow-btn.ms-arrow-kick-right svg {
+  animation: msArrowKickRight 0.34s var(--ease-out);
+}
+
+@keyframes msArrowKickLeft {
+  0% { transform: translateX(0); }
+  40% { transform: translateX(-4px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes msArrowKickRight {
+  0% { transform: translateX(0); }
+  40% { transform: translateX(4px); }
+  100% { transform: translateX(0); }
 }
 
 /* ==========================================================================
