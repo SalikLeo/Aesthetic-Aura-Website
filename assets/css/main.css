@@ -408,9 +408,9 @@ p:last-child {
 }
 
 .pill-cta-btn {
-  border-radius: 999px !important;
+  border-radius: 0 !important;
   min-height: 40px;
-  padding: 0 20px;
+  padding: 0 22px;
 }
 
 .pill-wa-icon-btn {
@@ -668,18 +668,18 @@ p:last-child {
   gap: 10px;
 }
 
-/* ── Couture-Clinical Luxury Buttons (Machined Pill, Gold Rim, Silk Sheen) ── */
+/* ── Couture-Clinical Luxury Buttons (Sharp Architectural Geometry, Gold Rim, Silk Sheen) ── */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 11px;
   min-height: 48px;
-  padding: 0 26px;
-  border-radius: 999px;
+  padding: 0 28px;
+  border-radius: 0;
   font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   border: 1px solid transparent;
   cursor: pointer;
@@ -721,7 +721,7 @@ p:last-child {
   left: 145%;
 }
 
-/* Circular Champagne Arrow Chip inside Hero Primary Button */
+/* Architectural Square Champagne Arrow Chip inside Hero Primary Button */
 .btn-hero-lux {
   min-height: 52px;
   padding: 0 8px 0 26px;
@@ -730,9 +730,9 @@ p:last-child {
 .btn-arrow-chip {
   width: 36px;
   height: 36px;
-  border-radius: 999px;
-  background: rgba(223, 190, 116, 0.16);
-  border: 1px solid rgba(223, 190, 116, 0.38);
+  border-radius: 0;
+  background: rgba(223, 190, 116, 0.14);
+  border: 1px solid rgba(223, 190, 116, 0.36);
   color: #DFBE74;
   display: inline-flex;
   align-items: center;
@@ -744,7 +744,7 @@ p:last-child {
 .btn-primary:hover .btn-arrow-chip {
   background: #DFBE74;
   color: #0F203C;
-  transform: translateX(2px) rotate(-45deg);
+  transform: translateX(2px);
 }
 
 .btn-primary svg {
@@ -1516,7 +1516,9 @@ p:last-child {
 }
 
 .treatment-card::before,
-.pillar-row::before {
+.pillar-row::before,
+.specialty-card::before,
+.blog-card::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -1524,10 +1526,13 @@ p:last-child {
   opacity: 0;
   transition: opacity 0.3s ease;
   pointer-events: none;
+  z-index: 2;
 }
 
 .treatment-card:hover::before,
-.pillar-row:hover::before {
+.pillar-row:hover::before,
+.specialty-card:hover::before,
+.blog-card:hover::before {
   opacity: 1;
 }
 
@@ -1737,7 +1742,7 @@ p:last-child {
 .time-slot-btn {
   min-height: 42px;
   padding: 8px 6px;
-  border-radius: var(--radius-sm);
+  border-radius: 0;
   border: 1px solid var(--border-strong);
   background: var(--bg-porcelain);
   color: var(--ink-navy);
@@ -1886,13 +1891,15 @@ p:last-child {
 
 .filter-pill {
   min-height: 40px;
-  padding: 0 16px;
-  border-radius: 99px;
+  padding: 0 18px;
+  border-radius: 0;
   border: 1px solid var(--border-strong);
   background: var(--bg-white);
   color: var(--ink-body);
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   cursor: pointer;
   transition: background-color 0.16s, color 0.16s, border-color 0.16s, transform 0.12s;
 }
@@ -2466,5 +2473,440 @@ p:last-child {
   }
   .article-cta-box {
     padding: 24px 20px;
+  }
+}
+
+/* ==========================================================================
+   EXTENDED EDITORIAL HOMEPAGE SECTIONS (Specialties, Bento, Lookbook, Journey, Marquee, FAQ)
+   ========================================================================== */
+
+/* 1. Specialties 3-Column Editorial Photo Showcase */
+.specialties-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.specialty-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-white);
+  border: 1px solid var(--border-hairline);
+  overflow: hidden;
+  transition: border-color 0.28s var(--ease-out), transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+}
+.specialty-card:hover {
+  border-color: var(--gold-accent);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-hover);
+}
+.specialty-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--bg-stone);
+}
+.specialty-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.75s var(--ease-out);
+}
+.specialty-card:hover .specialty-media img {
+  transform: scale(1.05);
+}
+.specialty-body {
+  padding: 26px 26px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+.specialty-count {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-text);
+}
+.specialty-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  color: var(--ink-navy);
+}
+.specialty-desc {
+  font-size: 14.5px;
+  color: var(--ink-body);
+  line-height: 1.62;
+  flex: 1;
+}
+
+/* 2. Bento Treatments Showcase (Featured Tall Card + 2x2 Grid) */
+.bento-treatments {
+  display: grid;
+  grid-template-columns: 0.92fr 1.08fr;
+  gap: 22px;
+  align-items: stretch;
+}
+.bento-featured {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 460px;
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  background: var(--ink-navy);
+}
+.bento-featured img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.75s var(--ease-out);
+}
+.bento-featured:hover img {
+  transform: scale(1.04);
+}
+.bento-featured-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 22, 43, 0.14) 10%, rgba(10, 22, 43, 0.56) 52%, rgba(10, 22, 43, 0.92) 100%);
+  pointer-events: none;
+}
+.bento-featured-content {
+  position: relative;
+  z-index: 2;
+  padding: 32px;
+  color: #FAF8F5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.bento-featured-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+.bento-featured-content h3 {
+  color: #FAF8F5;
+  font-size: 28px;
+}
+.bento-featured-content p {
+  color: #DDE3EE;
+  font-size: 14.5px;
+  max-width: 44ch;
+}
+.bento-subgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+/* 3. Interactive Clinic Suite Lookbook Hotspots (Hussnain "Shop the Room" Inspiration) */
+.lookbook-stage {
+  position: relative;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-white);
+  box-shadow: var(--shadow-soft);
+}
+.lookbook-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 580px;
+  overflow: hidden;
+}
+.lookbook-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lookbook-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 22, 43, 0.04) 40%, rgba(10, 22, 43, 0.56) 100%);
+  pointer-events: none;
+}
+.lookbook-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+}
+.lookbook-dot {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(250, 248, 245, 0.94);
+  color: var(--ink-navy);
+  border: 1.5px solid var(--ink-navy);
+  font-weight: 700;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  transition: background-color 0.2s, color 0.2s, transform 0.22s var(--ease-out);
+}
+.lookbook-pin.active .lookbook-dot,
+.lookbook-dot:hover {
+  background: var(--ink-navy);
+  color: #FAF8F5;
+  transform: scale(1.08);
+}
+.lookbook-card {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 14px);
+  transform: translate(-50%, 8px);
+  width: 268px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-hairline);
+  padding: 18px 20px;
+  box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.24);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s var(--ease-out), transform 0.24s var(--ease-out);
+}
+.lookbook-pin.active .lookbook-card {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+.lookbook-card h3 {
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+.lookbook-card p {
+  font-size: 13.5px;
+  color: var(--ink-body);
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+.lookbook-card a {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-text);
+}
+.lookbook-mobile-bar {
+  display: none;
+  margin-top: 16px;
+  background: var(--bg-white);
+  border: 1px solid var(--border-hairline);
+  padding: 20px;
+}
+
+/* 4. Clinical Patient Journey (Parallax Split + 4 Steps) */
+.journey-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 56px;
+  align-items: center;
+}
+.journey-media {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-stone);
+  box-shadow: var(--shadow-soft);
+}
+.journey-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.journey-steps {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-hairline);
+}
+.journey-step {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--border-hairline);
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.journey-step-num {
+  font-family: var(--font-display);
+  font-size: 26px;
+  color: var(--gold-text);
+  line-height: 1;
+}
+.journey-step h3 {
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+.journey-step p {
+  font-size: 14.5px;
+  color: var(--ink-body);
+}
+
+/* 5. Architectural Clinic Standards Band (Hairline 4-Column Editorial Strip) */
+.clinic-standards-band {
+  background: var(--bg-stone);
+  border-top: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 36px 0;
+}
+.clinic-standards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+.clinic-standard-item {
+  padding: 12px 20px 12px 0;
+  border-right: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.clinic-standard-item:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+.clinic-standard-num {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-text);
+}
+.clinic-standard-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.32;
+  color: var(--ink-navy);
+}
+.clinic-standard-desc {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+/* 6. Clean Patient FAQ Accordion */
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 10px;
+}
+.faq-item {
+  border-bottom: 1px solid var(--border-hairline);
+}
+.faq-trigger {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 22px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+.faq-trigger span {
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1.42;
+  color: var(--ink-navy);
+}
+.faq-trigger svg {
+  flex-shrink: 0;
+  color: var(--gold-text);
+  transition: transform 0.28s var(--ease-out);
+}
+.faq-item.open .faq-trigger svg {
+  transform: rotate(45deg);
+}
+.faq-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.34s var(--ease-out);
+}
+.faq-item.open .faq-answer {
+  grid-template-rows: 1fr;
+}
+.faq-answer-inner {
+  overflow: hidden;
+}
+.faq-answer-inner p {
+  padding-bottom: 24px;
+  font-size: 15.5px;
+  color: var(--ink-body);
+  max-width: 72ch;
+}
+
+@media (max-width: 980px) {
+  .specialties-grid,
+  .clinic-standards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .clinic-standard-item {
+    border-right: none;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .clinic-standard-item:nth-last-child(-n+2) {
+    border-bottom: none;
+  }
+  .bento-treatments,
+  .journey-grid {
+    grid-template-columns: 1fr;
+  }
+  .bento-featured {
+    min-height: 360px;
+  }
+  .journey-media {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+@media (max-width: 760px) {
+  .specialties-grid,
+  .clinic-standards-grid,
+  .bento-subgrid {
+    grid-template-columns: 1fr;
+  }
+  .clinic-standard-item:nth-last-child(2) {
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .lookbook-stage {
+    padding: 8px;
+  }
+  .lookbook-frame {
+    aspect-ratio: 4 / 3;
+  }
+  .lookbook-card {
+    display: none;
+  }
+  .lookbook-mobile-bar {
+    display: block;
+  }
+  .faq-trigger span {
+    font-size: 18px;
+  }
+  .booking-form-actions {
+    flex-direction: column;
+  }
+  .booking-form-actions .btn {
+    width: 100%;
   }
 }

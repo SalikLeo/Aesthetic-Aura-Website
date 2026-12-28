@@ -355,7 +355,7 @@
 
     // React Bits FadeContent Staggered Scroll Reveal (desktop only; instant on mobile & reduced motion)
     const revealTargets = Array.from(document.querySelectorAll(
-      '.section-head, .treatment-card, .doctor-photo, .booking-panel, .info-box, .clinic-photo-card, .pillar-row'
+      '.section-head, .specialty-card, .bento-featured, .treatment-card, .lookbook-stage, .clinic-standard-item, .journey-media, .journey-step, .doctor-photo, .blog-card, .faq-item, .booking-panel, .info-box, .clinic-photo-card, .pillar-row'
     ));
 
     if (!reducedMotion && !isMobile && 'IntersectionObserver' in window) {
@@ -386,8 +386,8 @@
 
     if (reducedMotion || !isFinePointer) return;
 
-    // React Bits SpotlightCard Cursor Glow on Treatment Cards & Pillar Cards
-    document.querySelectorAll('.treatment-card, .pillar-row').forEach(function (card) {
+    // React Bits SpotlightCard Cursor Glow on Cards
+    document.querySelectorAll('.treatment-card, .specialty-card, .pillar-row, .blog-card').forEach(function (card) {
       if (card.dataset.aaSpotBound) return;
       card.dataset.aaSpotBound = '1';
       card.addEventListener('mousemove', function (e) {
@@ -413,24 +413,25 @@
       });
     });
 
-    // Subtle Scroll Parallax on Editorial Clinic Photos
+    // Subtle Scroll Parallax on Editorial Clinic Photos & Lookbook
     if (!window.__aaParallaxBound) {
       window.__aaParallaxBound = true;
       let rafPending = false;
       function updateParallax() {
         rafPending = false;
         const vh = window.innerHeight || 800;
-        document.querySelectorAll('.doctor-photo, .clinic-photo-card').forEach(function (box) {
+        document.querySelectorAll('.doctor-photo, .clinic-photo-card, .lookbook-stage, .journey-media, .bento-featured').forEach(function (box) {
           const img = box.querySelector('img');
           if (!img) return;
           const rect = box.getBoundingClientRect();
-          if (rect.bottom < -40 || rect.top > vh + 40) return;
+          if (rect.bottom < -60 || rect.top > vh + 60) return;
           const progress = (rect.top + rect.height / 2 - vh / 2) / (vh / 2 + rect.height / 2);
-          const offsetY = Math.max(-18, Math.min(18, progress * 20));
+          const offsetY = Math.max(-24, Math.min(24, progress * 26));
           img.style.setProperty('--parallax-y', `${offsetY.toFixed(1)}px`);
           img.classList.add('has-scroll-parallax');
         });
       }
+      updateParallax();
       window.addEventListener('scroll', function () {
         if (!rafPending) {
           rafPending = true;

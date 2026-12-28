@@ -113,22 +113,211 @@
       </div>
     </section>
 
-    <!-- ═══ 2. SIGNATURE TREATMENTS ═══════════════════════════════════ -->
+    <!-- ═══ 2. CLINICAL SPECIALTIES SHOWCASE ═════════════════════════ -->
+    <section class="section" id="specialties">
+      <div class="site-container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Clinical Specialties</h2>
+            <p class="section-sub">Three dedicated pillars of medical dermatology, calibrated laser care, and conservative aesthetic restoration under one roof in Wah Cantt.</p>
+          </div>
+          <a href="treatments.html" class="btn btn-outline btn-sm">Explore Full Menu</a>
+        </div>
+
+        <div class="specialties-grid" id="homeSpecialtiesGrid">
+          <article class="specialty-card">
+            <div class="specialty-media">
+              <img src="assets/images/clinic-care.jpg" alt="Dermatology consultation desk and clinical skincare formulations" loading="lazy" width="960" height="720">
+            </div>
+            <div class="specialty-body">
+              <span class="specialty-count tabular" data-spec-count="dermatology">5 Protocols</span>
+              <h3 class="specialty-title">Clinical Dermatology &amp; Facials</h3>
+              <p class="specialty-desc">Evidence-based acne therapy, melasma and pigmentation control, medical chemical peels, and zero-downtime Signature HydraFacials.</p>
+              <a href="treatments.html?dept=Clinical%20Dermatology" class="treatment-link">
+                <span>View Dermatology Protocols</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </a>
+            </div>
+          </article>
+
+          <article class="specialty-card">
+            <div class="specialty-media">
+              <img src="assets/images/clinic-suite.jpg" alt="Aesthetic Aura laser and medical aesthetic treatment suite" loading="lazy" width="960" height="720">
+            </div>
+            <div class="specialty-body">
+              <span class="specialty-count tabular" data-spec-count="laser">3 Protocols</span>
+              <h3 class="specialty-title">Advanced Laser Medicine</h3>
+              <p class="specialty-desc">Precision Q-Switch laser toning, Black Doll carbon peels, and diode laser hair reduction calibrated specifically for South Asian skin tones.</p>
+              <a href="treatments.html?dept=Laser%20Treatments" class="treatment-link">
+                <span>View Laser Protocols</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </a>
+            </div>
+          </article>
+
+          <article class="specialty-card">
+            <div class="specialty-media">
+              <img src="assets/images/clinic-hero.jpg" alt="Aesthetic Aura Clinic serene reception and consultation lounge" loading="lazy" width="960" height="720">
+            </div>
+            <div class="specialty-body">
+              <span class="specialty-count tabular" data-spec-count="restoration">6 Protocols</span>
+              <h3 class="specialty-title">Skin, Hair &amp; Aesthetic Restoration</h3>
+              <p class="specialty-desc">Autologous PRP microneedling for face and scalp, whitening mesotherapy, IV antioxidant drips, and conservative medical injectables.</p>
+              <a href="treatments.html?dept=Skin%20Rejuvenation" class="treatment-link">
+                <span>View Restoration Protocols</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 3. SIGNATURE TREATMENTS BENTO + LIVE CATEGORY FILTER ══════ -->
     <section class="section section-white" id="treatments">
       <div class="site-container">
         <div class="section-head">
           <div>
             <h2 class="section-title">Signature Clinic Treatments</h2>
-            <p class="section-sub">Every protocol begins with a clinical skin assessment by Dr. Maryum Qazi so treatments match your skin barrier, tone, and goals.</p>
+            <p class="section-sub">Filter by specialty to preview our most requested procedures. Every plan begins with a clinical skin assessment by Dr. Maryum Qazi.</p>
           </div>
           <a href="treatments.html" class="btn btn-outline btn-sm">View All Treatments</a>
         </div>
 
-        <div class="treatments-grid" id="homeTreatmentsGrid"></div>
+        <div class="filter-pills" id="homeBentoFilters" role="tablist" aria-label="Filter treatments by specialty" style="margin-bottom:28px;"></div>
+
+        <div class="bento-treatments" id="homeTreatmentsBento"></div>
       </div>
     </section>
 
-    <!-- ═══ 3. MEET DR. MARYUM QAZI ═══════════════════════════════════ -->
+    <!-- ═══ 4. INTERACTIVE CLINIC SUITE LOOKBOOK HOTSPOTS ════════════ -->
+    <section class="section" id="suite-tour">
+      <div class="site-container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Inside the Treatment Suite</h2>
+            <p class="section-sub">Explore the clinical environment where procedures are performed. Select any numbered point to see how hygiene, calibration, and comfort come together.</p>
+          </div>
+          <a href="book.html" class="btn btn-primary btn-sm rb-magnet">Schedule a Consultation</a>
+        </div>
+
+        <div class="lookbook-stage" id="clinicLookbook">
+          <div class="lookbook-frame">
+            <img src="assets/images/clinic-suite.jpg" alt="Inside Aesthetic Aura Clinic private treatment and laser suite" class="lookbook-photo" loading="lazy" width="1280" height="720">
+            <div class="lookbook-vignette" aria-hidden="true"></div>
+
+            <div class="lookbook-pin active" style="left:26%; top:56%;" data-pin="0">
+              <button type="button" class="lookbook-dot" aria-label="Point 1: Calibrated Clinical Protocols" aria-expanded="true">01</button>
+              <div class="lookbook-card">
+                <h3>Medical HydraFacial &amp; Peels</h3>
+                <p>Deep pore extraction, gentle resurfacing, and ceramide hydration tailored to sensitive and acne-prone skin barriers.</p>
+                <a href="book.html?service=Signature%20Hydrafacial">Book Signature Hydrafacial &rarr;</a>
+              </div>
+            </div>
+
+            <div class="lookbook-pin" style="left:53%; top:62%;" data-pin="1">
+              <button type="button" class="lookbook-dot" aria-label="Point 2: Private Ergonomic Treatment Suite" aria-expanded="false">02</button>
+              <div class="lookbook-card">
+                <h3>Private Clinical Suite</h3>
+                <p>Sterilized single-use consumables, calm natural lighting, and unhurried one-on-one procedure care in Wah Cantt.</p>
+                <a href="book.html?service=PRP%20Face%20with%20Microneedling">Book PRP Microneedling &rarr;</a>
+              </div>
+            </div>
+
+            <div class="lookbook-pin" style="left:78%; top:50%;" data-pin="2">
+              <button type="button" class="lookbook-dot" aria-label="Point 3: South Asian Laser Calibration" aria-expanded="false">03</button>
+              <div class="lookbook-card">
+                <h3>Q-Switch &amp; Diode Laser Care</h3>
+                <p>Logged fluence and cooling settings recorded per session for safe pigmentation toning and comfortable hair reduction.</p>
+                <a href="book.html?service=Q-Switch%20Laser%20Toning">Book Laser Session &rarr;</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lookbook-mobile-bar" id="lookbookMobileBar" aria-live="polite">
+          <h3 style="font-size:19px; margin-bottom:6px;" id="lbMobileTitle">Medical HydraFacial &amp; Peels</h3>
+          <p style="font-size:14px; color:var(--ink-body); margin-bottom:12px;" id="lbMobileDesc">Deep pore extraction, gentle resurfacing, and ceramide hydration tailored to sensitive and acne-prone skin barriers.</p>
+          <a href="book.html?service=Signature%20Hydrafacial" id="lbMobileLink" style="font-size:12.5px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--gold-text);">Book Signature Hydrafacial &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 5. ARCHITECTURAL CLINIC STANDARDS BAND ═══════════════════ -->
+    <section class="clinic-standards-band" aria-label="Clinical Standards">
+      <div class="site-container">
+        <div class="clinic-standards-grid">
+          <div class="clinic-standard-item">
+            <h3 class="clinic-standard-title">Doctor-Led Diagnosis</h3>
+            <p class="clinic-standard-desc">Every treatment plan is clinically evaluated and supervised by Dr. Maryum Qazi (MBBS, PGDIP Ireland).</p>
+          </div>
+          <div class="clinic-standard-item">
+            <h3 class="clinic-standard-title">South Asian Laser Safety</h3>
+            <p class="clinic-standard-desc">Fluence and cooling parameters calibrated for Fitzpatrick III–V skin tones to protect against rebound marks.</p>
+          </div>
+          <div class="clinic-standard-item">
+            <h3 class="clinic-standard-title">Sterile Single-Use Care</h3>
+            <p class="clinic-standard-desc">Sealed cartridges, medical-grade disinfection, and private suites prepared fresh before every session.</p>
+          </div>
+          <div class="clinic-standard-item">
+            <h3 class="clinic-standard-title">Logged Session Records</h3>
+            <p class="clinic-standard-desc">Digital treatment notes, spacing reminders, and barrier-safe home routines tracked across every visit.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 6. THE CLINICAL PATIENT JOURNEY (PARALLAX SPLIT) ═════════ -->
+    <section class="section section-white" id="patient-journey">
+      <div class="site-container">
+        <div class="journey-grid">
+          <div class="journey-media">
+            <img src="assets/images/clinic-hero.jpg" alt="Aesthetic Aura Clinic calm porcelain reception studio in Wah Cantt" loading="lazy" width="900" height="1125">
+          </div>
+
+          <div>
+            <h2 class="section-title">How Your Skin Plan Works</h2>
+            <p class="section-sub" style="margin-bottom:28px;">Every patient follows a structured four-step medical pathway designed for steady, lasting improvement without damaging the skin barrier.</p>
+
+            <div class="journey-steps">
+              <div class="journey-step">
+                <span class="journey-step-num tabular">01</span>
+                <div>
+                  <h3>Clinical Skin Assessment</h3>
+                  <p>Dr. Maryum Qazi reviews your medical history, previous products, Fitzpatrick skin tone, and root triggers before recommending any procedure.</p>
+                </div>
+              </div>
+
+              <div class="journey-step">
+                <span class="journey-step-num tabular">02</span>
+                <div>
+                  <h3>Personalized Protocol</h3>
+                  <p>We map clear treatment spacing—whether active acne therapy, Q-Switch toning, PRP microneedling, or gentle monthly HydraFacials.</p>
+                </div>
+              </div>
+
+              <div class="journey-step">
+                <span class="journey-step-num tabular">03</span>
+                <div>
+                  <h3>Tracked Session Logs</h3>
+                  <p>Laser energy settings, peel strengths, and session dates are documented inside your clinic record so every follow-up builds safely on the last.</p>
+                </div>
+              </div>
+
+              <div class="journey-step">
+                <span class="journey-step-num tabular">04</span>
+                <div>
+                  <h3>Barrier-Safe Aftercare</h3>
+                  <p>Leave with concise written home-care and SPF 50+ guidance—including compatible barrier formulations from Skintuition by Dr. M&amp;R.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 7. MEET DR. MARYUM QAZI ═══════════════════════════════════ -->
     <section class="section section-navy">
       <div class="site-container">
         <div class="doctor-grid">
@@ -168,7 +357,85 @@
       </div>
     </section>
 
-    <!-- ═══ 4. SIMPLE ONLINE APPOINTMENT BOOKING ═════════════════════ -->
+    <!-- ═══ 8. CLINICAL SKIN & LASER JOURNAL PREVIEW ═════════════════ -->
+    <section class="section" id="journal">
+      <div class="site-container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">From the Skin &amp; Laser Journal</h2>
+            <p class="section-sub">Practical, dermatologist-written guides on acne scarring, laser safety for South Asian skin, PRP recovery, and daily barrier protection.</p>
+          </div>
+          <a href="blog.html" class="btn btn-outline btn-sm">Read All Articles</a>
+        </div>
+
+        <div class="blog-grid" id="homeBlogGrid"></div>
+      </div>
+    </section>
+
+    <!-- ═══ 9. PATIENT FAQ ACCORDION ═════════════════════════════════ -->
+    <section class="section section-white" id="faq">
+      <div class="site-container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Common Patient Questions</h2>
+            <p class="section-sub">Straightforward clinical answers before your first visit to Aesthetic Aura in New City Phase 2, Wah Cantt.</p>
+          </div>
+          <a href="contact.html" class="btn btn-outline btn-sm">Contact Reception</a>
+        </div>
+
+        <div class="faq-list" id="homeFaqList">
+          <div class="faq-item open">
+            <button type="button" class="faq-trigger" aria-expanded="true">
+              <span>Do I need a consultation before booking a laser or facial treatment?</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                <p>Yes—even when you book a specific treatment such as Signature HydraFacial or Q-Switch Laser Toning, Dr. Maryum Qazi evaluates your skin sensitivity, active breakouts, and current prescriptions first to ensure the procedure is safe and appropriately calibrated for you.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Are Q-Switch and diode laser procedures safe for South Asian skin tones?</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                <p>When performed with calibrated fluence, proper cooling, and dermatologist oversight, Q-Switch laser toning and diode laser hair reduction are well suited to Fitzpatrick skin types III–V. We log energy settings at every visit and pair laser care with strict SPF 50+ sun protection to prevent rebound pigmentation.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>How much downtime should I expect after PRP microneedling or a HydraFacial?</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                <p>A Signature HydraFacial carries zero downtime—most patients return immediately to work or social events. PRP Face with Microneedling causes mild redness similar to a light sun flush for 24 to 48 hours, with gentle barrier recovery guidance provided before you leave the clinic.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Where is Aesthetic Aura Clinic located and how do I confirm my slot?</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                <p>We are located at Ground Floor, Shop #1, City Center Plaza, Gate #1, New City Phase 2, Wah Cantt (Monday–Saturday, 11:00 AM – 8:00 PM). Book directly in the form below or message our reception on WhatsApp at 0300 0140566 for rapid slot confirmation.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 10. SIMPLE ONLINE APPOINTMENT BOOKING ════════════════════ -->
     <section class="section" id="book-visit">
       <div class="site-container">
         <div class="section-head">
@@ -212,7 +479,7 @@
                 </div>
               </div>
               <p class="form-error" data-form-error style="margin:12px 0 0;"></p>
-              <div style="margin-top:20px; display:flex; flex-wrap:wrap; gap:10px;">
+              <div class="booking-form-actions" style="margin-top:20px; display:flex; flex-wrap:wrap; gap:10px;">
                 <button type="submit" class="btn btn-primary" style="flex:1;">Request Appointment</button>
                 <a href="https://wa.me/923000140566?text=Assalam-o-Alaikum%20Aesthetic%20Aura%20Clinic!%20I%20would%20like%20to%20book%20an%20appointment." target="_blank" rel="noopener" class="btn btn-whatsapp">WhatsApp Direct</a>
               </div>
@@ -629,37 +896,232 @@
         }, { passive: true });
       }
 
-      // ── 2. Render Signature Treatments ──
-      function renderFeaturedTreatments() {
-        const grid = document.getElementById('homeTreatmentsGrid');
-        if (!grid || !window.ClinicDB) return;
+      // ── 2. Dynamic Specialty Counts + Signature Treatments Bento ──
+      let activeBentoDept = 'All';
+
+      function getBentoImageForDept(dept) {
+        if (dept === 'Laser Treatments') return 'assets/images/clinic-suite.jpg';
+        if (dept === 'Clinical Dermatology' || dept === 'Skin Rejuvenation') return 'assets/images/clinic-care.jpg';
+        return 'assets/images/clinic-hero.jpg';
+      }
+
+      function renderSpecialtyCounts() {
+        if (!window.ClinicDB) return;
+        const all = window.ClinicDB.getServices(true);
+        const dermCount = all.filter(function (s) {
+          return s.department === 'Clinical Dermatology' || s.department === 'Facials & Glow';
+        }).length;
+        const laserCount = all.filter(function (s) {
+          return s.department === 'Laser Treatments';
+        }).length;
+        const restCount = all.filter(function (s) {
+          return s.department === 'Skin Rejuvenation' || s.department === 'Injectables' || s.department === 'Hair Restoration';
+        }).length;
+
+        const map = { dermatology: dermCount, laser: laserCount, restoration: restCount };
+        Object.keys(map).forEach(function (k) {
+          const el = document.querySelector(`[data-spec-count="${k}"]`);
+          if (el) el.textContent = `${map[k]} ${map[k] === 1 ? 'Protocol' : 'Protocols'}`;
+        });
+      }
+
+      function renderBentoTreatments() {
+        const filtersEl = document.getElementById('homeBentoFilters');
+        const bentoEl = document.getElementById('homeTreatmentsBento');
+        if (!filtersEl || !bentoEl || !window.ClinicDB) return;
+
         const esc = window.ClinicDB.escapeHtml;
         const all = window.ClinicDB.getServices(true);
-        const featured = all.filter(function (s) { return s.featured; });
-        const list = (featured.length >= 6 ? featured : all).slice(0, 6);
+        const depts = ['All'];
+        all.forEach(function (s) {
+          if (s.department && !depts.includes(s.department)) depts.push(s.department);
+        });
 
-        grid.innerHTML = list.map(function (s) {
-          return `
-            <article class="treatment-card">
-              <div class="treatment-meta-row">
-                <span>${esc(s.department || 'Dermatology')}</span>
-                <span class="treatment-duration tabular">${esc(s.duration || '45 min')}</span>
+        filtersEl.innerHTML = depts.map(function (d) {
+          return `<button type="button" class="filter-pill ${d === activeBentoDept ? 'active' : ''}" data-dept="${esc(d)}" role="tab" aria-selected="${d === activeBentoDept}">${esc(d)}</button>`;
+        }).join('');
+
+        let filtered = activeBentoDept === 'All'
+          ? all.filter(function (s) { return s.featured; })
+          : all.filter(function (s) { return s.department === activeBentoDept; });
+        if (!filtered.length) filtered = all;
+
+        const lead = filtered[0];
+        const rest = filtered.slice(1, 5);
+        // If a category has fewer than 5 items, fill cleanly without awkward empty spaces
+        const subCards = rest.length ? rest : all.filter(function (s) { return s.id !== lead.id; }).slice(0, 4);
+
+        bentoEl.innerHTML = `
+          <article class="bento-featured">
+            <img src="${esc(getBentoImageForDept(lead.department))}" alt="${esc(lead.name)}" loading="lazy" width="760" height="900">
+            <div class="bento-featured-scrim" aria-hidden="true"></div>
+            <div class="bento-featured-content">
+              <div class="bento-featured-meta">
+                <span>${esc(lead.department || 'Dermatology')}</span>
+                <span>&middot;</span>
+                <span class="tabular">${esc(lead.duration || '45 min')}</span>
               </div>
-              <h3 class="treatment-name">${esc(s.name)}</h3>
-              <p class="treatment-desc">${esc(s.description || 'Personalized clinical protocol supervised by Dr. Maryum Qazi.')}</p>
-              <a href="book.html?service=${encodeURIComponent(s.name)}" class="treatment-link">
-                <span>Book Appointment</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              <h3>${esc(lead.name)}</h3>
+              <p>${esc(lead.description || 'Personalized clinical protocol supervised by Dr. Maryum Qazi.')}</p>
+              <a href="book.html?service=${encodeURIComponent(lead.name)}" class="btn btn-light btn-sm" style="margin-top:6px;">Book This Treatment</a>
+            </div>
+          </article>
+
+          <div class="bento-subgrid">
+            ${subCards.map(function (s) {
+              return `
+                <article class="treatment-card">
+                  <div class="treatment-meta-row">
+                    <span>${esc(s.department || 'Dermatology')}</span>
+                    <span class="treatment-duration tabular">${esc(s.duration || '45 min')}</span>
+                  </div>
+                  <h3 class="treatment-name">${esc(s.name)}</h3>
+                  <p class="treatment-desc">${esc(s.description || 'Personalized clinical protocol supervised by Dr. Maryum Qazi.')}</p>
+                  <a href="book.html?service=${encodeURIComponent(s.name)}" class="treatment-link">
+                    <span>Book Appointment</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                  </a>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        if (window.SiteUI && window.SiteUI.initLuxuryMotion) window.SiteUI.initLuxuryMotion();
+      }
+
+      // ── 3. Interactive Clinic Suite Lookbook Hotspots ──
+      function initClinicLookbook() {
+        const stage = document.getElementById('clinicLookbook');
+        if (!stage) return;
+        const pins = Array.from(stage.querySelectorAll('.lookbook-pin'));
+        const mobileTitle = document.getElementById('lbMobileTitle');
+        const mobileDesc = document.getElementById('lbMobileDesc');
+        const mobileLink = document.getElementById('lbMobileLink');
+
+        const pinData = [
+          {
+            title: 'Medical HydraFacial & Peels',
+            desc: 'Deep pore extraction, gentle resurfacing, and ceramide hydration tailored to sensitive and acne-prone skin barriers.',
+            href: 'book.html?service=Signature%20Hydrafacial',
+            cta: 'Book Signature Hydrafacial →',
+          },
+          {
+            title: 'Private Clinical Suite',
+            desc: 'Sterilized single-use consumables, calm natural lighting, and unhurried one-on-one procedure care in Wah Cantt.',
+            href: 'book.html?service=PRP%20Face%20with%20Microneedling',
+            cta: 'Book PRP Microneedling →',
+          },
+          {
+            title: 'Q-Switch & Diode Laser Care',
+            desc: 'Logged fluence and cooling settings recorded per session for safe pigmentation toning and comfortable hair reduction.',
+            href: 'book.html?service=Q-Switch%20Laser%20Toning',
+            cta: 'Book Laser Session →',
+          },
+        ];
+
+        function setActivePin(idx) {
+          pins.forEach(function (p, i) {
+            const isAct = i === idx;
+            p.classList.toggle('active', isAct);
+            const dot = p.querySelector('.lookbook-dot');
+            if (dot) dot.setAttribute('aria-expanded', isAct ? 'true' : 'false');
+          });
+          const item = pinData[idx] || pinData[0];
+          if (mobileTitle) mobileTitle.textContent = item.title;
+          if (mobileDesc) mobileDesc.textContent = item.desc;
+          if (mobileLink) {
+            mobileLink.href = item.href;
+            mobileLink.textContent = item.cta;
+          }
+        }
+
+        pins.forEach(function (pin, idx) {
+          const dot = pin.querySelector('.lookbook-dot');
+          if (dot) {
+            dot.addEventListener('click', function () { setActivePin(idx); });
+            dot.addEventListener('mouseenter', function () { setActivePin(idx); });
+          }
+        });
+      }
+
+      // ── 4. Latest 3 Published Blog Posts Preview ──
+      function renderHomeBlogs() {
+        const grid = document.getElementById('homeBlogGrid');
+        if (!grid || !window.ClinicDB || !window.ClinicDB.getBlogs) return;
+        const esc = window.ClinicDB.escapeHtml;
+        const posts = window.ClinicDB.getBlogs(true).slice(0, 3);
+
+        grid.innerHTML = posts.map(function (p) {
+          const href = `blog-post.html?slug=${encodeURIComponent(p.slug)}`;
+          return `
+            <article class="blog-card">
+              <a href="${href}" class="blog-card-media" aria-label="${esc(p.title)}">
+                <img src="${esc(p.image || 'assets/images/clinic-care.jpg')}" alt="${esc(p.title)}" loading="lazy" width="640" height="400">
               </a>
+              <div class="blog-card-body">
+                <div class="blog-meta-line">
+                  <span>${esc(p.category || 'Clinical Dermatology')}</span>
+                  <span class="blog-meta-sep">&middot;</span>
+                  <span class="blog-meta-muted tabular">${esc(p.readTime || '3 min read')}</span>
+                </div>
+                <h3 class="blog-card-title"><a href="${href}">${esc(p.title)}</a></h3>
+                <p class="blog-card-excerpt">${esc(p.excerpt || '')}</p>
+                <a href="${href}" class="treatment-link">
+                  <span>Read Article</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </a>
+              </div>
             </article>
           `;
         }).join('');
+
         if (window.SiteUI && window.SiteUI.initLuxuryMotion) window.SiteUI.initLuxuryMotion();
+      }
+
+      // ── 5. Patient FAQ Accordion ──
+      function initFaqAccordion() {
+        const list = document.getElementById('homeFaqList');
+        if (!list) return;
+        list.addEventListener('click', function (ev) {
+          const btn = ev.target.closest('.faq-trigger');
+          if (!btn) return;
+          const item = btn.closest('.faq-item');
+          const wasOpen = item.classList.contains('open');
+          list.querySelectorAll('.faq-item').forEach(function (el) {
+            el.classList.remove('open');
+            const t = el.querySelector('.faq-trigger');
+            if (t) t.setAttribute('aria-expanded', 'false');
+          });
+          if (!wasOpen) {
+            item.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      }
+
+      function renderAllDynamic() {
+        renderSpecialtyCounts();
+        renderBentoTreatments();
+        renderHomeBlogs();
       }
 
       document.addEventListener('DOMContentLoaded', function () {
         initClinicHero();
-        renderFeaturedTreatments();
+        initClinicLookbook();
+        initFaqAccordion();
+        renderAllDynamic();
+
+        const filtersEl = document.getElementById('homeBentoFilters');
+        if (filtersEl) {
+          filtersEl.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('.filter-pill');
+            if (!btn) return;
+            activeBentoDept = btn.getAttribute('data-dept') || 'All';
+            renderBentoTreatments();
+          });
+        }
+
         if (window.SiteUI) {
           window.SiteUI.initBookingForm({
             formId: 'homeBookingForm',
@@ -668,7 +1130,7 @@
           });
         }
       });
-      window.addEventListener('aa-db-update', renderFeaturedTreatments);
+      window.addEventListener('aa-db-update', renderAllDynamic);
     })();
   </script>
 </body>

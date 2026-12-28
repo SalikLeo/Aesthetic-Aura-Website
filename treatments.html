@@ -58,7 +58,7 @@
   <script src="assets/js/site.js"></script>
   <script>
     (function () {
-      let activeDept = 'All';
+      let activeDept = new URLSearchParams(window.location.search).get('dept') || 'All';
       let query = '';
 
       function render() {
