@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Portal — Aesthetic Aura Clinic Management</title>
-  <meta name="theme-color" content="#F4F6F9">
+  <meta name="theme-color" content="#F6F4EF">
   <link rel="icon" type="image/jpeg" href="../assets/images/logo.jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Marcellus&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="admin.css">
 </head>
 <body>
@@ -18,7 +18,7 @@
     <div class="auth-card">
       <div class="auth-brand">
         <img src="../assets/images/logo.jpeg" alt="Aesthetic Aura Clinic">
-        <h1>Aesthetic Aura Admin</h1>
+        <h1>Aesthetic Aura</h1>
         <p>Clinic Management Software · By Dr. Maryum Qazi</p>
       </div>
       <form id="adminLoginForm">
@@ -27,9 +27,9 @@
           <input id="adminPasswordInput" type="password" class="input" placeholder="Enter admin password" autocomplete="current-password" required>
         </div>
         <p id="adminLoginError" style="color:var(--danger); font-size:12.5px; margin:0 0 12px; min-height:18px;"></p>
-        <button type="submit" class="btn btn-primary" style="width:100%; min-height:42px;">Sign In to Clinic Portal</button>
+        <button type="submit" class="btn btn-primary" style="width:100%; min-height:44px;">Sign In to Clinic Portal</button>
       </form>
-      <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:var(--ink-muted);">
+      <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:var(--ink-muted);">
         <span id="defaultPasswordHint">Default: <strong style="color:var(--ink-primary);">aura2026</strong></span>
         <a href="../index.html" style="color:var(--ink-primary); font-weight:600;">&larr; Public Website</a>
       </div>
@@ -45,12 +45,12 @@
         <img src="../assets/images/logo.jpeg" alt="Aesthetic Aura">
         <div>
           <div class="sidebar-brand-title">Aesthetic Aura</div>
-          <div class="sidebar-brand-sub">Clinic Software</div>
+          <div class="sidebar-brand-sub">Clinic Portal</div>
         </div>
       </div>
 
       <nav class="sidebar-nav" id="sidebarNav">
-        <div class="nav-group-label">Clinic</div>
+        <div class="nav-group-label">Clinic &amp; Bookings</div>
         <button type="button" class="nav-item active" data-view="dashboard">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
           <span>Dashboard</span>
@@ -88,7 +88,11 @@
           <span>Doctors</span>
         </button>
 
-        <div class="nav-group-label">Operations</div>
+        <div class="nav-group-label">Website &amp; Operations</div>
+        <button type="button" class="nav-item" data-view="blogs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/></svg>
+          <span>Blog Posts</span>
+        </button>
         <button type="button" class="nav-item" data-view="employees">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <span>Employees</span>
@@ -135,7 +139,10 @@
 
       <div class="reminder-banner" id="reminderBanner" role="status">
         <span id="reminderBannerText"></span>
-        <button type="button" class="btn btn-secondary btn-xs" id="dismissReminderBtn">Dismiss</button>
+        <div class="toolbar-group">
+          <button type="button" class="wa-remind-btn" id="bannerWhatsAppBtn">Send WhatsApp Reminder</button>
+          <button type="button" class="btn btn-secondary btn-xs" id="dismissReminderBtn">Dismiss</button>
+        </div>
       </div>
 
       <main class="workspace" id="adminWorkspace"></main>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Article — Aesthetic Aura Clinic Journal</title>
+  <meta name="description" content="Clinical dermatology and aesthetic skincare article by Dr. Maryum Qazi at Aesthetic Aura Clinic, Wah Cantt.">
+  <meta name="theme-color" content="#FAF8F5">
+  <link rel="icon" type="image/jpeg" href="assets/images/logo.jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+
+  <main id="mainContent">
+    <article class="article-wrap" id="articleMount"></article>
+
+    <section class="section section-white" id="relatedSection" style="display:none;">
+      <div class="site-container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Continue Reading</h2>
+            <p class="section-sub">More clinical guides from Dr. Maryum Qazi.</p>
+          </div>
+          <a href="blog.html" class="btn btn-outline btn-sm">All Articles</a>
+        </div>
+        <div class="blog-grid" id="relatedGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="assets/js/clinic-db.js"></script>
+  <script src="assets/js/smooth-scroll.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script>
+    (function () {
+      function renderArticleBody(rawContent, esc) {
+        return String(rawContent || '')
+          .split(/\n\s*\n/)
+          .map(function (block) {
+            const trimmed = block.trim();
+            if (!trimmed) return '';
+            if (trimmed.startsWith('## ')) {
+              return `<h2>${esc(trimmed.slice(3).trim())}</h2>`;
+            }
+            return `<p>${esc(trimmed).replace(/\n/g, '<br>')}</p>`;
+          })
+          .join('');
+      }
+
+      function renderPost() {
+        const mount = document.getElementById('articleMount');
+        if (!mount || !window.ClinicDB) return;
+        const esc = window.ClinicDB.escapeHtml;
+        const fmtDate = window.ClinicDB.formatDateDisplay;
+        const params = new URLSearchParams(window.location.search);
+        const slug = params.get('slug') || '';
+        const published = window.ClinicDB.getBlogs(true);
+        const post = window.ClinicDB.getBlogBySlug(slug) || published[0];
+
+        if (!post) {
+          mount.innerHTML = `<h1>Article not found</h1><p>Please return to the clinic journal.</p><a href="blog.html" class="btn btn-primary">Back to Blog</a>`;
+          return;
+        }
+
+        document.title = `${post.title} — Aesthetic Aura Clinic`;
+
+        mount.innerHTML = `
+          <a href="blog.html" class="article-back">&larr; Back to Journal</a>
+          <div class="blog-meta-line">
+            <span>${esc(post.category)}</span>
+            <span class="blog-meta-sep">&middot;</span>
+            <span class="blog-meta-muted tabular">${fmtDate(post.date)}</span>
+            <span class="blog-meta-sep">&middot;</span>
+            <span class="blog-meta-muted">${esc(post.readTime || '3 min read')}</span>
+          </div>
+          <h1 class="article-title">${esc(post.title)}</h1>
+          <div class="article-byline">
+            <img src="assets/images/logo.jpeg" alt="${esc(post.author || 'Dr. Maryum Qazi')}">
+            <div>
+              <strong style="color:var(--ink-navy); display:block;">${esc(post.author || 'Dr. Maryum Qazi')}</strong>
+              <span>Clinical Dermatologist &amp; Aesthetic Physician · Wah Cantt</span>
+            </div>
+          </div>
+          <div class="article-cover">
+            <img src="${esc(post.image || 'assets/images/clinic-care.jpg')}" alt="${esc(post.title)}">
+          </div>
+          <div class="article-content">
+            ${renderArticleBody(post.content, esc)}
+          </div>
+          <div class="article-cta-box">
+            <div>
+              <h3>Personalized Skin Assessment</h3>
+              <p>Book a one-on-one consultation with Dr. Maryum Qazi at City Center Plaza, New City Phase 2, Wah Cantt.</p>
+            </div>
+            <a href="book.html" class="btn btn-light">Book Appointment</a>
+          </div>
+        `;
+
+        const others = published.filter(function (p) { return p.id !== post.id; }).slice(0, 3);
+        const relSec = document.getElementById('relatedSection');
+        const relGrid = document.getElementById('relatedGrid');
+        if (others.length && relSec && relGrid) {
+          relSec.style.display = 'block';
+          relGrid.innerHTML = others.map(function (p) {
+            return `
+              <a href="blog-post.html?slug=${encodeURIComponent(p.slug)}" class="blog-card">
+                <div class="blog-card-media">
+                  <img src="${esc(p.image || 'assets/images/clinic-hero.jpg')}" alt="${esc(p.title)}" loading="lazy">
+                </div>
+                <div class="blog-card-body">
+                  <div class="blog-meta-line">
+                    <span>${esc(p.category)}</span>
+                    <span class="blog-meta-sep">&middot;</span>
+                    <span class="blog-meta-muted">${esc(p.readTime || '3 min read')}</span>
+                  </div>
+                  <h3 class="blog-card-title">${esc(p.title)}</h3>
+                  <p class="blog-card-excerpt">${esc(p.excerpt)}</p>
+                </div>
+              </a>
+            `;
+          }).join('');
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', renderPost);
+      window.addEventListener('aa-db-update', renderPost);
+    })();
+  </script>
+</body>
+</html>

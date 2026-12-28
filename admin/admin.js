@@ -17,15 +17,21 @@
 
   const SESSION_AUTH_KEY = 'aa_admin_unlocked_v1';
 
+  const WA_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.59 5.95L0 24l6.33-1.66a11.86 11.86 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.82 9.82 0 0 1 2.9 7c0 5.45-4.44 9.89-9.88 9.89zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>`;
+
   const state = {
     view: 'dashboard',
     showFigures: true,
     dashPeriod: 'Monthly',
-    appPeriod: 'All',
+    dashBookingTab: 'Today',
+    appPeriod: 'Today',
     appStatus: 'all',
     appDoctor: 'all',
     appSearch: '',
-    appSort: 'date-desc',
+    appSort: 'date-asc',
+    blogSearch: '',
+    blogStatus: 'all',
+    blogDraftImage: 'assets/images/clinic-care.jpg',
     patSearch: '',
     patGender: 'All',
     patDate: 'All',
@@ -76,13 +82,14 @@
 
   const VIEW_TITLES = {
     dashboard: 'Dashboard',
-    appointments: 'Appointments',
+    appointments: 'Appointments & Visit Reminders',
     patients: 'Patients',
     sessions: 'Clinical & Laser Sessions',
     billing: 'Billing & Invoices',
     services: 'Clinic Services',
     products: 'Products & Inventory',
     doctors: 'Doctors',
+    blogs: 'Blog Posts',
     employees: 'Employees & Attendance',
     expenses: 'Expenses',
     reports: 'Financial Reports',
@@ -299,13 +306,32 @@
       return entries.length ? `${entries[0][0]} (${entries[0][1]})` : 'None yet';
     }
 
-    const upcoming = allApps
-      .filter(function (a) { return a.date >= today && (a.status === 'pending' || a.status === 'confirmed'); })
-      .sort(function (a, b) { return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`); })
-      .slice(0, 8);
+    const todayCount = allApps.filter(function (a) { return DB.matchesPeriod(a.date, 'Today') && a.status !== 'cancelled'; }).length;
+    const weekCount = allApps.filter(function (a) { return DB.matchesPeriod(a.date, 'ThisWeek') && a.status !== 'cancelled'; }).length;
+    const monthCount = allApps.filter(function (a) { return DB.matchesPeriod(a.date, 'ThisMonth') && a.status !== 'cancelled'; }).length;
+    const upcomingCount = allApps.filter(function (a) { return a.date >= today && a.status !== 'cancelled'; }).length;
+
+    const activeBookingList = allApps.filter(function (a) {
+      if (a.status === 'cancelled') return false;
+      if (state.dashBookingTab === 'Today') return DB.matchesPeriod(a.date, 'Today');
+      if (state.dashBookingTab === 'ThisWeek') return DB.matchesPeriod(a.date, 'ThisWeek');
+      if (state.dashBookingTab === 'ThisMonth') return DB.matchesPeriod(a.date, 'ThisMonth');
+      return a.date >= today;
+    }).sort(function (a, b) {
+      return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
+    }).slice(0, 12);
 
     const periodBtns = ['Daily', 'Weekly', 'Monthly', 'Annual', 'All'].map(function (p) {
       return `<button type="button" class="seg-btn ${period === p ? 'active' : ''}" onclick="AAAdmin.setDashPeriod('${p}')">${p}</button>`;
+    }).join('');
+
+    const bookingTabs = [
+      { id: 'Today', label: "Today's", count: todayCount },
+      { id: 'ThisWeek', label: 'This Week', count: weekCount },
+      { id: 'ThisMonth', label: 'This Month', count: monthCount },
+      { id: 'Upcoming', label: 'All Upcoming', count: upcomingCount },
+    ].map(function (t) {
+      return `<button type="button" class="seg-btn ${state.dashBookingTab === t.id ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('dashBookingTab','${t.id}')">${t.label} <span class="seg-count">${t.count}</span></button>`;
     }).join('');
 
     return `
@@ -318,7 +344,7 @@
             ${state.showFigures ? 'Hide Figures' : 'Show Figures'}
           </button>
           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openPatientModal()">+ Add Patient</button>
-          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openSessionModal()">+ Log Session</button>
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openBlogModal()">+ New Blog</button>
           <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.openInvoiceModal()">+ New Invoice</button>
         </div>
       </div>
@@ -352,7 +378,7 @@
           <div class="kpi-value">${allPatients.length}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Appointments Today</div>
+          <div class="kpi-label">Today's Bookings</div>
           <div class="kpi-value">${todayApps}</div>
         </div>
         <div class="kpi-card">
@@ -361,7 +387,7 @@
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Top Service (${period})</div>
-          <div class="kpi-value" style="font-size:14.5px; padding-top:3px;">${esc(topEntry(servMap))}</div>
+          <div class="kpi-value" style="font-size:14px; padding-top:4px;">${esc(topEntry(servMap))}</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Items Billed (${period})</div>
@@ -371,44 +397,52 @@
 
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">Upcoming Appointments</h2>
+          <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+            <h2 class="panel-title">Patient Bookings &amp; Visit Reminders</h2>
+            <div class="segmented">${bookingTabs}</div>
+          </div>
           <div class="toolbar-group">
-            <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.switchView('appointments')">View All</button>
-            <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.openAppointmentModal()">+ Book Appointment</button>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.switchView('appointments')">All Appointments</button>
+            <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.openAppointmentModal()">+ Book Visit</button>
           </div>
         </div>
         <div class="table-wrap">
-          ${upcoming.length ? `
+          ${activeBookingList.length ? `
             <table class="data-table">
               <thead>
                 <tr>
                   <th>Patient</th>
-                  <th>Date &amp; Time</th>
-                  <th>Treatment / Reason</th>
-                  <th>Source</th>
+                  <th>Schedule</th>
+                  <th>Treatment</th>
+                  <th>Visit Reminder</th>
                   <th>Status</th>
-                  <th style="text-align:right;">Quick Actions</th>
+                  <th style="text-align:right;">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                ${upcoming.map(function (a) {
+                ${activeBookingList.map(function (a) {
                   return `
                     <tr>
                       <td>
-                        <div class="cell-primary">${esc(a.patient_name)}</div>
-                        <div class="cell-sub tabular">${esc(a.patient_phone || '')}</div>
+                        <div class="cell-primary">${esc(a.patient_name)} <span class="badge ${a.source === 'website' ? 'badge-gold' : 'badge-neutral'}" style="margin-left:4px;">${a.source === 'website' ? 'Web' : 'Clinic'}</span></div>
+                        <div class="cell-sub tabular">${esc(a.patient_phone || '—')}</div>
                       </td>
                       <td class="tabular">
                         <div class="cell-primary">${fmtDate(a.date)}</div>
                         <div class="cell-sub">${fmtTime(a.time)}</div>
                       </td>
                       <td>${esc(a.service_name || a.reason || 'Consultation')}</td>
-                      <td><span class="badge ${a.source === 'website' ? 'badge-gold' : 'badge-neutral'}">${a.source === 'website' ? 'Website' : 'Clinic'}</span></td>
+                      <td>
+                        <button type="button" class="wa-remind-btn ${a.reminder_notified ? 'reminded' : ''}" onclick="AAAdmin.sendWhatsAppReminder(${a.id})" title="Send visit reminder on WhatsApp to ${esc(a.patient_name)}">
+                          ${WA_ICON_SVG}
+                          <span>${a.reminder_notified ? 'Reminded' : 'WhatsApp'}</span>
+                        </button>
+                      </td>
                       <td>${statusBadge(a.status)}</td>
                       <td style="text-align:right;">
                         <div class="actions-cell">
                           ${a.status === 'pending' ? `<button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setAppStatus(${a.id},'confirmed')">Confirm</button>` : ''}
-                          <button type="button" class="btn btn-success btn-xs" onclick="AAAdmin.setAppStatus(${a.id},'completed')">Complete</button>
+                          ${a.status !== 'completed' ? `<button type="button" class="btn btn-success btn-xs" onclick="AAAdmin.setAppStatus(${a.id},'completed')">Done</button>` : ''}
                           <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.billFromAppointment(${a.id})">Bill</button>
                         </div>
                       </td>
@@ -419,8 +453,8 @@
             </table>
           ` : `
             <div class="empty-state">
-              <h3>No upcoming appointments</h3>
-              <p>Patient bookings submitted on the public website appear here automatically.</p>
+              <h3>No bookings in this window</h3>
+              <p>Switch tabs above or add a clinic appointment. Website bookings appear here automatically.</p>
               <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.openAppointmentModal()">Schedule Appointment</button>
             </div>
           `}
@@ -436,6 +470,11 @@
     const allApps = DB.getAppointments();
     const doctors = DB.getDoctors();
     const q = state.appSearch.trim().toLowerCase();
+
+    const cToday = allApps.filter(function (a) { return DB.matchesPeriod(a.date, 'Today'); }).length;
+    const cWeek = allApps.filter(function (a) { return DB.matchesPeriod(a.date, 'ThisWeek'); }).length;
+    const cMonth = allApps.filter(function (a) { return DB.matchesPeriod(a.date, 'ThisMonth'); }).length;
+    const cAll = allApps.length;
 
     const periodApps = allApps.filter(function (a) { return DB.matchesPeriod(a.date, state.appPeriod); });
     const filtered = periodApps.filter(function (a) {
@@ -459,21 +498,26 @@
       completed: periodApps.filter(function (a) { return a.status === 'completed'; }).length,
     };
 
-    const settings = DB.getSettings();
+    const periodMap = [
+      { id: 'Today', label: "Today's", count: cToday },
+      { id: 'ThisWeek', label: 'This Week', count: cWeek },
+      { id: 'ThisMonth', label: 'This Month', count: cMonth },
+      { id: 'All', label: 'All Bookings', count: cAll },
+    ];
 
     return `
       <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">Total (${state.appPeriod})</div><div class="kpi-value">${stats.total}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Pending</div><div class="kpi-value warning">${stats.pending}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Confirmed</div><div class="kpi-value">${stats.confirmed}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Bookings Shown</div><div class="kpi-value">${stats.total}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Pending Approval</div><div class="kpi-value warning">${stats.pending}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Confirmed Visits</div><div class="kpi-value">${stats.confirmed}</div></div>
         <div class="kpi-card"><div class="kpi-label">Completed</div><div class="kpi-value success">${stats.completed}</div></div>
       </div>
 
       <div class="toolbar">
         <div class="toolbar-group">
           <div class="segmented">
-            ${['All', 'Daily', 'Weekly', 'Monthly', 'Annual'].map(function (p) {
-              return `<button type="button" class="seg-btn ${state.appPeriod === p ? 'active' : ''}" onclick="AAAdmin.setAppFilter('appPeriod','${p}')">${p}</button>`;
+            ${periodMap.map(function (p) {
+              return `<button type="button" class="seg-btn ${state.appPeriod === p.id ? 'active' : ''}" onclick="AAAdmin.setAppFilter('appPeriod','${p.id}')">${p.label} <span class="seg-count">${p.count}</span></button>`;
             }).join('')}
           </div>
           <select class="select" onchange="AAAdmin.setAppFilter('appStatus', this.value)" aria-label="Filter status">
@@ -504,15 +548,13 @@
                   <th>Patient</th>
                   <th>Doctor &amp; Service</th>
                   <th>Schedule</th>
+                  <th>Visit Reminder</th>
                   <th>Status</th>
                   <th style="text-align:right;">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 ${filtered.map(function (a) {
-                  const cleanPhone = DB.normalizePhone(a.patient_phone || '');
-                  const waPhone = cleanPhone.startsWith('0') ? '92' + cleanPhone.slice(1) : (cleanPhone || settings.whatsapp);
-                  const waMsg = encodeURIComponent(`Assalam-o-Alaikum ${a.patient_name}, your appointment at Aesthetic Aura Clinic (${a.service_name || 'Consultation'}) is confirmed for ${fmtDate(a.date)} at ${fmtTime(a.time)}. Location: ${settings.shortAddress}`);
                   return `
                     <tr>
                       <td>
@@ -529,14 +571,19 @@
                       </td>
                       <td class="tabular">
                         <div class="cell-primary">${fmtDate(a.date)} · ${fmtTime(a.time)}</div>
-                        <div class="cell-sub">Reminder: ${a.reminder_time ? fmtTime(a.reminder_time) : 'None'}</div>
+                        <div class="cell-sub">Alert: ${a.reminder_time ? fmtTime(a.reminder_time) : 'None'}</div>
+                      </td>
+                      <td>
+                        <button type="button" class="wa-remind-btn ${a.reminder_notified ? 'reminded' : ''}" onclick="AAAdmin.sendWhatsAppReminder(${a.id})" title="Send visit reminder message on WhatsApp">
+                          ${WA_ICON_SVG}
+                          <span>${a.reminder_notified ? 'Reminded' : 'Remind'}</span>
+                        </button>
                       </td>
                       <td>${statusBadge(a.status)}</td>
                       <td style="text-align:right;">
                         <div class="actions-cell">
                           ${a.status === 'pending' ? `<button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setAppStatus(${a.id},'confirmed')">Confirm</button>` : ''}
                           ${a.status !== 'completed' ? `<button type="button" class="btn btn-success btn-xs" onclick="AAAdmin.setAppStatus(${a.id},'completed')">Done</button>` : ''}
-                          <a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs" title="Send WhatsApp confirmation">WA</a>
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.billFromAppointment(${a.id})">Bill</button>
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openAppointmentModal(${a.id})">Edit</button>
                           <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteAppointment(${a.id})">&times;</button>
@@ -549,8 +596,8 @@
             </table>
           ` : `
             <div class="empty-state">
-              <h3>No appointments match these filters</h3>
-              <p>Try switching the period to All or add a new appointment.</p>
+              <h3>No appointments in this range</h3>
+              <p>Try switching to All Bookings or add a new appointment.</p>
             </div>
           `}
         </div>
@@ -671,6 +718,12 @@
       source: id ? undefined : 'clinic',
     };
     if (!payload.source) delete payload.source;
+
+    if (DB.hasSlotConflict(payload.date, payload.time, payload.doctor_id, id)) {
+      if (!confirm(`Note: Another appointment already exists on ${fmtDate(payload.date)} at ${fmtTime(payload.time)} for this doctor. Book anyway?`)) {
+        return;
+      }
+    }
 
     const doSave = function () {
       DB.saveAppointment(payload);
@@ -2453,6 +2506,239 @@
   }
 
   // =========================================================================
+  // 11B. BLOG POSTS CMS VIEW (Upload Image, Title, Excerpt & Full Article)
+  // =========================================================================
+  function resolveAdminImg(imgPath) {
+    if (!imgPath) return '../assets/images/clinic-care.jpg';
+    if (/^(data:|https?:|\/|\.\.)/i.test(imgPath)) return imgPath;
+    return '../' + imgPath;
+  }
+
+  function renderBlogs() {
+    const posts = DB.getBlogs(false);
+    const q = state.blogSearch.trim().toLowerCase();
+    const publishedCount = posts.filter(function (p) { return p.status !== 'draft'; }).length;
+    const draftCount = posts.length - publishedCount;
+
+    const filtered = posts.filter(function (p) {
+      if (state.blogStatus !== 'all' && (p.status || 'published') !== state.blogStatus) return false;
+      if (q && !p.title.toLowerCase().includes(q) && !(p.category || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    return `
+      <div class="kpi-grid kpi-grid-3">
+        <div class="kpi-card"><div class="kpi-label">Total Blog Articles</div><div class="kpi-value">${posts.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Published on Website</div><div class="kpi-value success">${publishedCount}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Drafts</div><div class="kpi-value warning">${draftCount}</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <div class="segmented">
+            <button type="button" class="seg-btn ${state.blogStatus === 'all' ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('blogStatus','all')">All (${posts.length})</button>
+            <button type="button" class="seg-btn ${state.blogStatus === 'published' ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('blogStatus','published')">Published (${publishedCount})</button>
+            <button type="button" class="seg-btn ${state.blogStatus === 'draft' ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('blogStatus','draft')">Drafts (${draftCount})</button>
+          </div>
+          <input type="search" class="input" placeholder="Search title or category..." value="${esc(state.blogSearch)}" oninput="AAAdmin.setSimpleFilter('blogSearch', this.value)">
+        </div>
+        <div class="toolbar-group">
+          <a href="../blog.html" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">View Public Blog &nearr;</a>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openBlogModal()">+ Add Blog Post</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          ${filtered.length ? `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Article</th>
+                  <th>Category</th>
+                  <th>Date &amp; Length</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(function (p) {
+                  const words = String(p.content || '').trim().split(/\s+/).filter(Boolean).length;
+                  const isPub = p.status !== 'draft';
+                  return `
+                    <tr>
+                      <td>
+                        <div style="display:flex; align-items:center; gap:12px;">
+                          <img src="${esc(resolveAdminImg(p.image))}" alt="" class="blog-list-thumb">
+                          <div>
+                            <div class="cell-primary">${esc(p.title)}</div>
+                            <div class="cell-sub">${esc((p.excerpt || '').slice(0, 86))}${(p.excerpt || '').length > 86 ? '…' : ''}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td><span class="badge badge-gold">${esc(p.category || 'Dermatology')}</span></td>
+                      <td class="tabular">
+                        <div class="cell-primary">${fmtDate(p.date)}</div>
+                        <div class="cell-sub">${words} words · ${esc(p.readTime || '3 min read')}</div>
+                      </td>
+                      <td><span class="badge ${isPub ? 'badge-success' : 'badge-warning'}">${isPub ? 'Published' : 'Draft'}</span></td>
+                      <td style="text-align:right;">
+                        <div class="actions-cell">
+                          <a href="../blog-post.html?slug=${encodeURIComponent(p.slug)}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">View</a>
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleBlogStatus(${p.id})">${isPub ? 'Unpublish' : 'Publish'}</button>
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openBlogModal(${p.id})">Edit</button>
+                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteBlog(${p.id})">&times;</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="empty-state"><h3>No blog posts found</h3><p>Click + Add Blog Post to publish an article to the clinic website.</p></div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  function openBlogModal(editId) {
+    const p = editId ? DB.getBlogs(false).find(function (x) { return Number(x.id) === Number(editId); }) : null;
+    state.blogDraftImage = p ? (p.image || 'assets/images/clinic-care.jpg') : 'assets/images/clinic-care.jpg';
+    const wordCount = p ? String(p.content || '').trim().split(/\s+/).filter(Boolean).length : 0;
+
+    const body = `
+      <form id="blogModalForm">
+        <input type="hidden" name="id" value="${p ? p.id : ''}">
+        <div class="field-grid">
+          <div class="field full">
+            <label>Blog Post Title *</label>
+            <input name="title" class="input" placeholder="e.g. How to Prepare Your Skin for Q-Switch Laser Toning" value="${esc(p ? p.title : '')}" required>
+          </div>
+          <div class="field">
+            <label>Category</label>
+            <select name="category" class="select">
+              ${['Clinical Dermatology', 'Laser Treatments', 'Facials & Glow', 'Skin & Hair Restoration', 'Barrier & Skincare', 'Injectables'].map(function (c) {
+                return `<option value="${c}" ${(p ? p.category : 'Clinical Dermatology') === c ? 'selected' : ''}>${c}</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label>Author</label>
+            <input name="author" class="input" value="${esc(p ? p.author : 'Dr. Maryum Qazi')}">
+          </div>
+          <div class="field">
+            <label>Publish Date</label>
+            <input name="date" type="date" class="input tabular" value="${p ? p.date : DB.todayISO()}">
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <select name="status" class="select">
+              <option value="published" ${(!p || p.status !== 'draft') ? 'selected' : ''}>Published (Live on Website)</option>
+              <option value="draft" ${(p && p.status === 'draft') ? 'selected' : ''}>Draft (Hidden)</option>
+            </select>
+          </div>
+
+          <div class="field full">
+            <label>Cover Image (Upload Photo or Choose Clinic Image)</label>
+            <div class="blog-upload-box">
+              <img id="blogImgPreview" src="${esc(resolveAdminImg(state.blogDraftImage))}" alt="Cover preview" class="blog-upload-thumb">
+              <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <label class="btn btn-primary btn-xs" style="cursor:pointer;">
+                    Upload Image File
+                    <input type="file" accept="image/*" style="display:none;" onchange="AAAdmin.handleBlogImageUpload(this)">
+                  </label>
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setBlogPresetImg('assets/images/clinic-hero.jpg')">Reception</button>
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setBlogPresetImg('assets/images/clinic-suite.jpg')">Laser Suite</button>
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setBlogPresetImg('assets/images/clinic-care.jpg')">Skincare Desk</button>
+                </div>
+                <input id="blogImageUrlInput" name="image" class="input" style="font-size:12.5px;" placeholder="Or paste image URL / path" value="${esc(state.blogDraftImage)}" oninput="AAAdmin.previewBlogUrl(this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="field full">
+            <label>Short Description / Excerpt *</label>
+            <textarea name="excerpt" class="textarea" style="min-height:68px;" placeholder="2-sentence summary shown on the Blog listing page...">${esc(p ? p.excerpt : '')}</textarea>
+          </div>
+
+          <div class="field full">
+            <label style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Full Article Content * <span class="cell-sub">(Tip: start a line with ## for section headings)</span></span>
+              <span id="blogWordCounter" class="cell-sub tabular">${wordCount} words</span>
+            </label>
+            <textarea name="content" class="textarea" style="min-height:220px;" placeholder="Write your full dermatology article here..." oninput="AAAdmin.updateBlogWordCount(this.value)">${esc(p ? p.content : '')}</textarea>
+          </div>
+        </div>
+      </form>
+    `;
+
+    openModal(p ? 'Edit Blog Post' : 'Publish New Blog Post', body, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="AAAdmin.submitBlogForm()">Save &amp; Publish</button>
+    `, 'modal-lg');
+  }
+
+  function handleBlogImageUpload(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      const img = new Image();
+      img.onload = function () {
+        const maxW = 1100;
+        const scale = img.width > maxW ? (maxW / img.width) : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+        state.blogDraftImage = compressed;
+        const prev = document.getElementById('blogImgPreview');
+        const urlInp = document.getElementById('blogImageUrlInput');
+        if (prev) prev.src = compressed;
+        if (urlInp) urlInp.value = compressed;
+        toast('Cover image uploaded & optimized', 'success');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function submitBlogForm() {
+    const f = document.getElementById('blogModalForm');
+    if (!f) return;
+    const fd = new FormData(f);
+    const title = String(fd.get('title') || '').trim();
+    const content = String(fd.get('content') || '').trim();
+    if (!title) { toast('Blog title is required', 'error'); return; }
+    if (!content) { toast('Article content is required', 'error'); return; }
+
+    const id = fd.get('id') ? Number(fd.get('id')) : null;
+    const payload = {
+      id: id,
+      title: title,
+      category: fd.get('category'),
+      author: fd.get('author') || 'Dr. Maryum Qazi',
+      date: fd.get('date') || DB.todayISO(),
+      status: fd.get('status') || 'published',
+      image: String(fd.get('image') || state.blogDraftImage || 'assets/images/clinic-care.jpg').trim(),
+      excerpt: String(fd.get('excerpt') || '').trim(),
+      content: content,
+    };
+
+    const doSave = function () {
+      DB.saveBlog(payload);
+      closeModal();
+      toast(id ? 'Blog post updated' : 'Blog post published to website', 'success');
+      render();
+    };
+    if (id) requireActionPassword('Edit Blog Post', doSave);
+    else doSave();
+  }
+
+  // =========================================================================
   // 12. SETTINGS VIEW
   // =========================================================================
   function renderSettings() {
@@ -2462,7 +2748,7 @@
     return `
       <div class="split-2" style="margin-bottom:18px;">
         <div class="panel">
-          <div class="panel-header"><h2 class="panel-title">Clinic Profile &amp; Website Info</h2></div>
+          <div class="panel-header"><h2 class="panel-title">Clinic Profile &amp; Visit Reminder Template</h2></div>
           <div class="panel-body">
             <form id="clinicProfileForm" onsubmit="AAAdmin.saveClinicProfile(event)">
               <div class="field-grid">
@@ -2472,6 +2758,10 @@
                 <div class="field"><label>WhatsApp (Intl, no +)</label><input name="whatsapp" class="input tabular" value="${esc(s.whatsapp)}"></div>
                 <div class="field full"><label>Clinic Hours</label><input name="hours" class="input" value="${esc(s.hours)}"></div>
                 <div class="field full"><label>Full Address</label><input name="address" class="input" value="${esc(s.address)}"></div>
+                <div class="field full">
+                  <label>WhatsApp Visit Reminder Message Template <span class="cell-sub">({patient}, {service}, {date}, {time}, {address})</span></label>
+                  <textarea name="reminder_template" class="textarea" style="min-height:80px;">${esc(s.reminder_template || '')}</textarea>
+                </div>
                 <div class="field full">
                   <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
                     <input type="checkbox" name="booking_enabled" ${s.booking_enabled !== false ? 'checked' : ''}> Accept Online Patient Bookings on Public Website
@@ -2584,6 +2874,7 @@
       services: renderServices,
       products: renderProducts,
       doctors: renderDoctors,
+      blogs: renderBlogs,
       employees: renderEmployees,
       expenses: renderExpenses,
       reports: renderReports,
@@ -2612,6 +2903,15 @@
 
     openAppointmentModal: openAppointmentModal,
     submitAppointmentForm: submitAppointmentForm,
+    sendWhatsAppReminder: function (id) {
+      const app = DB.getAppointments().find(function (a) { return Number(a.id) === Number(id); });
+      if (!app) return;
+      const url = DB.buildReminderWhatsAppUrl(app);
+      DB.markAppointmentReminded(id);
+      window.open(url, '_blank', 'noopener');
+      toast(`WhatsApp visit reminder opened for ${app.patient_name}`, 'success');
+      render();
+    },
     setAppStatus: function (id, status) {
       DB.updateAppointmentStatus(id, status);
       toast(`Appointment marked ${status}`, 'success');
@@ -2815,6 +3115,44 @@
       render();
     },
 
+    openBlogModal: openBlogModal,
+    handleBlogImageUpload: handleBlogImageUpload,
+    setBlogPresetImg: function (path) {
+      state.blogDraftImage = path;
+      const prev = document.getElementById('blogImgPreview');
+      const inp = document.getElementById('blogImageUrlInput');
+      if (prev) prev.src = resolveAdminImg(path);
+      if (inp) inp.value = path;
+    },
+    previewBlogUrl: function (val) {
+      state.blogDraftImage = val;
+      const prev = document.getElementById('blogImgPreview');
+      if (prev && val.trim()) prev.src = resolveAdminImg(val.trim());
+    },
+    updateBlogWordCount: function (val) {
+      const el = document.getElementById('blogWordCounter');
+      if (!el) return;
+      const words = String(val || '').trim().split(/\s+/).filter(Boolean).length;
+      el.textContent = `${words} words · ${DB.estimateReadTime(val)}`;
+    },
+    submitBlogForm: submitBlogForm,
+    toggleBlogStatus: function (id) {
+      const p = DB.getBlogs(false).find(function (x) { return Number(x.id) === Number(id); });
+      if (!p) return;
+      const next = p.status === 'draft' ? 'published' : 'draft';
+      DB.saveBlog(Object.assign({}, p, { status: next }));
+      toast(next === 'published' ? 'Article published to website' : 'Article moved to drafts', 'success');
+      render();
+    },
+    deleteBlog: function (id) {
+      requireActionPassword('Delete Blog Post', function () {
+        if (!confirm('Delete this blog post permanently?')) return;
+        DB.deleteBlog(id);
+        toast('Blog post deleted');
+        render();
+      });
+    },
+
     saveClinicProfile: function (ev) {
       ev.preventDefault();
       const f = ev.target;
@@ -2826,9 +3164,10 @@
         whatsapp: String(fd.get('whatsapp') || '923000140566').replace(/\D/g, ''),
         hours: String(fd.get('hours') || '').trim(),
         address: String(fd.get('address') || '').trim(),
+        reminder_template: String(fd.get('reminder_template') || '').trim(),
         booking_enabled: f.querySelector('[name="booking_enabled"]').checked,
       });
-      toast('Clinic profile saved & synced with public website', 'success');
+      toast('Clinic profile & reminder template saved', 'success');
       render();
     },
     updateAdminPassword: function (ev) {
@@ -3032,15 +3371,22 @@
     document.getElementById('closeActionPassBtn').addEventListener('click', closeActionPassModal);
     document.getElementById('cancelActionPassBtn').addEventListener('click', closeActionPassModal);
 
-    // Reminder dismiss
+    // Reminder banner actions (Send WhatsApp Reminder + Dismiss)
+    const bannerWaBtn = document.getElementById('bannerWhatsAppBtn');
+    if (bannerWaBtn) {
+      bannerWaBtn.addEventListener('click', function () {
+        const banner = document.getElementById('reminderBanner');
+        const appId = Number(banner.dataset.appId);
+        if (appId) {
+          window.AAAdmin.sendWhatsAppReminder(appId);
+          banner.classList.remove('show');
+        }
+      });
+    }
     document.getElementById('dismissReminderBtn').addEventListener('click', function () {
       const banner = document.getElementById('reminderBanner');
       const appId = Number(banner.dataset.appId);
-      if (appId) {
-        const apps = DB.getAppointments();
-        const item = apps.find(function (a) { return Number(a.id) === appId; });
-        if (item) DB.saveAppointment(Object.assign({}, item, { reminder_notified: true }));
-      }
+      if (appId) DB.markAppointmentReminded(appId);
       banner.classList.remove('show');
     });
 

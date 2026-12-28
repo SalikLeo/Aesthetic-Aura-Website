@@ -1,7 +1,7 @@
 /**
  * Aesthetic Aura Clinic — Unified Clinic Database & Sync Engine
- * Powers both the public patient website (Treatments & Online Booking)
- * and the full Web Admin Clinic Management System (replaces Electron SQLite app).
+ * Powers both the public patient website (Treatments, Blog Journal & Online Booking)
+ * and the full Web Admin Clinic Management System.
  *
  * Storage: Browser localStorage + JSON Backup/Restore + optional Supabase Cloud Sync.
  */
@@ -28,6 +28,15 @@
 
   function todayISO() {
     const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function offsetDateISO(daysDelta) {
+    const d = new Date();
+    d.setDate(d.getDate() + daysDelta);
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
@@ -64,6 +73,28 @@
     return String(phone || '').replace(/\D/g, '');
   }
 
+  function toWhatsAppPhone(phone, fallback) {
+    const clean = normalizePhone(phone);
+    if (!clean) return fallback || '923000140566';
+    if (clean.startsWith('00')) return clean.slice(2);
+    if (clean.startsWith('0')) return '92' + clean.slice(1);
+    if (clean.length === 10 && clean.startsWith('3')) return '92' + clean;
+    return clean;
+  }
+
+  function slugify(text) {
+    return String(text || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || ('post-' + Date.now());
+  }
+
+  function estimateReadTime(content) {
+    const words = String(content || '').trim().split(/\s+/).filter(Boolean).length;
+    const mins = Math.max(2, Math.round(words / 200));
+    return `${mins} min read`;
+  }
+
   function defaultSettings() {
     return {
       clinicName: 'Aesthetic Aura',
@@ -79,6 +110,7 @@
       address: 'Ground Floor, Shop #1, City Center Plaza, Gate #1, New City Phase 2, Wah Cantt, Punjab 47040',
       shortAddress: 'Shop #1, City Center Plaza, New City Phase 2, Wah Cantt',
       hours: 'Mon – Sat · 11:00 AM – 8:00 PM',
+      reminder_template: 'Assalam-o-Alaikum {patient}! This is a gentle visit reminder from {clinic} ({subtitle}) for your {service} appointment on {date} at {time}. Location: {address}. Please reply to confirm or let us know if you need to reschedule.',
       admin_password: 'aura2026',
       action_password: '',
       supabase_url: '',
@@ -86,6 +118,188 @@
       booking_enabled: true,
       booking_notice: '',
     };
+  }
+
+  function defaultBlogs() {
+    return [
+      {
+        id: 1,
+        slug: 'understanding-acne-and-post-acne-scarring',
+        title: 'Understanding Acne & Post-Acne Scarring: A Dermatologist’s Clinical Guide',
+        category: 'Clinical Dermatology',
+        author: 'Dr. Maryum Qazi',
+        date: '2026-12-18',
+        readTime: '3 min read',
+        image: 'assets/images/clinic-care.jpg',
+        excerpt: 'Why recurring breakouts rarely respond to harsh face washes, how dermatologists classify acne types, and the safest clinical sequence for clearing both active lesions and stubborn scars.',
+        status: 'published',
+        content: `Acne is one of the most misunderstood skin conditions in South Asian dermatology. Many patients arrive at our clinic in Wah Cantt after months of trying over-the-counter scrubs, toothpaste spot treatments, or steroid-laced fairness creams that silently damage the skin barrier while leaving deeper inflammation untouched. Effective acne treatment begins by understanding what is actually happening inside the pilosebaceous unit rather than attacking the surface of the skin.
+
+## Why Breakouts Keep Returning
+
+Four biological mechanisms drive acne simultaneously: excess sebum production influenced by androgen sensitivity, irregular shedding of dead skin cells inside the pore lining, overgrowth of Cutibacterium acnes bacteria, and localized inflammatory signaling. When a routine targets only surface oil with drying cleansers, the skin barrier dehydrates, irritation spikes, and rebound congestion often makes breakouts worse within weeks.
+
+Hormonal shifts, chronic stress, high-glycemic diets, occlusive hair oils, and unverified cosmetic creams can all amplify these triggers. During a clinical consultation at Aesthetic Aura, we examine not only your current breakouts but also your medical history, menstrual or hormonal patterns, ongoing medications, and skincare habits before designing a realistic plan.
+
+## Treating Active Acne Before Scars
+
+A common mistake is rushing straight into aggressive scar procedures while active inflammatory nodules or pustules are still appearing. In medical dermatology, stability always comes first. Depending on severity, first-line medical therapy may combine gentle non-stripping cleansing, targeted topical retinoids, benzoyl peroxide or azelaic acid, barrier-repair moisturizers, and when clinically indicated, short supervised oral prescriptions.
+
+Once inflammation is controlled, mild clinic procedures such as salicylic or mandelic chemical peels and medical comedone extraction help decongest stubborn whiteheads and blackheads without causing post-inflammatory hyperpigmentation.
+
+## Addressing Post-Acne Marks and True Scars
+
+Patients often group all leftover blemishes together, yet flat red or brown marks behave very differently from indented scars. Flat brown spots (post-inflammatory hyperpigmentation) respond reliably to broad-spectrum SPF 50+ sun protection, prescription tyrosinase inhibitors, azelaic acid, and carefully calibrated Q-Switch laser toning.
+
+True textural scars—such as rolling, boxcar, or ice-pick depressions—require dermal collagen remodeling. At Aesthetic Aura, PRP Face with Microneedling is one of our most trusted protocols for textural recovery because autologous growth factors accelerate healing while medical-depth microneedling stimulates fresh collagen along the scar base with minimal risk to melanin-rich skin.
+
+## Building Patience Into Your Routine
+
+Healthy skin renewal takes time. Most medical acne plans require six to twelve weeks of consistent care before clear transformation stabilizes, and scar remodeling continues progressively for months after each session. Skipping appointments, switching cleansers every week, or adding unprescribed bleaching creams interrupts the healing cycle and forces the skin barrier to start over from scratch.
+
+At Aesthetic Aura, every acne patient receives written home-care guidance paired with realistic milestone reviews so you always know what to expect at week four, week eight, and beyond. Avoiding picking, changing pillowcases frequently, wearing non-comedogenic SPF 50+ sunscreen daily, and following a dermatologist-supervised plan protects both your skin clarity and your long-term confidence.`,
+      },
+      {
+        id: 2,
+        slug: 'hydrafacial-vs-traditional-facials-skin-barrier',
+        title: 'HydraFacial vs. Traditional Facials: What Actually Happens Beneath Your Skin Barrier',
+        category: 'Facials & Glow',
+        author: 'Dr. Maryum Qazi',
+        date: '2026-12-12',
+        readTime: '3 min read',
+        image: 'assets/images/clinic-hero.jpg',
+        excerpt: 'A clear look at how medical vortex hydro-dermabrasion differs from salon steam-and-scrub facials, who benefits most, and how often to schedule maintenance sessions.',
+        status: 'published',
+        content: `For years, getting a facial meant enduring heavy steam, gritty physical scrubs, painful manual squeezing, and heavily fragranced creams that left sensitive skin flushed for days. While traditional salon facials can feel temporarily relaxing, they frequently disrupt the protective lipid barrier and worsen melasma, rosacea, or acne-prone skin.
+
+## How Medical HydraFacial Technology Works
+
+Our Signature HydraFacial at Aesthetic Aura uses controlled, medical-grade vortex hydro-dermabrasion instead of abrasive crystals or aggressive manual extraction. Each session moves smoothly through four calibrated steps: gentle lymphatic and surface cleansing, mild glycolic-salicylic acid resurfacing to loosen pore debris, painless vacuum-assisted vortex extraction, and targeted infusion of antioxidants, peptides, and hyaluronic acid.
+
+Because exfoliation and hydration happen simultaneously in a closed liquid stream, pores are cleared without micro-tears or capillary trauma. Even patients preparing for an upcoming wedding, family event, or formal dinner leave the treatment room with visibly calmer, brighter skin and zero social downtime.
+
+## Why Your Skin Barrier Matters
+
+The outermost layer of skin—the stratum corneum—acts like a brick-and-mortar shield holding hydration in while keeping allergens, pollution, and irritants out. Over-steaming dilates superficial capillaries and increases transepidermal water loss, whereas harsh bleach-based polishes strip essential ceramides. Over time, a compromised barrier leads to dullness, stinging when applying moisturizer, and patchy pigmentation.
+
+Medical-grade hydradermabrasion respects this biology. By softening sebum plugs gently and immediately replenishing humectants and antioxidants, the skin looks luminous because it is genuinely hydrated and smooth—not irritated or temporarily bleached.
+
+## Who Sees the Best Results
+
+Signature HydraFacial protocols are adaptable across almost every skin profile in Wah Cantt's fluctuating climate. Oily and congested skin benefits from cleaner pores and reduced blackheads around the nose and chin. Dry, dehydrated skin gains immediate plumpness and softer fine lines. Patients managing dullness or early sun damage appreciate the even glow that supports their daily home skincare regimen.
+
+During your visit, we customize serum boosters and suction intensity to your exact sensitivity level. If you have active cystic acne or an open skin infection, Dr. Maryum Qazi will first stabilize inflammation medically before clearing you for facial resurfacing.
+
+## Maintenance and Post-Facial Care
+
+A single HydraFacial delivers an immediate healthy sheen lasting roughly two to four weeks, while monthly maintenance sessions help keep pores refined and skin tone consistent year-round. Many brides, grooms, and working professionals schedule their first session four to six weeks before a major occasion so we can observe how their skin responds and fine-tune booster serums ahead of their pre-event appointment.
+
+After your visit, keep your evening routine calm and restorative for twenty-four hours: avoid saunas, heavy steam, physical scrubs, or strong exfoliating acids, apply a gentle ceramide moisturizer, and protect your fresh radiance every morning with broad-spectrum SPF 50+. Pairing monthly clinical hydration with disciplined home care keeps your complexion resilient through both summer heat and winter dryness.`,
+      },
+      {
+        id: 3,
+        slug: 'q-switch-laser-toning-pigmentation-south-asian-skin',
+        title: 'Q-Switch Laser Toning & Pigmentation Care for South Asian Skin Tones',
+        category: 'Laser Treatments',
+        author: 'Dr. Maryum Qazi',
+        date: '2026-12-05',
+        readTime: '3 min read',
+        image: 'assets/images/clinic-suite.jpg',
+        excerpt: 'Why melanin-rich skin requires carefully calibrated laser energy, how Q-Switch Nd:YAG toning breaks down stubborn dark spots safely, and why session logs protect your results.',
+        status: 'published',
+        content: `Uneven skin tone, sun-induced dark spots, freckles, and stubborn melasma are among the top reasons patients visit Aesthetic Aura. Yet treating pigmentation in Fitzpatrick skin types III to V—common across Pakistan—requires deep respect for melanocyte biology. Overly aggressive heat or poorly calibrated devices can trigger rebound darkening rather than clarity.
+
+## The Science Behind Q-Switch Nd:YAG Laser Toning
+
+Q-Switch laser systems deliver ultra-short nanosecond pulses of targeted light energy—most commonly at the 1064 nm wavelength for deeper, safer penetration in South Asian skin. Instead of burning or peeling away the outer epidermis, this photoacoustic energy shatters microscopic clusters of excess melanin into tiny fragments that your body's natural lymphatic system gradually clears over the following weeks.
+
+Because energy is delivered rapidly at controlled fluence levels, surrounding healthy tissue stays cool and intact. Treatments typically take thirty to forty minutes, feel like a gentle warm tingling across the face, and allow patients to return to daily work immediately afterward.
+
+## Why Calibration and Session Tracking Are Non-Negotiable
+
+No two pigmentation cases are identical. Superficial sun spots, post-acne marks, and dermal melasma sit at different depths and respond differently to energy density. At Aesthetic Aura, every laser session is logged inside our clinical software with exact device settings, session number, energy in Joules, skin reaction, and doctor notes.
+
+Tracking these clinical parameters ensures gradual, safe progression across a structured series—usually four to six sessions spaced three to four weeks apart—rather than guesswork. Combined with the Black Doll Carbon Laser Peel when oil control and pore tightening are also goals, Q-Switch toning offers remarkable overall clarity.
+
+## Pairing Laser Therapy With Medical Home Care
+
+Lasers are powerful tools, but they cannot outwork unprotected UV exposure or active hormonal triggers on their own. Melasma in particular is sensitive to sunlight, visible light, and even kitchen heat. For lasting clarity, we pair in-clinic laser toning with doctor-prescribed topical brightening agents (such as azelaic acid, niacinamide, or carefully supervised retinoids) and strict daily sunscreen use.
+
+## What to Expect After Your Session
+
+Mild pinkness or a subtle warm sensation may appear for one to two hours after treatment and settles quickly with a soothing centella or ceramide recovery gel. Unlike ablative resurfacing lasers, Q-Switch laser toning causes no peeling sheets, no crusting, and no disruption to your work or family schedule.
+
+For five days following each session, pause strong exfoliating acids, grainy scrubs, and topical retinols, avoid prolonged midday sun or direct kitchen heat, and reapply broad-spectrum SPF 50+ every three hours whenever outdoors. Patients also benefit from keeping skin well-hydrated with a gentle fragrance-free moisturizer so barrier lipids remain strong between visits. With steady adherence and doctor-calibrated progression, skin clarity builds smoothly session after session without risking rebound pigmentation.`,
+      },
+      {
+        id: 4,
+        slug: 'prp-microneedling-face-and-hair-recovery-guide',
+        title: 'PRP Face & Hair Microneedling: Recovery Timeline, Collagen Science & Aftercare',
+        category: 'Skin & Hair Restoration',
+        author: 'Dr. Maryum Qazi',
+        date: '2026-11-26',
+        readTime: '3 min read',
+        image: 'assets/images/clinic-care.jpg',
+        excerpt: 'How platelet-rich plasma works with medical microneedling to rebuild collagen and strengthen hair follicles, plus our complete day-by-day aftercare checklist.',
+        status: 'published',
+        content: `Platelet-Rich Plasma (PRP) paired with medical microneedling has earned a lasting place in evidence-based aesthetic medicine because it harnesses your body's own regenerative biology rather than relying on synthetic fillers or harsh resurfacing chemicals. Whether performed for facial rejuvenation or thinning hair, understanding the science and aftercare helps you achieve the strongest results.
+
+## How PRP and Microneedling Work Together
+
+The procedure begins with a small, sterile blood draw similar to a routine lab test. The sample is spun in a calibrated medical centrifuge to separate golden platelet-rich plasma—a concentrated layer naturally rich in growth factors including PDGF, VEGF, and TGF-beta that signal tissue repair, micro-circulation, and new collagen synthesis.
+
+For the face, a medical microneedling device creates controlled microscopic channels at customized depths across the cheeks, forehead, and acne-scarred zones. Applying concentrated PRP directly over and into these micro-channels delivers growth factors deep into the dermis, softening fine lines, refining enlarged pores, improving elasticity, and gradually lifting indented acne scars.
+
+For hair restoration, PRP combined with scalp microneedling stimulates dormant hair follicles, extends the active growth (anagen) phase, reduces excessive shedding, and improves overall shaft thickness—particularly when started early in male or female pattern thinning alongside proper nutritional and medical assessment.
+
+## Your Day-by-Day Recovery Timeline
+
+Immediately after PRP Face with Microneedling, your skin will look mildly flushed—similar to a light sunburn—and may feel slightly warm or tight. Within twenty-four to forty-eight hours, redness subsides dramatically. Between days three and five, subtle dryness or light flaking can occur as fresh epidermal cells renew. Collagen remodeling underneath the surface continues steadily for four to eight weeks after each appointment.
+
+## Essential Microneedling Aftercare Don’ts
+
+Protecting freshly treated micro-channels during the first week directly determines how smoothly your skin heals. At Aesthetic Aura, we advise every patient to follow these core aftercare guidelines:
+
+Avoid all makeup for the first twenty-four hours so pores remain clean and unobstructed. Do not touch, pick, or scratch healing skin. Pause all exfoliating acids, vitamin C serums, retinols, and facial scrubs for seven days. Skip intense workouts, saunas, steam rooms, swimming, and hot baths for forty-eight to seventy-two hours to prevent excess heat and bacterial irritation. Avoid shaving treated facial areas for seven days and wait at least two weeks before scheduling any injectable treatments.
+
+Above all, avoid direct sun exposure and wear a gentle, broad-spectrum SPF 50+ sunscreen once cleared by your doctor. Stay well hydrated, sleep on a clean pillowcase the first two nights, and use only the gentle cleanser and soothing barrier gel recommended at your appointment. For PRP Hair patients, avoid washing the scalp for twelve to twenty-four hours and skip harsh styling sprays or chemical dyes for several days so follicular micro-channels remain calm.
+
+Most patients see optimal skin smoothness and hair density improvements with a structured series of three to four sessions spaced four weeks apart, followed by occasional maintenance visits guided by Dr. Maryum Qazi.`,
+      },
+      {
+        id: 5,
+        slug: 'daily-sun-protection-and-skin-barrier-health',
+        title: 'Daily Sun Protection & Skin Barrier Health: Why SPF 50+ Decides Your Clinical Results',
+        category: 'Barrier & Skincare',
+        author: 'Dr. Maryum Qazi',
+        date: '2026-11-18',
+        readTime: '3 min read',
+        image: 'assets/images/clinic-hero.jpg',
+        excerpt: 'Why even the best laser or serum cannot succeed without daily broad-spectrum sunscreen, how to apply the two-finger rule properly, and building a calm minimalist skincare routine.',
+        status: 'published',
+        content: `If dermatologists around the world could leave patients with a single daily habit that protects both youthful elasticity and an even complexion, it would be consistent, generous broad-spectrum sun protection. Yet in clinical practice, sunscreen remains the most frequently skipped or under-applied step—even among patients investing faithfully in advanced laser and rejuvenation treatments.
+
+## UVA, UVB, and Why Indoor Light Still Matters
+
+Ultraviolet radiation reaches our skin in two primary forms. UVB rays are strongest during midday hours and cause visible sunburn and surface tanning. UVA rays, however, remain steady from sunrise to sunset, penetrate clouds and ordinary window glass, and travel deeper into the dermis where they break down collagen fibers and stimulate stubborn melasma and dark spots.
+
+In Pakistan's bright, high-UV climate, brief daily moments—walking to your car, sitting beside a sunlit window, or running quick afternoon errands—add up rapidly. Without daily SPF 50+ PA+++ protection, freshly treated pigmentation rebounds quickly and premature fine lines develop years earlier than genetics alone would dictate.
+
+## The Two-Finger Rule and Proper Reapplication
+
+One reason patients feel their sunscreen is not working is simply using too little. Laboratory SPF ratings are measured using two milligrams of product per square centimeter of skin. For the average face and neck, that equals roughly two full finger-lengths of sunscreen—about a quarter to half a teaspoon—applied fifteen minutes before stepping outdoors.
+
+If you spend extended hours outside, near bright windows, or driving, reapplying every two to three hours maintains true protection. Modern dermatologist-formulated sunscreens—such as lightweight, non-greasy formulations enriched with Centella Asiatica and antioxidants like Vitamin C and E—layer comfortably under daily wear without leaving a heavy white cast or clogging acne-prone pores.
+
+## Minimalist Barrier Care Beats Ten-Step Routines
+
+Social media trends often encourage layering multiple strong acids, scrubs, and active serums every evening. In reality, calm, radiant skin almost always comes from a simple, disciplined routine built around three pillars: a gentle non-stripping cleanser, one targeted clinical treatment step matched to your diagnosis, and dependable barrier hydration paired with morning SPF.
+
+When your lipid barrier is calm and protected from UV inflammation, clinical treatments such as HydraFacials, chemical peels, Q-Switch laser toning, and PRP microneedling deliver noticeably deeper, longer-lasting results with faster recovery. Even simple habits—applying sunscreen down to the neck and ears, wearing sunglasses outdoors, and choosing fragrance-free barrier creams after active procedures—compound visibly over years.
+
+If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, combination, or sensitive skin, a brief consultation at Aesthetic Aura in New City Phase 2, Wah Cantt helps replace trial-and-error shopping with a clear medical plan. Skin health is never about chasing artificial fairness—it is about protecting clear, resilient, comfortable skin at every age.`,
+      },
+    ];
   }
 
   function defaultServices() {
@@ -278,26 +492,29 @@
 
   function createSeedState() {
     const today = todayISO();
+    const inTwoDays = offsetDateISO(2);
     const now = new Date().toISOString();
     return {
-      version: 1,
+      version: 2,
       updatedAt: now,
       nextIds: {
         patients: 4,
         doctors: 2,
         services: 15,
-        appointments: 3,
+        appointments: 4,
         sessions: 3,
         products: 7,
         invoices: 3,
         employees: 3,
         expenses: 3,
         attendance: 3,
+        blogs: 6,
       },
       settings: defaultSettings(),
       doctors: defaultDoctors(),
       services: defaultServices(),
       products: defaultProducts(),
+      blogs: defaultBlogs(),
       expense_categories: ['General', 'Rent', 'Utility', 'Salary', 'Supplies', 'Marketing'],
       employee_roles: ['Doctor', 'Receptionist', 'Nurse', 'Laser Technician', 'Manager', 'Accountant'],
       patients: [
@@ -388,6 +605,24 @@
           reason: 'PRP Face with Microneedling — Session 3',
           status: 'pending',
           source: 'clinic',
+          created_at: now,
+        },
+        {
+          id: 3,
+          booking_ref: 'AA-1003',
+          patient_id: 3,
+          patient_name: 'Usman Farooq',
+          patient_phone: '0301 7742319',
+          doctor_id: 1,
+          service_name: 'PRP Hair with Microneedling',
+          date: inTwoDays,
+          time: '12:00',
+          reminder_date: inTwoDays,
+          reminder_time: '11:30',
+          reminder_notified: false,
+          reason: 'PRP Hair with Microneedling — Session 2',
+          status: 'confirmed',
+          source: 'website',
           created_at: now,
         },
       ],
@@ -486,20 +721,29 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
+          let migrated = false;
           parsed.settings = Object.assign(defaultSettings(), parsed.settings || {});
           parsed.nextIds = Object.assign(
-            { patients: 1, doctors: 1, services: 1, appointments: 1, sessions: 1, products: 1, invoices: 1, employees: 1, expenses: 1, attendance: 1 },
+            { patients: 1, doctors: 1, services: 1, appointments: 1, sessions: 1, products: 1, invoices: 1, employees: 1, expenses: 1, attendance: 1, blogs: 6 },
             parsed.nextIds || {}
           );
           ['patients', 'doctors', 'services', 'appointments', 'sessions', 'products', 'invoices', 'employees', 'expenses', 'attendance'].forEach(function (k) {
             if (!Array.isArray(parsed[k])) parsed[k] = [];
           });
+          // Seamlessly migrate existing v1 localStorage users by seeding the 5 clinic blog posts once
+          if (!Array.isArray(parsed.blogs)) {
+            parsed.blogs = defaultBlogs();
+            parsed.nextIds.blogs = 6;
+            parsed.version = 2;
+            migrated = true;
+          }
           if (!Array.isArray(parsed.expense_categories) || !parsed.expense_categories.length) {
             parsed.expense_categories = ['General', 'Rent', 'Utility', 'Salary', 'Supplies', 'Marketing'];
           }
           if (!Array.isArray(parsed.employee_roles) || !parsed.employee_roles.length) {
             parsed.employee_roles = ['Doctor', 'Receptionist', 'Nurse', 'Laser Technician', 'Manager', 'Accountant'];
           }
+          if (migrated) saveState(parsed, true);
           return parsed;
         }
       }
@@ -536,7 +780,7 @@
     return next;
   }
 
-  // ── Period Filter Helper ──
+  // ── Period Filter Helper (supports both past financial ranges & upcoming booking windows) ──
   function matchesPeriod(isoDateStr, period, customRange) {
     if (!period || period === 'All') return true;
     if (!isoDateStr) return false;
@@ -547,12 +791,24 @@
     if (period === 'Daily' || period === 'Today') {
       return dStr === today;
     }
+    if (period === 'ThisWeek') {
+      // Current week window (today through +6 days, or within Monday-Sunday of current week)
+      const dayOfWeek = now.getDay(); // 0=Sun..6=Sat
+      const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const startOfWeek = new Date(now);
+      startOfWeek.setDate(now.getDate() + mondayOffset);
+      const endOfWeek = new Date(startOfWeek);
+      endOfWeek.setDate(startOfWeek.getDate() + 6);
+      const s = startOfWeek.toISOString().slice(0, 10);
+      const e = endOfWeek.toISOString().slice(0, 10);
+      return dStr >= s && dStr <= e;
+    }
     if (period === 'Weekly' || period === 'Week') {
       const weekAgo = new Date(now);
       weekAgo.setDate(now.getDate() - 7);
       return dStr >= weekAgo.toISOString().slice(0, 10);
     }
-    if (period === 'Monthly' || period === 'Month') {
+    if (period === 'Monthly' || period === 'Month' || period === 'ThisMonth') {
       return dStr.slice(0, 7) === today.slice(0, 7);
     }
     if (period === 'Annual') {
@@ -564,7 +820,25 @@
     return true;
   }
 
-  // ── Optional Supabase Cloud Sync (single clinic_state snapshot row) ──
+  // Build personalized WhatsApp visit reminder link for any appointment
+  function buildReminderWhatsAppUrl(appointment) {
+    const s = loadState().settings;
+    const tmpl = s.reminder_template || defaultSettings().reminder_template;
+    const msg = tmpl
+      .replace(/\{patient\}/g, appointment.patient_name || 'Patient')
+      .replace(/\{clinic\}/g, s.clinicName || 'Aesthetic Aura')
+      .replace(/\{subtitle\}/g, s.subtitle || 'By Dr. Maryum Qazi')
+      .replace(/\{service\}/g, appointment.service_name || appointment.reason || 'Consultation')
+      .replace(/\{date\}/g, formatDateDisplay(appointment.date))
+      .replace(/\{time\}/g, formatTime12h(appointment.time))
+      .replace(/\{address\}/g, s.shortAddress || s.address || 'New City Phase 2, Wah Cantt')
+      .replace(/\{phone\}/g, s.phone || '0300 0140566');
+
+    const waNumber = toWhatsAppPhone(appointment.patient_phone, s.whatsapp);
+    return `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
+  }
+
+  // ── Optional Supabase Cloud Sync ──
   async function pushToSupabase(stateOverride) {
     const state = stateOverride || loadState();
     const url = (state.settings.supabase_url || '').replace(/\/+$/, '');
@@ -613,7 +887,6 @@
       return { ok: false, error: 'No remote backup found yet — try Push to Cloud first.' };
     }
     const remote = rows[0].payload;
-    // Preserve local supabase credentials so sync stays connected
     remote.settings = Object.assign(defaultSettings(), remote.settings || {}, {
       supabase_url: state.settings.supabase_url,
       supabase_key: state.settings.supabase_key,
@@ -629,11 +902,16 @@
     escapeHtml,
     formatCurrency,
     todayISO,
+    offsetDateISO,
     monthISO,
     formatDateDisplay,
     formatTime12h,
     normalizePhone,
+    toWhatsAppPhone,
+    slugify,
+    estimateReadTime,
     matchesPeriod,
+    buildReminderWhatsAppUrl,
 
     getState: loadState,
 
@@ -646,6 +924,80 @@
       state.settings = Object.assign({}, state.settings, partial);
       saveState(state);
       return state.settings;
+    },
+
+    // ── Blogs ──
+    getBlogs: function (publishedOnly) {
+      const list = loadState().blogs || [];
+      const sorted = list.slice().sort(function (a, b) {
+        return String(b.date || '').localeCompare(String(a.date || '')) || (Number(b.id) - Number(a.id));
+      });
+      return publishedOnly ? sorted.filter(function (b) { return b.status !== 'draft'; }) : sorted;
+    },
+
+    getBlogBySlug: function (slug) {
+      const clean = String(slug || '').trim().toLowerCase();
+      return (loadState().blogs || []).find(function (b) {
+        return String(b.slug || '').toLowerCase() === clean || String(b.id) === clean;
+      }) || null;
+    },
+
+    saveBlog: function (data) {
+      const state = loadState();
+      if (!Array.isArray(state.blogs)) state.blogs = [];
+      const title = String(data.title || '').trim();
+      const content = String(data.content || '').trim();
+      const excerpt = String(data.excerpt || '').trim() || content.replace(/##\s*/g, '').slice(0, 175) + '...';
+      const readTime = String(data.readTime || '').trim() || estimateReadTime(content);
+
+      if (data.id) {
+        const idx = state.blogs.findIndex(function (b) { return Number(b.id) === Number(data.id); });
+        if (idx >= 0) {
+          state.blogs[idx] = Object.assign({}, state.blogs[idx], {
+            title: title,
+            slug: data.slug ? slugify(data.slug) : state.blogs[idx].slug || slugify(title),
+            category: String(data.category || 'Clinical Dermatology').trim(),
+            author: String(data.author || 'Dr. Maryum Qazi').trim(),
+            date: data.date || state.blogs[idx].date || todayISO(),
+            readTime: readTime,
+            image: data.image || state.blogs[idx].image || 'assets/images/clinic-care.jpg',
+            excerpt: excerpt,
+            content: content,
+            status: data.status || 'published',
+          });
+          saveState(state);
+          return state.blogs[idx];
+        }
+      }
+
+      const id = nextId(state, 'blogs');
+      let slug = slugify(data.slug || title);
+      if (state.blogs.some(function (b) { return b.slug === slug; })) {
+        slug = `${slug}-${id}`;
+      }
+      const record = {
+        id: id,
+        slug: slug,
+        title: title,
+        category: String(data.category || 'Clinical Dermatology').trim(),
+        author: String(data.author || 'Dr. Maryum Qazi').trim(),
+        date: data.date || todayISO(),
+        readTime: readTime,
+        image: data.image || 'assets/images/clinic-care.jpg',
+        excerpt: excerpt,
+        content: content,
+        status: data.status || 'published',
+      };
+      state.blogs.unshift(record);
+      saveState(state);
+      return record;
+    },
+
+    deleteBlog: function (id) {
+      const state = loadState();
+      const numId = Number(id);
+      state.blogs = (state.blogs || []).filter(function (b) { return Number(b.id) !== numId; });
+      saveState(state);
     },
 
     // ── Patients ──
@@ -663,9 +1015,22 @@
       if (data.id) {
         const idx = state.patients.findIndex(function (p) { return Number(p.id) === Number(data.id); });
         if (idx >= 0) {
-          state.patients[idx] = Object.assign({}, state.patients[idx], data, { id: Number(data.id) });
+          const updated = Object.assign({}, state.patients[idx], data, { id: Number(data.id) });
+          state.patients[idx] = updated;
+          // Keep denormalized patient name/phone synchronized across appointments & invoices
+          state.appointments.forEach(function (a) {
+            if (Number(a.patient_id) === updated.id) {
+              a.patient_name = updated.name;
+              a.patient_phone = updated.phone;
+            }
+          });
+          state.invoices.forEach(function (inv) {
+            if (Number(inv.patient_id) === updated.id) {
+              inv.patient_name = updated.name;
+            }
+          });
           saveState(state);
-          return state.patients[idx];
+          return updated;
         }
       }
       const record = {
@@ -823,6 +1188,25 @@
       return loadState().appointments;
     },
 
+    hasSlotConflict: function (date, time, doctorId, ignoreId) {
+      return loadState().appointments.some(function (a) {
+        if (ignoreId && Number(a.id) === Number(ignoreId)) return false;
+        if (a.status === 'cancelled') return false;
+        return a.date === date && a.time === time && Number(a.doctor_id) === Number(doctorId);
+      });
+    },
+
+    markAppointmentReminded: function (id) {
+      const state = loadState();
+      const item = state.appointments.find(function (a) { return Number(a.id) === Number(id); });
+      if (item) {
+        item.reminder_notified = true;
+        item.reminded_at = new Date().toISOString();
+        saveState(state);
+      }
+      return item;
+    },
+
     saveAppointment: function (data) {
       const state = loadState();
       let patientId = data.patient_id ? Number(data.patient_id) : null;
@@ -882,7 +1266,6 @@
       const cleanPhone = String(payload.phone || '').trim();
       const normPhone = normalizePhone(cleanPhone);
 
-      // Find or create patient
       let patient = null;
       if (normPhone) {
         patient = state.patients.find(function (p) {
@@ -1093,6 +1476,16 @@
     deleteInvoice: function (id) {
       const state = loadState();
       const numId = Number(id);
+      const target = state.invoices.find(function (i) { return Number(i.id) === numId; });
+      // Restore sold product stock when deleting an invoice
+      if (target && Array.isArray(target.items)) {
+        target.items.forEach(function (it) {
+          if (it.type === 'product') {
+            const prod = state.products.find(function (p) { return Number(p.id) === Number(it.ref_id); });
+            if (prod) prod.stock = Number(prod.stock || 0) + Number(it.quantity || 1);
+          }
+        });
+      }
       state.invoices = state.invoices.filter(function (i) { return Number(i.id) !== numId; });
       saveState(state);
     },
@@ -1280,14 +1673,16 @@
 
     resetToFreshClinic: function () {
       const currentSettings = loadState().settings;
+      const currentBlogs = loadState().blogs || defaultBlogs();
       const fresh = {
-        version: 1,
+        version: 2,
         updatedAt: new Date().toISOString(),
-        nextIds: { patients: 1, doctors: 2, services: 15, appointments: 1, sessions: 1, products: 1, invoices: 1, employees: 1, expenses: 1, attendance: 1 },
+        nextIds: { patients: 1, doctors: 2, services: 15, appointments: 1, sessions: 1, products: 1, invoices: 1, employees: 1, expenses: 1, attendance: 1, blogs: currentBlogs.length + 1 },
         settings: currentSettings,
         doctors: defaultDoctors(),
         services: defaultServices(),
         products: [],
+        blogs: currentBlogs,
         expense_categories: ['General', 'Rent', 'Utility', 'Salary', 'Supplies', 'Marketing'],
         employee_roles: ['Doctor', 'Receptionist', 'Nurse', 'Laser Technician', 'Manager', 'Accountant'],
         patients: [],
@@ -1319,7 +1714,6 @@
     pullFromSupabase: pullFromSupabase,
   };
 
-  // Cross-tab reactivity
   window.addEventListener('storage', function (ev) {
     if (ev.key === STORAGE_KEY) {
       window.dispatchEvent(new CustomEvent('aa-db-update', { detail: { source: 'storage' } }));

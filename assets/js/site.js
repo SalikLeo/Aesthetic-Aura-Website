@@ -15,11 +15,13 @@
       '': 0,
       'index.html': 0,
       'treatments.html': 1,
-      'book.html': 2,
-      'about.html': 3,
-      'contact.html': 4,
-      'privacy.html': 5,
-      'terms.html': 6,
+      'blog.html': 2,
+      'blog-post.html': 3,
+      'book.html': 4,
+      'about.html': 5,
+      'contact.html': 6,
+      'privacy.html': 7,
+      'terms.html': 8,
     };
 
     function getPageRank(urlStr) {
@@ -157,6 +159,7 @@
   function getActivePage() {
     const path = window.location.pathname;
     if (path.endsWith('treatments.html')) return 'treatments.html';
+    if (path.endsWith('blog.html') || path.endsWith('blog-post.html')) return 'blog.html';
     if (path.endsWith('book.html')) return 'book.html';
     if (path.endsWith('about.html')) return 'about.html';
     if (path.endsWith('contact.html')) return 'contact.html';
@@ -201,6 +204,7 @@
             <div class="header-nav">
               <a href="index.html" class="nav-link ${active === 'index.html' ? 'active' : ''}">Home</a>
               <a href="treatments.html" class="nav-link ${active === 'treatments.html' ? 'active' : ''}">Treatments</a>
+              <a href="blog.html" class="nav-link ${active === 'blog.html' ? 'active' : ''}">Blog</a>
               <a href="about.html" class="nav-link ${active === 'about.html' ? 'active' : ''}">About Dr. Maryum</a>
               <a href="contact.html" class="nav-link ${active === 'contact.html' ? 'active' : ''}">Contact</a>
             </div>
@@ -233,6 +237,7 @@
             <nav class="mobile-drawer-links" aria-label="Mobile Navigation">
               <a href="index.html" class="${active === 'index.html' ? 'active' : ''}">Home</a>
               <a href="treatments.html" class="${active === 'treatments.html' ? 'active' : ''}">Treatments</a>
+              <a href="blog.html" class="${active === 'blog.html' ? 'active' : ''}">Blog</a>
               <a href="about.html" class="${active === 'about.html' ? 'active' : ''}">About Dr. Maryum</a>
               <a href="contact.html" class="${active === 'contact.html' ? 'active' : ''}">Contact</a>
               <a href="admin/">Clinic Admin Portal</a>
@@ -289,6 +294,7 @@
                 <h3>Clinic</h3>
                 <ul class="footer-links">
                   <li><a href="treatments.html">All Treatments</a></li>
+                  <li><a href="blog.html">Skin &amp; Laser Blog</a></li>
                   <li><a href="book.html">Book Appointment</a></li>
                   <li><a href="about.html">About Dr. Maryum Qazi</a></li>
                   <li><a href="contact.html">Contact &amp; Location</a></li>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clinical Skin &amp; Laser Journal — Aesthetic Aura Clinic</title>
+  <meta name="description" content="Evidence-based dermatology, laser care, HydraFacial, PRP microneedling, and barrier skincare guides written by Dr. Maryum Qazi at Aesthetic Aura Clinic.">
+  <meta name="theme-color" content="#FAF8F5">
+  <link rel="icon" type="image/jpeg" href="assets/images/logo.jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+
+  <main id="mainContent">
+    <section class="page-banner">
+      <div class="site-container">
+        <h1>Clinical Skin &amp; Laser Journal</h1>
+        <p>Doctor-written guides on acne recovery, laser safety for South Asian skin, barrier protection, and evidence-based aesthetic medicine.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="site-container">
+        <div class="filter-bar">
+          <div class="filter-pills" id="blogCategoryFilters" role="tablist" aria-label="Filter articles by category"></div>
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="blogSearch" class="form-input" placeholder="Search articles..." aria-label="Search blog articles">
+          </div>
+        </div>
+
+        <div id="blogFeaturedMount"></div>
+        <div class="blog-grid" id="blogGridMount"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="assets/js/clinic-db.js"></script>
+  <script src="assets/js/smooth-scroll.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script>
+    (function () {
+      let activeCategory = 'All';
+      let query = '';
+
+      function renderBlogList() {
+        const filtersEl = document.getElementById('blogCategoryFilters');
+        const featuredEl = document.getElementById('blogFeaturedMount');
+        const gridEl = document.getElementById('blogGridMount');
+        if (!filtersEl || !featuredEl || !gridEl || !window.ClinicDB) return;
+
+        const esc = window.ClinicDB.escapeHtml;
+        const fmtDate = window.ClinicDB.formatDateDisplay;
+        const posts = window.ClinicDB.getBlogs(true);
+
+        const categories = ['All'];
+        posts.forEach(function (p) {
+          if (p.category && !categories.includes(p.category)) categories.push(p.category);
+        });
+
+        filtersEl.innerHTML = categories.map(function (c) {
+          return `<button type="button" class="filter-pill ${c === activeCategory ? 'active' : ''}" data-cat="${esc(c)}" role="tab" aria-selected="${c === activeCategory}">${esc(c)}</button>`;
+        }).join('');
+
+        const filtered = posts.filter(function (p) {
+          const matchCat = activeCategory === 'All' || p.category === activeCategory;
+          const q = query.trim().toLowerCase();
+          const matchQ = !q || p.title.toLowerCase().includes(q) || (p.excerpt || '').toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
+          return matchCat && matchQ;
+        });
+
+        if (!filtered.length) {
+          featuredEl.innerHTML = '';
+          gridEl.innerHTML = `<div style="grid-column:1/-1; padding:48px 24px; text-align:center; background:#fff; border:1px solid var(--border-hairline); border-radius:12px;"><h2 style="font-size:22px; margin-bottom:8px;">No articles found</h2><p style="margin:0 auto; color:var(--ink-muted);">Try clearing your search filter or exploring all clinic topics.</p></div>`;
+          return;
+        }
+
+        const lead = filtered[0];
+        const rest = filtered.slice(1);
+
+        featuredEl.innerHTML = `
+          <a href="blog-post.html?slug=${encodeURIComponent(lead.slug)}" class="blog-featured-card">
+            <div class="blog-featured-media">
+              <img src="${esc(lead.image || 'assets/images/clinic-care.jpg')}" alt="${esc(lead.title)}" width="960" height="720">
+            </div>
+            <div class="blog-featured-body">
+              <div class="blog-meta-line">
+                <span>${esc(lead.category)}</span>
+                <span class="blog-meta-sep">&middot;</span>
+                <span class="blog-meta-muted tabular">${fmtDate(lead.date)}</span>
+                <span class="blog-meta-sep">&middot;</span>
+                <span class="blog-meta-muted">${esc(lead.readTime || '3 min read')}</span>
+              </div>
+              <h2 class="blog-featured-title">${esc(lead.title)}</h2>
+              <p style="font-size:15.5px; color:var(--ink-body);">${esc(lead.excerpt)}</p>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:14px; border-top:1px solid var(--border-hairline); font-size:13.5px; font-weight:600; color:var(--ink-navy);">
+                <span>By ${esc(lead.author || 'Dr. Maryum Qazi')}</span>
+                <span style="display:inline-flex; align-items:center; gap:6px; color:var(--gold-text);">Read Article &rarr;</span>
+              </div>
+            </div>
+          </a>
+        `;
+
+        gridEl.innerHTML = rest.map(function (p) {
+          return `
+            <a href="blog-post.html?slug=${encodeURIComponent(p.slug)}" class="blog-card">
+              <div class="blog-card-media">
+                <img src="${esc(p.image || 'assets/images/clinic-hero.jpg')}" alt="${esc(p.title)}" loading="lazy" width="640" height="400">
+              </div>
+              <div class="blog-card-body">
+                <div class="blog-meta-line">
+                  <span>${esc(p.category)}</span>
+                  <span class="blog-meta-sep">&middot;</span>
+                  <span class="blog-meta-muted">${esc(p.readTime || '3 min read')}</span>
+                </div>
+                <h3 class="blog-card-title">${esc(p.title)}</h3>
+                <p class="blog-card-excerpt">${esc(p.excerpt)}</p>
+                <div class="treatment-link">
+                  <span>Read Article</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </div>
+              </div>
+            </a>
+          `;
+        }).join('');
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        renderBlogList();
+        const filtersEl = document.getElementById('blogCategoryFilters');
+        const searchEl = document.getElementById('blogSearch');
+        if (filtersEl) {
+          filtersEl.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('.filter-pill');
+            if (!btn) return;
+            activeCategory = btn.getAttribute('data-cat') || 'All';
+            renderBlogList();
+          });
+        }
+        if (searchEl) {
+          searchEl.addEventListener('input', function () {
+            query = searchEl.value;
+            renderBlogList();
+          });
+        }
+      });
+      window.addEventListener('aa-db-update', renderBlogList);
+    })();
+  </script>
+</body>
+</html>
