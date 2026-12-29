@@ -184,17 +184,15 @@
     const prof = getStoredProfile();
     const user = getStoredUser();
     const nameVal = prof.name || (user && user.name) || '';
-    const emailVal = prof.email || (user && user.email) || '';
+    const emailVal = (user && user.email) || prof.email || '';
     const phoneVal = prof.phone || '';
     const addrVal = prof.address || '';
-    const cityVal = prof.city || '';
 
     const sets = [
       { id: 'coName', val: nameVal },
       { id: 'coEmail', val: emailVal },
       { id: 'coPhone', val: phoneVal },
       { id: 'coAddress', val: addrVal },
-      { id: 'coCity', val: cityVal },
       { id: 'pbName', val: nameVal },
       { id: 'pbPhone', val: phoneVal },
       { id: 'hbName', val: nameVal },
@@ -334,17 +332,9 @@
               <label class="form-label" for="upPhone">WhatsApp / Mobile</label>
               <input id="upPhone" name="phone" class="form-input tabular" placeholder="0300 0140566" value="${esc(prof.phone || '')}">
             </div>
-            <div class="form-group">
-              <label class="form-label" for="upEmail">Email</label>
-              <input id="upEmail" name="email" type="email" class="form-input" placeholder="you@example.com" value="${esc(prof.email || (user && user.email) || '')}">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="upCity">City</label>
-              <input id="upCity" name="city" class="form-input" placeholder="e.g. Wah Cantt" value="${esc(prof.city || '')}">
-            </div>
             <div class="form-group full">
               <label class="form-label" for="upAddress">Delivery Address</label>
-              <textarea id="upAddress" name="address" class="form-textarea" style="min-height:66px;" placeholder="House #, Street, Sector / Phase...">${esc(prof.address || '')}</textarea>
+              <textarea id="upAddress" name="address" class="form-textarea" style="min-height:76px;" placeholder="House #, Street, Sector / Phase, City...">${esc(prof.address || '')}</textarea>
             </div>
           </div>
           <button type="submit" class="btn btn-primary" style="margin-top:14px;">Save Profile Details</button>
@@ -381,11 +371,13 @@
         pf.addEventListener('submit', function (ev) {
           ev.preventDefault();
           const fd = new FormData(pf);
+          const curUser = getStoredUser();
+          const curProf = getStoredProfile();
           saveStoredProfile({
             name: fd.get('name'),
             phone: fd.get('phone'),
-            email: fd.get('email'),
-            city: fd.get('city'),
+            email: (curUser && curUser.email) || curProf.email || '',
+            city: '',
             address: fd.get('address'),
           });
           if (window.SiteUI && window.SiteUI.showToast) window.SiteUI.showToast('Profile details saved');

@@ -730,9 +730,34 @@
           };
           openConfirmModal(payload, totals);
         });
+
+        applySavedProfileToCheckout();
+      }
+
+      function applySavedProfileToCheckout() {
+        try {
+          const user = JSON.parse(localStorage.getItem('aa_customer_user_v1') || 'null');
+          const prof = JSON.parse(localStorage.getItem('aa_customer_profile_v1') || '{}');
+          const nameVal = (prof && prof.name) || (user && user.name) || '';
+          const phoneVal = (prof && prof.phone) || '';
+          const emailVal = (user && user.email) || (prof && prof.email) || '';
+          const addrVal = (prof && prof.address) || '';
+          const map = [
+            { id: 'coName', val: nameVal },
+            { id: 'coPhone', val: phoneVal },
+            { id: 'coEmail', val: emailVal },
+            { id: 'coAddress', val: addrVal },
+          ];
+          map.forEach(function (item) {
+            const el = document.getElementById(item.id);
+            if (el && !el.value && item.val) el.value = item.val;
+          });
+        } catch (e) {}
       }
 
       document.addEventListener('DOMContentLoaded', renderCheckout);
+      window.addEventListener('aa-auth-changed', applySavedProfileToCheckout);
+      window.addEventListener('aa-profile-updated', applySavedProfileToCheckout);
     })();
   </script>
 </body>

@@ -5329,7 +5329,8 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   position: relative;
   z-index: 2;
   width: min(560px, 100%);
-  max-height: min(86vh, 760px);
+  height: min(86dvh, 700px);
+  max-height: min(86dvh, 700px);
   display: flex;
   flex-direction: column;
   background: var(--bg-porcelain);
