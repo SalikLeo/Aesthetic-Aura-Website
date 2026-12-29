@@ -293,7 +293,7 @@
         drawer.classList.toggle('open', open);
         drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
         if (openBtn) openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        document.body.style.overflow = open ? 'hidden' : '';
+        syncScrollLock();
       }
 
       if (openBtn) openBtn.addEventListener('click', function () { setDrawer(true); });
@@ -386,13 +386,47 @@
     }, 2800);
   }
 
+  let isCartDirty = true;
+
+  function syncScrollLock() {
+    const mobileDrawer = document.getElementById('mobileNavDrawer');
+    const cartDrawer = document.getElementById('aaCartDrawer');
+    const shouldLock =
+      (mobileDrawer && mobileDrawer.classList.contains('open')) ||
+      (cartDrawer && cartDrawer.classList.contains('open'));
+    const html = document.documentElement;
+    const isLocked = html.classList.contains('drawer-scroll-locked');
+
+    if (shouldLock && !isLocked) {
+      const sbw = Math.max(0, window.innerWidth - html.clientWidth);
+      html.style.setProperty('--sb-comp', sbw + 'px');
+      html.classList.add('drawer-scroll-locked');
+      if (window.lenis && typeof window.lenis.stop === 'function') window.lenis.stop();
+    } else if (!shouldLock && isLocked) {
+      html.classList.remove('drawer-scroll-locked');
+      html.style.removeProperty('--sb-comp');
+      if (window.lenis && typeof window.lenis.start === 'function') window.lenis.start();
+    }
+  }
+
   function openCartDrawer() {
     const drawer = document.getElementById('aaCartDrawer');
-    if (!drawer) return;
-    refreshCartUI();
-    drawer.classList.add('open');
+    if (!drawer || drawer.classList.contains('open')) return;
+    if (isCartDirty) {
+      refreshCartUI();
+      isCartDirty = false;
+    }
+    const html = document.documentElement;
+    if (!html.classList.contains('drawer-scroll-locked')) {
+      const sbw = Math.max(0, window.innerWidth - html.clientWidth);
+      html.style.setProperty('--sb-comp', sbw + 'px');
+      html.classList.add('drawer-scroll-locked');
+      if (window.lenis && typeof window.lenis.stop === 'function') window.lenis.stop();
+    }
     drawer.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(function () {
+      drawer.classList.add('open');
+    });
   }
 
   function closeCartDrawer() {
@@ -400,11 +434,12 @@
     if (!drawer || !drawer.classList.contains('open')) return;
     drawer.classList.remove('open');
     drawer.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
+    syncScrollLock();
   }
 
   function refreshCartUI() {
     if (!window.ClinicDB || !window.ClinicDB.getCartTotals) return;
+    isCartDirty = false;
     const esc = window.ClinicDB.escapeHtml;
     const fmtRs = window.ClinicDB.formatCurrency;
     const totals = window.ClinicDB.getCartTotals();

@@ -346,6 +346,21 @@ p:last-child {
   margin-bottom: 0;
 }
 
+/* Zero-shift scroll lock while cart or mobile nav drawer is open */
+html.drawer-scroll-locked,
+html.drawer-scroll-locked body {
+  overflow: hidden !important;
+}
+html.drawer-scroll-locked body {
+  padding-right: var(--sb-comp, 0px);
+}
+html.drawer-scroll-locked .pill-header-wrapper {
+  padding-right: calc(20px + var(--sb-comp, 0px));
+}
+html.drawer-scroll-locked .floating-whatsapp-btn {
+  right: calc(22px + var(--sb-comp, 0px));
+}
+
 /* ── Floating Frosted-Glass Pill Header (Hussnain-style) ── */
 .pill-header-wrapper {
   position: fixed;
@@ -2171,6 +2186,9 @@ p:last-child {
     top: 8px;
     padding: 0 10px;
   }
+  html.drawer-scroll-locked .pill-header-wrapper {
+    padding-right: calc(10px + var(--sb-comp, 0px));
+  }
   .pill-navbar {
     height: 56px;
     padding: 0 8px 0 12px;
@@ -2221,6 +2239,9 @@ p:last-child {
     height: 46px;
     padding: 0;
     justify-content: center;
+  }
+  html.drawer-scroll-locked .floating-whatsapp-btn {
+    right: calc(14px + var(--sb-comp, 0px));
   }
   .floating-whatsapp-btn span {
     display: none;
@@ -3109,18 +3130,21 @@ p:last-child {
   overflow: hidden;
   visibility: hidden;
   pointer-events: none;
-  transition: visibility 0.3s;
+  contain: layout style;
+  transition: visibility 0s linear 0.34s;
 }
 .cart-drawer.open {
   visibility: visible;
   pointer-events: auto;
+  transition: visibility 0s linear 0s;
 }
 .cart-drawer-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(10, 22, 43, 0.48);
+  background: rgba(10, 22, 43, 0.44);
   opacity: 0;
-  transition: opacity 0.28s var(--ease-out);
+  will-change: opacity;
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .cart-drawer.open .cart-drawer-backdrop {
   opacity: 1;
@@ -3136,7 +3160,11 @@ p:last-child {
   display: flex;
   flex-direction: column;
   transform: translate3d(100%, 0, 0);
-  transition: transform 0.36s var(--ease-out);
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  contain: layout paint style;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   box-shadow: -20px 0 50px rgba(0, 0, 0, 0.16);
 }
 .cart-drawer.open .cart-drawer-panel {
