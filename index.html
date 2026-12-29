@@ -275,59 +275,6 @@
       </div>
     </section>
 
-    <!-- ═══ 5. INTERACTIVE CLINIC SUITE LOOKBOOK HOTSPOTS ════════════ -->
-    <section class="section section-white" id="suite-tour">
-      <div class="site-container">
-        <div class="section-head">
-          <div>
-            <h2 class="section-title">Inside the Treatment Suite</h2>
-            <p class="section-sub">Explore the clinical environment where procedures are performed. Select any numbered point to see how hygiene, calibration, and comfort come together.</p>
-          </div>
-          <a href="book.html" class="btn btn-primary btn-sm rb-magnet">Schedule a Consultation</a>
-        </div>
-
-        <div class="lookbook-stage" id="clinicLookbook">
-          <div class="lookbook-frame">
-            <img src="assets/images/clinic-suite.jpg" alt="Inside Aesthetic Aura Clinic private treatment and laser suite" class="lookbook-photo" loading="lazy" width="1280" height="720">
-            <div class="lookbook-vignette" aria-hidden="true"></div>
-
-            <div class="lookbook-pin active" style="left:26%; top:56%;" data-pin="0">
-              <button type="button" class="lookbook-dot" aria-label="Point 1: Calibrated Clinical Protocols" aria-expanded="true">01</button>
-              <div class="lookbook-card">
-                <h3>Medical HydraFacial &amp; Peels</h3>
-                <p>Deep pore extraction, gentle resurfacing, and ceramide hydration tailored to sensitive and acne-prone skin barriers.</p>
-                <a href="book.html?service=Signature%20Hydrafacial">Book Signature Hydrafacial &rarr;</a>
-              </div>
-            </div>
-
-            <div class="lookbook-pin" style="left:53%; top:62%;" data-pin="1">
-              <button type="button" class="lookbook-dot" aria-label="Point 2: Private Ergonomic Treatment Suite" aria-expanded="false">02</button>
-              <div class="lookbook-card">
-                <h3>Private Clinical Suite</h3>
-                <p>Sterilized single-use consumables, calm natural lighting, and unhurried one-on-one procedure care in Wah Cantt.</p>
-                <a href="book.html?service=PRP%20Face%20with%20Microneedling">Book PRP Microneedling &rarr;</a>
-              </div>
-            </div>
-
-            <div class="lookbook-pin" style="left:78%; top:50%;" data-pin="2">
-              <button type="button" class="lookbook-dot" aria-label="Point 3: South Asian Laser Calibration" aria-expanded="false">03</button>
-              <div class="lookbook-card">
-                <h3>Q-Switch &amp; Diode Laser Care</h3>
-                <p>Logged fluence and cooling settings recorded per session for safe pigmentation toning and comfortable hair reduction.</p>
-                <a href="book.html?service=Q-Switch%20Laser%20Toning">Book Laser Session &rarr;</a>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="lookbook-mobile-bar" id="lookbookMobileBar" aria-live="polite">
-          <h3 style="font-size:19px; margin-bottom:6px;" id="lbMobileTitle">Medical HydraFacial &amp; Peels</h3>
-          <p style="font-size:14px; color:var(--ink-body); margin-bottom:12px;" id="lbMobileDesc">Deep pore extraction, gentle resurfacing, and ceramide hydration tailored to sensitive and acne-prone skin barriers.</p>
-          <a href="book.html?service=Signature%20Hydrafacial" id="lbMobileLink" style="font-size:12.5px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--gold-text);">Book Signature Hydrafacial &rarr;</a>
-        </div>
-      </div>
-    </section>
-
     <!-- ═══ 5. ARCHITECTURAL CLINIC STANDARDS BAND ═══════════════════ -->
     <section class="clinic-standards-band" aria-label="Clinical Standards">
       <div class="site-container">
@@ -1215,61 +1162,6 @@
         if (window.SiteUI && window.SiteUI.initLuxuryMotion) window.SiteUI.initLuxuryMotion();
       }
 
-      // ── 3. Interactive Clinic Suite Lookbook Hotspots ──
-      function initClinicLookbook() {
-        const stage = document.getElementById('clinicLookbook');
-        if (!stage) return;
-        const pins = Array.from(stage.querySelectorAll('.lookbook-pin'));
-        const mobileTitle = document.getElementById('lbMobileTitle');
-        const mobileDesc = document.getElementById('lbMobileDesc');
-        const mobileLink = document.getElementById('lbMobileLink');
-
-        const pinData = [
-          {
-            title: 'Medical HydraFacial & Peels',
-            desc: 'Deep pore extraction, gentle resurfacing, and ceramide hydration tailored to sensitive and acne-prone skin barriers.',
-            href: 'book.html?service=Signature%20Hydrafacial',
-            cta: 'Book Signature Hydrafacial →',
-          },
-          {
-            title: 'Private Clinical Suite',
-            desc: 'Sterilized single-use consumables, calm natural lighting, and unhurried one-on-one procedure care in Wah Cantt.',
-            href: 'book.html?service=PRP%20Face%20with%20Microneedling',
-            cta: 'Book PRP Microneedling →',
-          },
-          {
-            title: 'Q-Switch & Diode Laser Care',
-            desc: 'Logged fluence and cooling settings recorded per session for safe pigmentation toning and comfortable hair reduction.',
-            href: 'book.html?service=Q-Switch%20Laser%20Toning',
-            cta: 'Book Laser Session →',
-          },
-        ];
-
-        function setActivePin(idx) {
-          pins.forEach(function (p, i) {
-            const isAct = i === idx;
-            p.classList.toggle('active', isAct);
-            const dot = p.querySelector('.lookbook-dot');
-            if (dot) dot.setAttribute('aria-expanded', isAct ? 'true' : 'false');
-          });
-          const item = pinData[idx] || pinData[0];
-          if (mobileTitle) mobileTitle.textContent = item.title;
-          if (mobileDesc) mobileDesc.textContent = item.desc;
-          if (mobileLink) {
-            mobileLink.href = item.href;
-            mobileLink.textContent = item.cta;
-          }
-        }
-
-        pins.forEach(function (pin, idx) {
-          const dot = pin.querySelector('.lookbook-dot');
-          if (dot) {
-            dot.addEventListener('click', function () { setActivePin(idx); });
-            dot.addEventListener('mouseenter', function () { setActivePin(idx); });
-          }
-        });
-      }
-
       // ── 3b. Featured Skincare Shop Showcase (6 products: 2x3 desktop, 3x2 mobile) ──
       function renderHomeShop() {
         const grid = document.getElementById('homeShopGrid');
@@ -1459,7 +1351,6 @@
 
       document.addEventListener('DOMContentLoaded', function () {
         initClinicHero();
-        initClinicLookbook();
         initSkinCompareSlider();
         initFaqAccordion();
         renderAllDynamic();
