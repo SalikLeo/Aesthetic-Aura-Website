@@ -862,13 +862,35 @@
     if (serviceSelect) {
       const services = window.ClinicDB.getServices(true);
       const urlParams = new URLSearchParams(window.location.search);
-      const preselected = urlParams.get('service') || '';
+      const preselected = (urlParams.get('service') || '').trim();
 
-      serviceSelect.innerHTML = `<option value="Dermatology Consultation">General Dermatology Consultation</option>` +
-        services.map(function (s) {
-          const sel = preselected && s.name.toLowerCase() === preselected.toLowerCase() ? 'selected' : '';
-          return `<option value="${esc(s.name)}" ${sel}>${esc(s.name)}</option>`;
-        }).join('');
+      // Build concise, easy-to-scan options using the clinic's core specialties
+      const simpleOptions = [{ value: 'Dermatology Consultation', label: 'General Consultation' }];
+      const seen = new Set(['dermatology consultation', 'general consultation']);
+
+      services.forEach(function (s) {
+        const dept = String(s.department || '').trim();
+        const key = dept.toLowerCase();
+        if (!dept || seen.has(key)) return;
+        seen.add(key);
+        simpleOptions.push({ value: dept, label: dept });
+      });
+
+      // Preserve exact treatment if linked from a specific card (?service=...)
+      if (preselected) {
+        const preKey = preselected.toLowerCase();
+        const matchesExisting = simpleOptions.some(function (o) {
+          return o.value.toLowerCase() === preKey || o.label.toLowerCase() === preKey;
+        });
+        if (!matchesExisting) {
+          simpleOptions.splice(1, 0, { value: preselected, label: preselected });
+        }
+      }
+
+      serviceSelect.innerHTML = simpleOptions.map(function (o) {
+        const sel = preselected && (o.value.toLowerCase() === preselected.toLowerCase() || o.label.toLowerCase() === preselected.toLowerCase()) ? 'selected' : '';
+        return `<option value="${esc(o.value)}" ${sel}>${esc(o.label)}</option>`;
+      }).join('');
     }
 
     if (doctorSelect) {
