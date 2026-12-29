@@ -67,6 +67,10 @@
         const inStock = Number(prod.stock || 0) > 0;
         const hasDiscount = Number(prod.compare_price || 0) > Number(prod.price || 0);
         const savings = hasDiscount ? Number(prod.compare_price) - Number(prod.price) : 0;
+        const rawGallery = Array.isArray(prod.images) && prod.images.length
+          ? prod.images.filter(Boolean)
+          : [prod.image || 'assets/images/shop/prod-flatlay.jpg'];
+        const gallery = Array.from(new Set([prod.image || rawGallery[0]].concat(rawGallery).filter(Boolean)));
 
         root.innerHTML = `
           <div style="margin-bottom:24px; font-size:13.5px; color:var(--ink-muted); display:flex; gap:8px; flex-wrap:wrap;">
@@ -78,9 +82,24 @@
 
           <div class="pdp-grid">
             <div class="pdp-gallery">
-              <div class="pdp-photo-wrap">
-                <img src="${esc(prod.image || 'assets/images/clinic-care.jpg')}" alt="${esc(prod.name)}" width="760" height="760">
+              <div class="pdp-main-image has-hover-zoom" id="pdpMainImageWrap">
+                <img id="pdpMainImg" src="${esc(gallery[0])}" alt="${esc(prod.name)}" width="900" height="900">
+                <span class="pdp-zoom-badge" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                  <span>Hover to zoom</span>
+                </span>
               </div>
+              ${gallery.length > 1 ? `
+                <div class="pdp-thumb-strip" id="pdpThumbStrip" role="list" aria-label="Product gallery views">
+                  ${gallery.map(function (src, idx) {
+                    return `
+                      <button type="button" class="pdp-thumb ${idx === 0 ? 'active' : ''}" data-src="${esc(src)}" aria-label="View image ${idx + 1} of ${gallery.length}">
+                        <img src="${esc(src)}" alt="${esc(prod.name)} — view ${idx + 1}" loading="lazy" width="220" height="220">
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
             </div>
 
             <div class="pdp-info">
@@ -158,18 +177,61 @@
           window.location.href = 'checkout.html';
         });
 
-        // Related Products
-        const related = all.filter(function (p) { return p.id !== prod.id; }).slice(0, 3);
+        // Hussnain-style Thumbnail Switching + Desktop 2.1x Hover-to-Zoom
+        const mainWrap = document.getElementById('pdpMainImageWrap');
+        const mainImg = document.getElementById('pdpMainImg');
+        const thumbStrip = document.getElementById('pdpThumbStrip');
+
+        if (thumbStrip && mainImg) {
+          thumbStrip.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('.pdp-thumb');
+            if (!btn) return;
+            const nextSrc = btn.getAttribute('data-src');
+            if (!nextSrc || mainImg.getAttribute('src') === nextSrc) return;
+            thumbStrip.querySelectorAll('.pdp-thumb').forEach(function (t) { t.classList.remove('active'); });
+            btn.classList.add('active');
+            mainImg.style.opacity = '0.35';
+            setTimeout(function () {
+              mainImg.src = nextSrc;
+              mainImg.style.opacity = '1';
+            }, 130);
+          });
+        }
+
+        if (mainWrap && mainImg) {
+          mainWrap.addEventListener('mouseenter', function () {
+            if (window.innerWidth < 992) return;
+            mainWrap.classList.add('zoomed');
+          });
+          mainWrap.addEventListener('mousemove', function (ev) {
+            if (window.innerWidth < 992) return;
+            const rect = mainWrap.getBoundingClientRect();
+            const x = Math.max(0, Math.min(100, ((ev.clientX - rect.left) / rect.width) * 100));
+            const y = Math.max(0, Math.min(100, ((ev.clientY - rect.top) / rect.height) * 100));
+            mainImg.style.transformOrigin = `${x.toFixed(2)}% ${y.toFixed(2)}%`;
+          });
+          mainWrap.addEventListener('mouseleave', function () {
+            mainWrap.classList.remove('zoomed');
+            mainImg.style.transformOrigin = 'center center';
+          });
+        }
+
+        // Related Products (4 items = 2 clean rows of 2 on desktop & mobile)
+        const related = all.filter(function (p) { return p.id !== prod.id; }).slice(0, 4);
         const relSec = document.getElementById('relatedSection');
         const relGrid = document.getElementById('relatedProductsGrid');
         if (relSec && relGrid && related.length) {
           relSec.style.display = 'block';
           relGrid.innerHTML = related.map(function (p) {
             const href = `product.html?slug=${encodeURIComponent(p.slug || p.id)}`;
+            const relGallery = Array.isArray(p.images) && p.images.length ? p.images : [p.image || 'assets/images/shop/prod-flatlay.jpg'];
+            const pImg = p.image || relGallery[0];
+            const sImg = relGallery.find(function (u) { return u && u !== pImg; }) || '';
             return `
               <article class="product-card">
                 <a href="${href}" class="product-card-media" aria-label="${esc(p.name)}">
-                  <img src="${esc(p.image || 'assets/images/clinic-care.jpg')}" alt="${esc(p.name)}" loading="lazy" width="520" height="520">
+                  <img class="card-hover-primary" src="${esc(pImg)}" alt="${esc(p.name)}" loading="lazy" width="900" height="900">
+                  ${sImg ? `<img class="card-hover-secondary" src="${esc(sImg)}" alt="" aria-hidden="true" loading="lazy" width="900" height="900">` : ''}
                 </a>
                 <div class="product-card-body">
                   <div class="product-meta-line"><span>${esc(p.category)}</span><span class="product-size">${esc(p.size || '')}</span></div>
@@ -177,7 +239,7 @@
                   <div class="product-price-row"><span class="product-price tabular">${fmtRs(p.price)}</span></div>
                   <div class="product-card-actions">
                     <button type="button" class="btn btn-primary btn-sm" onclick="SiteUI.quickAddToCart(${p.id}, 1)">Add to Bag</button>
-                    <a href="${href}" class="btn btn-outline btn-sm">Details</a>
+                    <a href="${href}" class="btn btn-outline btn-sm">View</a>
                   </div>
                 </div>
               </article>

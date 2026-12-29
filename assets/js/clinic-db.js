@@ -497,7 +497,13 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         compare_price: 2850,
         stock: 24,
         badge: 'Best Seller',
-        image: 'assets/images/clinic-care.jpg',
+        image: 'assets/images/shop/prod-bottle-set.jpg',
+        images: [
+          'assets/images/shop/prod-bottle-set.jpg',
+          'assets/images/shop/prod-cream-gold.jpg',
+          'assets/images/shop/prod-flatlay.jpg',
+          'assets/images/clinic-care.jpg',
+        ],
         skin_type: 'All Skin Types · Acne-Prone Safe',
         short_desc: 'Zero-white-cast broad-spectrum clinical sunscreen enriched with Centella Asiatica, Vitamin C, and Vitamin E.',
         description: 'Formulated specifically for humid South Asian climates and post-procedure skin. Soleil Defense SPF 50+ PA+++ shields against UVA, UVB, and visible light without greasy residue or pore congestion, making daily reapplication effortless.',
@@ -518,7 +524,13 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         compare_price: 3200,
         stock: 18,
         badge: 'Clinic Choice',
-        image: 'assets/images/clinic-hero.jpg',
+        image: 'assets/images/shop/prod-cream-gold.jpg',
+        images: [
+          'assets/images/shop/prod-cream-gold.jpg',
+          'assets/images/shop/prod-cream-silk.jpg',
+          'assets/images/shop/prod-flatlay.jpg',
+          'assets/images/clinic-care.jpg',
+        ],
         skin_type: 'Dry, Sensitive & Post-Peel Skin',
         short_desc: 'Triple-ceramide and panthenol cream that restores compromised lipid barriers and calms redness overnight.',
         description: 'Designed for skin recovering from retinoids, chemical peels, or environmental dryness. Mimics natural skin lipids with bio-identical ceramides (NP, AP, EOP), cholesterol, and 5% panthenol for deep, breathable hydration.',
@@ -539,7 +551,13 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         compare_price: 3750,
         stock: 14,
         badge: 'Best Seller',
-        image: 'assets/images/clinic-care.jpg',
+        image: 'assets/images/shop/prod-serum-amber.jpg',
+        images: [
+          'assets/images/shop/prod-serum-amber.jpg',
+          'assets/images/shop/prod-serum-linen.jpg',
+          'assets/images/shop/prod-flatlay.jpg',
+          'assets/images/clinic-care.jpg',
+        ],
         skin_type: 'Dull, Uneven & Sun-Damaged Skin',
         short_desc: 'Stabilized L-Ascorbic Acid with Ferulic Acid and Vitamin E to visibly brighten dullness and defend against UV free radicals.',
         description: 'Our dermatologist-favorite antioxidant serum targets stubborn dullness, post-summer tan, and early photoaging. Stabilized at optimal clinical pH so it absorbs swiftly without stickiness.',
@@ -560,7 +578,13 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         compare_price: 0,
         stock: 16,
         badge: 'Oil Control',
-        image: 'assets/images/clinic-suite.jpg',
+        image: 'assets/images/shop/prod-serum-frosted.jpg',
+        images: [
+          'assets/images/shop/prod-serum-frosted.jpg',
+          'assets/images/shop/prod-serum-linen.jpg',
+          'assets/images/shop/prod-bottle-set.jpg',
+          'assets/images/clinic-care.jpg',
+        ],
         skin_type: 'Oily, Combination & Blemish-Prone',
         short_desc: 'Balances excess sebum, minimizes enlarged pore appearance, and calms active breakout redness.',
         description: 'A lightweight, fragrance-free clinical formula pairing 10% pharmaceutical-grade Niacinamide with 1% Zinc PCA to refine skin texture, regulate T-zone shine, and fade post-acne blotchiness.',
@@ -581,7 +605,13 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         compare_price: 0,
         stock: 20,
         badge: 'Daily Essential',
-        image: 'assets/images/clinic-hero.jpg',
+        image: 'assets/images/shop/prod-cleanser-pump.jpg',
+        images: [
+          'assets/images/shop/prod-cleanser-pump.jpg',
+          'assets/images/shop/prod-bottle-set.jpg',
+          'assets/images/shop/prod-flatlay.jpg',
+          'assets/images/clinic-hero.jpg',
+        ],
         skin_type: 'All Skin Types · Sensitive Safe',
         short_desc: 'Soap-free pH 5.5 gel cleanser that lifts sunscreen, excess oil, and urban dust without stripping natural moisture.',
         description: 'Harsh foaming face washes trigger rebound oiliness and barrier irritation. This silky amino-acid surfactant gel leaves skin supple, clean, and balanced before active serums or clinic treatments.',
@@ -602,7 +632,13 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         compare_price: 2300,
         stock: 12,
         badge: 'Laser Safe',
-        image: 'assets/images/clinic-suite.jpg',
+        image: 'assets/images/shop/prod-cream-silk.jpg',
+        images: [
+          'assets/images/shop/prod-cream-silk.jpg',
+          'assets/images/shop/prod-bottle-set.jpg',
+          'assets/images/clinic-suite.jpg',
+          'assets/images/clinic-care.jpg',
+        ],
         skin_type: 'Post-Laser, PRP & Reactive Skin',
         short_desc: 'Cooling, alcohol-free recovery gel designed for immediate calm after Q-Switch laser, diode hair removal, or microneedling.',
         description: 'Recommended directly in our Wah Cantt treatment suites following energy-based procedures. High-purity Centella Asiatica and Bisabolol cool thermal redness while maintaining a clean, non-occlusive shield.',
@@ -623,7 +659,13 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         compare_price: 4100,
         stock: 15,
         badge: 'Night Care',
-        image: 'assets/images/clinic-care.jpg',
+        image: 'assets/images/shop/prod-cleanser-pump.jpg',
+        images: [
+          'assets/images/shop/prod-cleanser-pump.jpg',
+          'assets/images/shop/prod-cream-gold.jpg',
+          'assets/images/shop/prod-cream-silk.jpg',
+          'assets/images/clinic-care.jpg',
+        ],
         skin_type: 'Fine Lines, Texture & Mature Skin',
         short_desc: 'Slow-release encapsulated retinol buffered with signal peptides and ceramides for smooth renewal without peeling.',
         description: 'Engineered for progressive collagen support and refined skin tone. Encapsulation delivers retinol steadily overnight to soften fine lines and sun damage while minimizing retinoid irritation.',
@@ -644,7 +686,13 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         compare_price: 0,
         stock: 19,
         badge: 'Melasma Care',
-        image: 'assets/images/clinic-hero.jpg',
+        image: 'assets/images/shop/prod-serum-linen.jpg',
+        images: [
+          'assets/images/shop/prod-serum-linen.jpg',
+          'assets/images/shop/prod-serum-amber.jpg',
+          'assets/images/shop/prod-flatlay.jpg',
+          'assets/images/clinic-care.jpg',
+        ],
         skin_type: 'Melasma, Redness & Post-Acne Marks',
         short_desc: 'Dermatologist-trusted azelaic suspension that gently fades stubborn dark patches, post-acne spots, and redness.',
         description: 'A gentle yet high-impact brightening emulsion suitable for melanin-rich skin tones. Calmly inhibits uneven pigment signaling while unclogging congested pores and soothing rosacea-prone cheeks.',
@@ -665,7 +713,13 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         compare_price: 2750,
         stock: 22,
         badge: 'Hydration',
-        image: 'assets/images/clinic-suite.jpg',
+        image: 'assets/images/shop/prod-serum-frosted.jpg',
+        images: [
+          'assets/images/shop/prod-serum-frosted.jpg',
+          'assets/images/shop/prod-cream-silk.jpg',
+          'assets/images/shop/prod-serum-linen.jpg',
+          'assets/images/clinic-care.jpg',
+        ],
         skin_type: 'Dehydrated & Combination Skin',
         short_desc: 'Multi-molecular hyaluronic acid complex with Vitamin B5 for instant glass-skin bounce and long-lasting hydration.',
         description: 'Combines low, medium, and high molecular weights of hyaluronic acid to draw moisture across multiple surface layers without heaviness—ideal underneath daily makeup or clinical sunscreens.',
@@ -686,7 +740,13 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         compare_price: 0,
         stock: 25,
         badge: 'New Arrival',
-        image: 'assets/images/clinic-care.jpg',
+        image: 'assets/images/shop/prod-flatlay.jpg',
+        images: [
+          'assets/images/shop/prod-flatlay.jpg',
+          'assets/images/shop/prod-cream-gold.jpg',
+          'assets/images/shop/prod-cream-silk.jpg',
+          'assets/images/clinic-care.jpg',
+        ],
         skin_type: 'Delicate Eye & Lip Contours',
         short_desc: 'Fragrance-free cushion balm with caffeine, peptides, and botanical squalane to soften dry lips and brighten tired under-eyes.',
         description: 'A refined clinical beauty staple that restores smoothness to chapped lips and delicate orbital skin without stinging or heaviness. Leaves a soft satin sheen suitable for bare-skin days or under concealer.',
@@ -758,7 +818,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
     const inTwoDays = offsetDateISO(2);
     const now = new Date().toISOString();
     return {
-      version: 3,
+      version: 4,
       updatedAt: now,
       nextIds: {
         patients: 4,
@@ -1029,6 +1089,31 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
             });
             parsed.nextIds.products = Math.max(Number(parsed.nextIds.products || 1), parsed.products.length + 1, 11);
             parsed.version = 3;
+            migrated = true;
+          }
+          // Seamlessly upgrade v3 users to v4 multi-image product studio galleries
+          if ((parsed.version || 1) < 4) {
+            const studioDefaults = defaultProducts();
+            const defById = {};
+            studioDefaults.forEach(function (d) { defById[d.id] = d; });
+            const legacyPaths = ['assets/images/clinic-care.jpg', 'assets/images/clinic-hero.jpg', 'assets/images/clinic-suite.jpg'];
+            parsed.products.forEach(function (p) {
+              const def = defById[Number(p.id)];
+              if (def) {
+                // Upgrade untouched legacy placeholder images to dedicated studio product photography
+                if (!p.image || legacyPaths.includes(p.image)) {
+                  p.image = def.image;
+                }
+                if (!Array.isArray(p.images) || p.images.length < 2) {
+                  p.images = [p.image].concat(def.images.filter(function (img) { return img !== p.image; }));
+                }
+              } else {
+                if (!Array.isArray(p.images) || !p.images.length) {
+                  p.images = [p.image || 'assets/images/shop/prod-flatlay.jpg'];
+                }
+              }
+            });
+            parsed.version = 4;
             migrated = true;
           }
           if (!Array.isArray(parsed.expense_categories) || !parsed.expense_categories.length) {
@@ -1459,9 +1544,15 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       const state = loadState();
       const cleanName = String(data.name || '').trim();
       const cleanSlug = String(data.slug || '').trim() || slugify(cleanName);
+      const primaryImg = String(data.image || 'assets/images/shop/prod-flatlay.jpg').trim();
+      const cleanImages = Array.isArray(data.images) && data.images.length
+        ? Array.from(new Set([primaryImg].concat(data.images.map(function (u) { return String(u || '').trim(); }).filter(Boolean))))
+        : null;
       if (data.id) {
         const idx = state.products.findIndex(function (p) { return Number(p.id) === Number(data.id); });
         if (idx >= 0) {
+          const prevImages = Array.isArray(state.products[idx].images) ? state.products[idx].images : [state.products[idx].image || primaryImg];
+          const mergedImages = cleanImages || Array.from(new Set([primaryImg].concat(prevImages.filter(Boolean))));
           state.products[idx] = Object.assign({}, state.products[idx], data, {
             id: Number(data.id),
             name: cleanName || state.products[idx].name,
@@ -1470,6 +1561,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
             price: Number(data.price || 0),
             compare_price: Number(data.compare_price || 0),
             stock: Math.max(0, Number(data.stock || 0)),
+            image: primaryImg,
+            images: mergedImages,
             showOnWeb: data.showOnWeb !== false,
             featured: Boolean(data.featured),
           });
@@ -1489,7 +1582,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         compare_price: Number(data.compare_price || 0),
         stock: Math.max(0, Number(data.stock || 0)),
         badge: String(data.badge || '').trim(),
-        image: String(data.image || 'assets/images/clinic-care.jpg').trim(),
+        image: primaryImg,
+        images: cleanImages || [primaryImg, 'assets/images/shop/prod-flatlay.jpg', 'assets/images/clinic-care.jpg'],
         skin_type: String(data.skin_type || 'All Skin Types').trim(),
         short_desc: String(data.short_desc || '').trim(),
         description: String(data.description || '').trim(),
@@ -2263,7 +2357,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       const currentSettings = loadState().settings;
       const currentBlogs = loadState().blogs || defaultBlogs();
       const fresh = {
-        version: 3,
+        version: 4,
         updatedAt: new Date().toISOString(),
         nextIds: { patients: 1, doctors: 2, services: 15, appointments: 1, sessions: 1, products: 1, orders: 1, invoices: 1, employees: 1, expenses: 1, attendance: 1, blogs: currentBlogs.length + 1 },
         settings: currentSettings,

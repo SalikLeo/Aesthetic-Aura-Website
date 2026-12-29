@@ -158,10 +158,14 @@
           const href = `product.html?slug=${encodeURIComponent(p.slug || p.id)}`;
           const inStock = Number(p.stock || 0) > 0;
           const hasDiscount = Number(p.compare_price || 0) > Number(p.price || 0);
+          const gallery = Array.isArray(p.images) && p.images.length ? p.images : [p.image || 'assets/images/shop/prod-flatlay.jpg'];
+          const primaryImg = p.image || gallery[0];
+          const secondaryImg = gallery.find(function (u) { return u && u !== primaryImg; }) || '';
           return `
             <article class="product-card">
               <a href="${href}" class="product-card-media" aria-label="${esc(p.name)}">
-                <img src="${esc(p.image || 'assets/images/clinic-care.jpg')}" alt="${esc(p.name)}" loading="lazy" width="520" height="520">
+                <img class="card-hover-primary" src="${esc(primaryImg)}" alt="${esc(p.name)}" loading="lazy" width="900" height="900">
+                ${secondaryImg ? `<img class="card-hover-secondary" src="${esc(secondaryImg)}" alt="" aria-hidden="true" loading="lazy" width="900" height="900">` : ''}
                 ${!inStock ? '<span class="product-badge product-badge-soldout">Out of Stock</span>' : (p.badge ? `<span class="product-badge">${esc(p.badge)}</span>` : '')}
               </a>
               <div class="product-card-body">
@@ -179,7 +183,7 @@
                   ${inStock
                     ? `<button type="button" class="btn btn-primary btn-sm" onclick="SiteUI.quickAddToCart(${p.id}, 1)">Add to Bag</button>`
                     : `<button type="button" class="btn btn-outline btn-sm" disabled style="opacity:0.55; cursor:not-allowed;">Out of Stock</button>`}
-                  <a href="${href}" class="btn btn-outline btn-sm">Details</a>
+                  <a href="${href}" class="btn btn-outline btn-sm">View</a>
                 </div>
               </div>
             </article>

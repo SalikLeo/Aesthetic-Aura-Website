@@ -2100,7 +2100,7 @@
           </div>
 
           <div class="field full">
-            <label>Product Photo (Upload Image File or Choose Preset)</label>
+            <label>Primary Product Photo (Upload Image File or Choose Studio Preset)</label>
             <div class="blog-upload-box">
               <img id="prodImgPreview" src="${esc(resolveAdminImg(state.prodDraftImage))}" alt="Product preview" class="blog-upload-thumb">
               <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px;">
@@ -2109,13 +2109,18 @@
                     Upload Product Photo
                     <input type="file" accept="image/*" style="display:none;" onchange="AAAdmin.handleProductImageUpload(this)">
                   </label>
-                  <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setProdPresetImg('assets/images/clinic-care.jpg')">Skincare</button>
-                  <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setProdPresetImg('assets/images/clinic-hero.jpg')">Studio</button>
-                  <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setProdPresetImg('assets/images/clinic-suite.jpg')">Suite</button>
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setProdPresetImg('assets/images/shop/prod-serum-amber.jpg')">Amber Serum</button>
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setProdPresetImg('assets/images/shop/prod-cream-gold.jpg')">Cream Jar</button>
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setProdPresetImg('assets/images/shop/prod-bottle-set.jpg')">Sunscreen</button>
                 </div>
                 <input id="prodImageUrlInput" name="image" class="input" style="font-size:12.5px;" placeholder="Or paste image URL / path" value="${esc(state.prodDraftImage)}" oninput="AAAdmin.previewProdUrl(this.value)">
               </div>
             </div>
+          </div>
+
+          <div class="field full">
+            <label>Additional Gallery Photos (One path/URL per line — shown in product thumbnail gallery)</label>
+            <textarea name="gallery_images" class="textarea" style="min-height:68px; font-size:12.5px;" placeholder="assets/images/shop/prod-flatlay.jpg&#10;assets/images/clinic-care.jpg">${esc(p && Array.isArray(p.images) ? p.images.filter(function (u) { return u && u !== p.image; }).join('\n') : 'assets/images/shop/prod-flatlay.jpg\nassets/images/clinic-care.jpg')}</textarea>
           </div>
 
           <div class="field full">
@@ -2184,6 +2189,11 @@
     const fd = new FormData(f);
     if (!String(fd.get('name') || '').trim()) { toast('Product name required', 'error'); return; }
     const id = fd.get('id') ? Number(fd.get('id')) : null;
+    const primaryImg = String(fd.get('image') || state.prodDraftImage || 'assets/images/shop/prod-flatlay.jpg').trim();
+    const extraImgs = String(fd.get('gallery_images') || '')
+      .split(/\r?\n/)
+      .map(function (s) { return s.trim(); })
+      .filter(Boolean);
     const payload = {
       id: id,
       name: String(fd.get('name') || '').trim(),
@@ -2195,7 +2205,8 @@
       stock: Number(fd.get('stock') || 0),
       badge: String(fd.get('badge') || '').trim(),
       skin_type: String(fd.get('skin_type') || '').trim(),
-      image: String(fd.get('image') || state.prodDraftImage || 'assets/images/clinic-care.jpg').trim(),
+      image: primaryImg,
+      images: [primaryImg].concat(extraImgs),
       short_desc: String(fd.get('short_desc') || '').trim(),
       description: String(fd.get('description') || '').trim(),
       ingredients: String(fd.get('ingredients') || '').trim(),
