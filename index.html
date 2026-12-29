@@ -197,76 +197,16 @@
       </div>
     </section>
 
-    <!-- ═══ 4. CLINICAL SPECIALTIES SHOWCASE ═════════════════════════ -->
-    <section class="section section-white" id="specialties">
-      <div class="site-container">
-        <div class="section-head">
-          <div>
-            <h2 class="section-title">Clinical Specialties</h2>
-            <p class="section-sub">Three dedicated pillars of medical dermatology, calibrated laser care, and conservative aesthetic restoration under one roof in Wah Cantt.</p>
-          </div>
-          <a href="treatments.html" class="btn btn-outline btn-sm">Explore Full Menu</a>
-        </div>
-
-        <div class="specialties-grid" id="homeSpecialtiesGrid">
-          <article class="specialty-card">
-            <div class="specialty-media">
-              <img src="assets/images/clinic-care.jpg" alt="Dermatology consultation desk and clinical skincare formulations" loading="lazy" width="960" height="720">
-            </div>
-            <div class="specialty-body">
-              <span class="specialty-count tabular" data-spec-count="dermatology">5 Protocols</span>
-              <h3 class="specialty-title">Clinical Dermatology &amp; Facials</h3>
-              <p class="specialty-desc">Evidence-based acne therapy, melasma and pigmentation control, medical chemical peels, and zero-downtime Signature HydraFacials.</p>
-              <a href="treatments.html?dept=Clinical%20Dermatology" class="treatment-link">
-                <span>View Dermatology Protocols</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-              </a>
-            </div>
-          </article>
-
-          <article class="specialty-card">
-            <div class="specialty-media">
-              <img src="assets/images/clinic-suite.jpg" alt="Aesthetic Aura laser and medical aesthetic treatment suite" loading="lazy" width="960" height="720">
-            </div>
-            <div class="specialty-body">
-              <span class="specialty-count tabular" data-spec-count="laser">3 Protocols</span>
-              <h3 class="specialty-title">Advanced Laser Medicine</h3>
-              <p class="specialty-desc">Precision Q-Switch laser toning, Black Doll carbon peels, and diode laser hair reduction calibrated specifically for South Asian skin tones.</p>
-              <a href="treatments.html?dept=Laser%20Treatments" class="treatment-link">
-                <span>View Laser Protocols</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-              </a>
-            </div>
-          </article>
-
-          <article class="specialty-card">
-            <div class="specialty-media">
-              <img src="assets/images/clinic-hero.jpg" alt="Aesthetic Aura Clinic serene reception and consultation lounge" loading="lazy" width="960" height="720">
-            </div>
-            <div class="specialty-body">
-              <span class="specialty-count tabular" data-spec-count="restoration">6 Protocols</span>
-              <h3 class="specialty-title">Skin, Hair &amp; Aesthetic Restoration</h3>
-              <p class="specialty-desc">Autologous PRP microneedling for face and scalp, whitening mesotherapy, IV antioxidant drips, and conservative medical injectables.</p>
-              <a href="treatments.html?dept=Skin%20Rejuvenation" class="treatment-link">
-                <span>View Restoration Protocols</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-              </a>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══ 4. SIGNATURE TREATMENTS BENTO + LIVE CATEGORY FILTER ══════ -->
-    <section class="section section-porcelain" id="treatments">
+    <!-- ═══ 4. CLINICAL SPECIALTIES & SIGNATURE TREATMENTS ═══════════ -->
+    <section class="section section-white" id="treatments">
       <div class="site-container">
         <div class="gs-section-rule" aria-hidden="true"></div>
         <div class="section-head">
           <div>
-            <h2 class="section-title">Signature Clinic Treatments</h2>
-            <p class="section-sub">Filter by specialty to preview our most requested procedures. Every plan begins with a clinical skin assessment by Dr. Maryum Qazi.</p>
+            <h2 class="section-title">Clinical Specialties &amp; Treatments</h2>
+            <p class="section-sub">Medical dermatology, calibrated laser care, and aesthetic restoration by Dr. Maryum Qazi. Filter by specialty to preview our signature protocols.</p>
           </div>
-          <a href="treatments.html" class="btn btn-outline btn-sm">View All Treatments</a>
+          <a href="treatments.html" class="btn btn-outline btn-sm">Explore All Treatments</a>
         </div>
 
         <div class="filter-pills" id="homeBentoFilters" role="tablist" aria-label="Filter treatments by specialty" style="margin-bottom:28px;"></div>
@@ -1077,26 +1017,6 @@
         return 'assets/images/clinic-hero.jpg';
       }
 
-      function renderSpecialtyCounts() {
-        if (!window.ClinicDB) return;
-        const all = window.ClinicDB.getServices(true);
-        const dermCount = all.filter(function (s) {
-          return s.department === 'Clinical Dermatology' || s.department === 'Facials & Glow';
-        }).length;
-        const laserCount = all.filter(function (s) {
-          return s.department === 'Laser Treatments';
-        }).length;
-        const restCount = all.filter(function (s) {
-          return s.department === 'Skin Rejuvenation' || s.department === 'Injectables' || s.department === 'Hair Restoration';
-        }).length;
-
-        const map = { dermatology: dermCount, laser: laserCount, restoration: restCount };
-        Object.keys(map).forEach(function (k) {
-          const el = document.querySelector(`[data-spec-count="${k}"]`);
-          if (el) el.textContent = `${map[k]} ${map[k] === 1 ? 'Protocol' : 'Protocols'}`;
-        });
-      }
-
       function renderBentoTreatments() {
         const filtersEl = document.getElementById('homeBentoFilters');
         const bentoEl = document.getElementById('homeTreatmentsBento');
@@ -1344,7 +1264,6 @@
 
       function renderAllDynamic() {
         renderHomeShop();
-        renderSpecialtyCounts();
         renderBentoTreatments();
         renderHomeBlogs();
       }
