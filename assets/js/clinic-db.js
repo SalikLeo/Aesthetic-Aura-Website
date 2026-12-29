@@ -313,6 +313,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Facials & Glow',
         cost: 8000,
         duration: '45 min',
+        image: 'assets/images/treatments/signature-hydrafacial.jpg',
         description: 'Deep medical-grade pore cleansing, gentle exfoliation, hydration infusion, and barrier radiance with zero downtime.',
         featured: true,
         showOnWeb: true,
@@ -324,6 +325,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Skin Rejuvenation',
         cost: 12000,
         duration: '60 min',
+        image: 'assets/images/treatments/prp-face-microneedling.jpg',
         description: 'Autologous platelet-rich plasma paired with medical microneedling to boost collagen, refine pores, soften acne scars, and restore texture.',
         featured: true,
         showOnWeb: true,
@@ -335,6 +337,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Clinical Dermatology',
         cost: 6000,
         duration: '40 min',
+        image: 'assets/images/treatments/acne-scar-solution.jpg',
         description: 'Personalized dermatologist-led protocol targeting active breakouts, excess sebum, clogged pores, and post-acne scarring.',
         featured: true,
         showOnWeb: true,
@@ -346,6 +349,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Clinical Dermatology',
         cost: 7500,
         duration: '45 min',
+        image: 'assets/images/treatments/pigmentation-dark-spots.jpg',
         description: 'Targeted brightening and melasma protocols to reduce sun spots, hormonal pigmentation, and uneven tone safely.',
         featured: true,
         showOnWeb: true,
@@ -357,6 +361,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Laser Treatments',
         cost: 9000,
         duration: '35 min',
+        image: 'assets/images/treatments/q-switch-laser-toning.jpg',
         description: 'Precision non-ablative laser toning for stubborn pigmentation, dullness, freckles, and overall skin clarity.',
         featured: true,
         showOnWeb: true,
@@ -368,6 +373,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Hair Restoration',
         cost: 11000,
         duration: '50 min',
+        image: 'assets/images/treatments/prp-hair-microneedling.jpg',
         description: 'Targeted scalp growth-factor therapy to strengthen hair follicles, reduce shedding, and improve density.',
         featured: true,
         showOnWeb: true,
@@ -379,6 +385,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Laser Treatments',
         cost: 8500,
         duration: '45 min',
+        image: 'assets/images/treatments/black-doll-carbon-laser.jpg',
         description: 'Activated carbon peel paired with Q-Switch laser for deep oil control, tightened pores, and immediate smoothness.',
         featured: false,
         showOnWeb: true,
@@ -390,6 +397,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Laser Treatments',
         cost: 10000,
         duration: '45 min',
+        image: 'assets/images/treatments/laser-hair-removal.jpg',
         description: 'Safe, comfortable diode laser reduction tailored to South Asian skin tones with calibrated energy tracking each session.',
         featured: false,
         showOnWeb: true,
@@ -401,6 +409,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Facials & Glow',
         cost: 9500,
         duration: '50 min',
+        image: 'assets/images/treatments/bb-glow-facial.jpg',
         description: 'Gentle nano-infusion brightening serum facial for a soft, luminous, even-toned complexion.',
         featured: false,
         showOnWeb: true,
@@ -412,6 +421,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Skin Rejuvenation',
         cost: 8500,
         duration: '40 min',
+        image: 'assets/images/treatments/whitening-mesotherapy.jpg',
         description: 'Micro-infusion of medical antioxidants, vitamins, and hyaluronic acid to revitalize dull, tired skin.',
         featured: false,
         showOnWeb: true,
@@ -423,6 +433,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Clinical Dermatology',
         cost: 6500,
         duration: '30 min',
+        image: 'assets/images/treatments/chemical-peeling.jpg',
         description: 'Dermatologist-formulated AHA, BHA, or TCA peels calibrated to renew skin surface, clear congestion, and fade marks.',
         featured: false,
         showOnWeb: true,
@@ -434,6 +445,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Injectables',
         cost: 28000,
         duration: '45 min',
+        image: 'assets/images/treatments/botox-dermal-fillers.jpg',
         description: 'Natural, conservative medical aesthetics by Dr. Maryum Qazi to soften expression lines and restore facial harmony.',
         featured: false,
         showOnWeb: true,
@@ -445,6 +457,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Skin Rejuvenation',
         cost: 12000,
         duration: '45 min',
+        image: 'assets/images/treatments/iv-glowing-drips.jpg',
         description: 'Clinically supervised antioxidant and vitamin infusions supporting skin luminosity and hydration from within.',
         featured: false,
         showOnWeb: true,
@@ -456,6 +469,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: 'Injectables',
         cost: 15000,
         duration: '40 min',
+        image: 'assets/images/treatments/eye-booster-fat-dissolving.jpg',
         description: 'Specialized under-eye rejuvenation for dark circles and fine lines, or targeted contouring injections.',
         featured: false,
         showOnWeb: true,
@@ -1156,7 +1170,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
     const inTwoDays = offsetDateISO(2);
     const now = new Date().toISOString();
     return {
-      version: 9,
+      version: 10,
       updatedAt: now,
       nextIds: {
         patients: 4,
@@ -1493,6 +1507,22 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           if ((parsed.version || 1) < 9) {
             (parsed.products || []).forEach(function (prod) { if (prod && 'sku' in prod) delete prod.sku; });
             parsed.version = 9;
+            migrated = true;
+          }
+          // Migration v10: add treatment card image paths to all existing services
+          if ((parsed.version || 1) < 10) {
+            const defSvcs = defaultServices();
+            const imgByName = {};
+            const imgById = {};
+            defSvcs.forEach(function (ds) {
+              imgById[Number(ds.id)] = ds.image;
+              imgByName[String(ds.name || '').toLowerCase()] = ds.image;
+            });
+            (parsed.services || []).forEach(function (sv) {
+              if (!sv || sv.image) return;
+              sv.image = imgByName[String(sv.name || '').toLowerCase()] || imgById[Number(sv.id)] || 'assets/images/clinic-care.jpg';
+            });
+            parsed.version = 10;
             migrated = true;
           }
           if (!Array.isArray(parsed.expense_categories) || !parsed.expense_categories.length) {
@@ -1899,6 +1929,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         department: String(data.department || 'Clinical Dermatology').trim(),
         cost: Number(data.cost || 0),
         duration: String(data.duration || '45 min').trim(),
+        image: String(data.image || 'assets/images/clinic-care.jpg').trim(),
         description: String(data.description || '').trim(),
         featured: Boolean(data.featured),
         showOnWeb: data.showOnWeb !== false,

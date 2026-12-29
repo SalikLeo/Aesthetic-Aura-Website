@@ -1816,6 +1816,35 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   gap: 12px;
   transition: border-color 0.25s var(--ease-out), transform 0.28s var(--ease-out), box-shadow 0.28s var(--ease-out);
 }
+.treatment-card.has-media {
+  padding: 0;
+  gap: 0;
+}
+.treatment-card-media {
+  display: block;
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--bg-stone);
+  border-bottom: 1px solid var(--border-hairline);
+}
+.treatment-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.72s var(--ease-out);
+}
+.treatment-card:hover .treatment-card-media img {
+  transform: scale(1.045);
+}
+.treatment-card-body {
+  padding: 20px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  flex: 1;
+}
 
 .section-porcelain .treatment-card {
   background: var(--bg-white);
@@ -3579,6 +3608,21 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
+}
+.bento-subgrid .treatment-card-media {
+  aspect-ratio: 16 / 9;
+}
+.bento-subgrid .treatment-card-body {
+  padding: 16px 18px 18px;
+  gap: 9px;
+}
+.bento-subgrid .treatment-desc {
+  font-size: 13.5px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .bento-subgrid .treatment-meta-row {
   gap: 6px;

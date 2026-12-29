@@ -1045,7 +1045,7 @@
 
         bentoEl.innerHTML = `
           <article class="bento-featured">
-            <img src="${esc(getBentoImageForDept(lead.department))}" alt="${esc(lead.name)}" loading="lazy" width="760" height="900">
+            <img src="${esc(lead.image || getBentoImageForDept(lead.department))}" alt="${esc(lead.name)}" loading="lazy" width="760" height="900">
             <div class="bento-featured-scrim" aria-hidden="true"></div>
             <div class="bento-featured-content">
               <div class="bento-featured-meta">
@@ -1061,18 +1061,24 @@
 
           <div class="bento-subgrid">
             ${subCards.map(function (s) {
+              const sImg = s.image || getBentoImageForDept(s.department);
               return `
-                <article class="treatment-card">
-                  <div class="treatment-meta-row">
-                    <span>${esc(s.department || 'Dermatology')}</span>
-                    <span class="treatment-duration tabular">${esc(s.duration || '45 min')}</span>
-                  </div>
-                  <h3 class="treatment-name">${esc(s.name)}</h3>
-                  <p class="treatment-desc">${esc(s.description || 'Personalized clinical protocol supervised by Dr. Maryum Qazi.')}</p>
-                  <a href="book.html?service=${encodeURIComponent(s.name)}" class="treatment-link">
-                    <span>Book Appointment</span>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                <article class="treatment-card has-media">
+                  <a href="book.html?service=${encodeURIComponent(s.name)}" class="treatment-card-media" aria-label="${esc(s.name)}">
+                    <img src="${esc(sImg)}" alt="${esc(s.name)}" loading="lazy" width="800" height="533">
                   </a>
+                  <div class="treatment-card-body">
+                    <div class="treatment-meta-row">
+                      <span>${esc(s.department || 'Dermatology')}</span>
+                      <span class="treatment-duration tabular">${esc(s.duration || '45 min')}</span>
+                    </div>
+                    <h3 class="treatment-name">${esc(s.name)}</h3>
+                    <p class="treatment-desc">${esc(s.description || 'Personalized clinical protocol supervised by Dr. Maryum Qazi.')}</p>
+                    <a href="book.html?service=${encodeURIComponent(s.name)}" class="treatment-link">
+                      <span>Book Appointment</span>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </a>
+                  </div>
                 </article>
               `;
             }).join('')}
