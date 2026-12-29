@@ -1585,6 +1585,10 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 }
 .ms-mode-btn.active {
   color: #FAF8F5;
+  background: var(--ink-navy);
+}
+.ms-mode-switch.is-ready .ms-mode-btn.active {
+  background: transparent;
 }
 
 /* Bottom Slider Navigation Bar */

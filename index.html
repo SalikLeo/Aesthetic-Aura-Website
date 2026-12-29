@@ -1035,6 +1035,9 @@
         heroEl.dataset.mode = heroMode;
         syncTabLabels();
         applyMeta(0, false);
+        positionIndicator(currentIdx);
+        positionModeThumb();
+        if (modeSwitch) modeSwitch.classList.add('is-ready');
         setTimeout(function () {
           positionIndicator(currentIdx);
           positionModeThumb();
