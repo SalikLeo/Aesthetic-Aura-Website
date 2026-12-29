@@ -488,6 +488,7 @@
     }
 
     listEl.innerHTML = totals.items.map(function (it) {
+      const vArg = encodeURIComponent(it.variant_size || '');
       return `
         <div class="drawer-item">
           <a href="product.html?slug=${encodeURIComponent(it.slug)}" class="drawer-item-img">
@@ -498,12 +499,12 @@
             <div class="drawer-item-meta">${esc(it.category)}${it.size ? ' · ' + esc(it.size) : ''}</div>
             <div class="drawer-item-bottom">
               <div class="qty-stepper qty-stepper-sm">
-                <button type="button" aria-label="Decrease quantity" onclick="SiteUI.updateDrawerQty(${it.product_id}, ${it.quantity - 1})">&minus;</button>
+                <button type="button" aria-label="Decrease quantity" onclick="SiteUI.updateDrawerQty(${it.product_id}, ${it.quantity - 1}, decodeURIComponent('${vArg}'))">&minus;</button>
                 <span class="tabular">${it.quantity}</span>
-                <button type="button" aria-label="Increase quantity" onclick="SiteUI.updateDrawerQty(${it.product_id}, ${it.quantity + 1})">&plus;</button>
+                <button type="button" aria-label="Increase quantity" onclick="SiteUI.updateDrawerQty(${it.product_id}, ${it.quantity + 1}, decodeURIComponent('${vArg}'))">&plus;</button>
               </div>
               <strong class="tabular">${fmtRs(it.price * it.quantity)}</strong>
-              <button type="button" class="drawer-remove-btn" aria-label="Remove item" onclick="SiteUI.updateDrawerQty(${it.product_id}, 0)">Remove</button>
+              <button type="button" class="drawer-remove-btn" aria-label="Remove item" onclick="SiteUI.updateDrawerQty(${it.product_id}, 0, decodeURIComponent('${vArg}'))">Remove</button>
             </div>
           </div>
         </div>
@@ -521,21 +522,21 @@
     `;
   }
 
-  function quickAddToCart(productId, qty, openDrawer) {
+  function quickAddToCart(productId, qty, openDrawer, variantSize) {
     if (!window.ClinicDB || !window.ClinicDB.addToCart) return;
-    const res = window.ClinicDB.addToCart(productId, qty || 1);
+    const res = window.ClinicDB.addToCart(productId, qty || 1, variantSize || '');
     if (!res.ok) {
       showToast(res.error || 'Could not add item');
       return;
     }
     refreshCartUI();
-    showToast(`Added ${res.product.name} to bag`);
+    showToast(`Added ${res.product.name}${res.variantSize ? ' (' + res.variantSize + ')' : ''} to bag`);
     if (openDrawer !== false) openCartDrawer();
   }
 
-  function updateDrawerQty(productId, qty) {
+  function updateDrawerQty(productId, qty, variantSize) {
     if (!window.ClinicDB) return;
-    window.ClinicDB.updateCartQty(productId, qty);
+    window.ClinicDB.updateCartQty(productId, qty, variantSize || '');
     refreshCartUI();
   }
 

@@ -71,6 +71,7 @@
 
               <div>
                 ${totals.items.map(function (it) {
+                  const vArg = encodeURIComponent(it.variant_size || '');
                   return `
                     <div class="cart-row">
                       <a href="product.html?slug=${encodeURIComponent(it.slug)}" class="cart-row-img">
@@ -83,12 +84,12 @@
                       </div>
                       <div class="cart-row-actions" style="display:flex; flex-direction:column; align-items:flex-end; gap:10px;">
                         <div class="qty-stepper qty-stepper-sm">
-                          <button type="button" aria-label="Decrease quantity" onclick="ClinicDB.updateCartQty(${it.product_id}, ${it.quantity - 1})">&minus;</button>
+                          <button type="button" aria-label="Decrease quantity" onclick="ClinicDB.updateCartQty(${it.product_id}, ${it.quantity - 1}, decodeURIComponent('${vArg}'))">&minus;</button>
                           <span class="tabular">${it.quantity}</span>
-                          <button type="button" aria-label="Increase quantity" onclick="ClinicDB.updateCartQty(${it.product_id}, ${it.quantity + 1})">&plus;</button>
+                          <button type="button" aria-label="Increase quantity" onclick="ClinicDB.updateCartQty(${it.product_id}, ${it.quantity + 1}, decodeURIComponent('${vArg}'))">&plus;</button>
                         </div>
                         <strong class="tabular" style="font-size:16px; color:var(--ink-navy);">${fmtRs(it.price * it.quantity)}</strong>
-                        <button type="button" class="drawer-remove-btn" onclick="ClinicDB.removeFromCart(${it.product_id})">Remove</button>
+                        <button type="button" class="drawer-remove-btn" onclick="ClinicDB.removeFromCart(${it.product_id}, decodeURIComponent('${vArg}'))">Remove</button>
                       </div>
                     </div>
                   `;

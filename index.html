@@ -1140,8 +1140,12 @@
 
         grid.innerHTML = products.map(function (p) {
           const href = `product.html?slug=${encodeURIComponent(p.slug || p.id)}`;
+          const isVar = p.product_type === 'variable' && Array.isArray(p.variants) && p.variants.length > 0;
+          const vPrices = isVar ? p.variants.map(function (v) { return Number(v.price || 0); }) : [];
+          const minV = isVar ? Math.min.apply(null, vPrices) : Number(p.price || 0);
+          const maxV = isVar ? Math.max.apply(null, vPrices) : Number(p.price || 0);
           const inStock = Number(p.stock || 0) > 0;
-          const hasDiscount = Number(p.compare_price || 0) > Number(p.price || 0);
+          const hasDiscount = !isVar && Number(p.compare_price || 0) > Number(p.price || 0);
           const gallery = Array.isArray(p.images) && p.images.length ? p.images : [p.image || 'assets/images/shop/prod-flatlay.jpg'];
           const primaryImg = p.image || gallery[0];
           const secondaryImg = gallery.find(function (u) { return u && u !== primaryImg; }) || '';
@@ -1161,13 +1165,15 @@
                 <h3 class="product-title"><a href="${href}">${esc(p.name)}</a></h3>
                 <p class="product-short-desc">${esc(p.short_desc || p.description || 'Dermatologist-selected skincare formulation.')}</p>
                 <div class="product-price-row">
-                  <span class="product-price tabular">${fmtRs(p.price)}</span>
+                  <span class="product-price tabular">${isVar && maxV > minV ? `From ${fmtRs(minV)}` : fmtRs(p.price)}</span>
                   ${hasDiscount ? `<span class="product-compare tabular">${fmtRs(p.compare_price)}</span>` : ''}
                 </div>
                 <div class="product-card-actions">
-                  ${inStock
-                    ? `<button type="button" class="btn btn-primary btn-sm" onclick="SiteUI.quickAddToCart(${p.id}, 1)">Add to Bag</button>`
-                    : `<button type="button" class="btn btn-outline btn-sm" disabled style="opacity:0.55; cursor:not-allowed;">Out of Stock</button>`}
+                  ${!inStock
+                    ? `<button type="button" class="btn btn-outline btn-sm" disabled style="opacity:0.55; cursor:not-allowed;">Out of Stock</button>`
+                    : (isVar
+                        ? `<a href="${href}" class="btn btn-primary btn-sm">Select Size</a>`
+                        : `<button type="button" class="btn btn-primary btn-sm" onclick="SiteUI.quickAddToCart(${p.id}, 1)">Add to Bag</button>`)}
                   <a href="${href}" class="btn btn-outline btn-sm">View</a>
                 </div>
               </div>

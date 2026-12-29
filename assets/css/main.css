@@ -3772,6 +3772,50 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   flex-wrap: wrap;
   margin-top: 8px;
 }
+.pdp-sizes-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.pdp-sizes-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.pdp-sizes-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pdp-size-btn {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-white);
+  color: var(--ink-navy);
+  font-family: var(--font-btn);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color 0.18s, border-color 0.18s, color 0.18s;
+}
+.pdp-size-btn:hover:not(:disabled) {
+  border-color: var(--ink-navy);
+}
+.pdp-size-btn.active {
+  background: var(--ink-navy);
+  border-color: var(--ink-navy);
+  color: #FAF8F5;
+}
+.pdp-size-btn:disabled {
+  opacity: 0.45;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
 .pdp-specs {
   margin-top: 14px;
   border-top: 1px solid var(--border-hairline);

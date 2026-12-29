@@ -64,9 +64,17 @@
         }
 
         document.title = `${prod.name} — Aesthetic Aura Skincare Shop`;
-        const inStock = Number(prod.stock || 0) > 0;
-        const hasDiscount = Number(prod.compare_price || 0) > Number(prod.price || 0);
-        const savings = hasDiscount ? Number(prod.compare_price) - Number(prod.price) : 0;
+        const isVar = prod.product_type === 'variable' && Array.isArray(prod.variants) && prod.variants.length > 0;
+        const activeVar = isVar
+          ? (prod.variants.find(function (v) { return Number(v.stock || 0) > 0; }) || prod.variants[0])
+          : null;
+        let selectedVarSize = activeVar ? activeVar.size : '';
+        let currentPrice = activeVar ? Number(activeVar.price || 0) : Number(prod.price || 0);
+        let currentCompare = activeVar ? Number(activeVar.compare_price || 0) : Number(prod.compare_price || 0);
+        let currentStock = activeVar ? Number(activeVar.stock || 0) : Number(prod.stock || 0);
+        const inStock = currentStock > 0;
+        const hasDiscount = currentCompare > currentPrice;
+        const savings = hasDiscount ? currentCompare - currentPrice : 0;
         const rawGallery = Array.isArray(prod.images) && prod.images.length
           ? prod.images.filter(Boolean)
           : [prod.image || 'assets/images/shop/prod-flatlay.jpg'];
@@ -113,15 +121,28 @@
 
               ${prod.skin_type ? `<div style="font-size:14px; color:var(--gold-text); font-weight:600;">Recommended for: ${esc(prod.skin_type)}</div>` : ''}
 
-              <div class="pdp-price-bar">
-                <span class="pdp-price tabular">${fmtRs(prod.price)}</span>
-                ${hasDiscount ? `<span class="product-compare tabular" style="font-size:16px;">${fmtRs(prod.compare_price)}</span>` : ''}
+              <div class="pdp-price-bar" id="pdpPriceBar">
+                <span class="pdp-price tabular">${fmtRs(currentPrice)}</span>
+                ${hasDiscount ? `<span class="product-compare tabular" style="font-size:16px;">${fmtRs(currentCompare)}</span>` : ''}
                 ${savings > 0 ? `<span style="font-size:12.5px; font-weight:700; color:#166534;">Save ${fmtRs(savings)}</span>` : ''}
               </div>
 
               <p style="font-size:15.5px; line-height:1.72; color:var(--ink-body);">${esc(prod.description || prod.short_desc || '')}</p>
 
-              ${!inStock ? '<div style="font-size:13.5px; font-weight:600; color:#991B1B;">Currently Out of Stock</div>' : ''}
+              ${isVar ? `
+                <div class="pdp-sizes-wrap">
+                  <span class="pdp-sizes-label">Select Size</span>
+                  <div class="pdp-sizes-list" id="pdpSizesList" role="radiogroup" aria-label="Product size">
+                    ${prod.variants.map(function (v) {
+                      const vStock = Number(v.stock || 0);
+                      const isAct = v.size === selectedVarSize;
+                      return `<button type="button" class="pdp-size-btn ${isAct ? 'active' : ''}" data-size="${esc(v.size)}" data-price="${Number(v.price || 0)}" data-compare="${Number(v.compare_price || 0)}" data-stock="${vStock}" ${vStock <= 0 ? 'disabled' : ''}>${esc(v.size)}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${!inStock ? '<div id="pdpStockWarn" style="font-size:13.5px; font-weight:600; color:#991B1B;">Currently Out of Stock</div>' : '<div id="pdpStockWarn" style="display:none; font-size:13.5px; font-weight:600; color:#991B1B;"></div>'}
 
               <div class="pdp-buy-row">
                 <div class="qty-stepper" aria-label="Quantity selector">
@@ -153,7 +174,40 @@
         const minus = document.getElementById('pdpQtyMinus');
         const plus = document.getElementById('pdpQtyPlus');
         const valEl = document.getElementById('pdpQtyValue');
-        const maxStock = Math.max(1, Number(prod.stock || 1));
+        let maxStock = Math.max(1, currentStock);
+
+        const sizesList = document.getElementById('pdpSizesList');
+        if (sizesList) {
+          sizesList.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('.pdp-size-btn');
+            if (!btn || btn.disabled) return;
+            sizesList.querySelectorAll('.pdp-size-btn').forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            selectedVarSize = btn.getAttribute('data-size') || '';
+            currentPrice = Number(btn.getAttribute('data-price') || 0);
+            currentCompare = Number(btn.getAttribute('data-compare') || 0);
+            currentStock = Number(btn.getAttribute('data-stock') || 0);
+            maxStock = Math.max(1, currentStock);
+            selectedQty = Math.min(selectedQty, maxStock);
+            if (valEl) valEl.textContent = String(selectedQty);
+
+            const bar = document.getElementById('pdpPriceBar');
+            if (bar) {
+              const disc = currentCompare > currentPrice;
+              const sav = disc ? currentCompare - currentPrice : 0;
+              bar.innerHTML = `
+                <span class="pdp-price tabular">${fmtRs(currentPrice)}</span>
+                ${disc ? `<span class="product-compare tabular" style="font-size:16px;">${fmtRs(currentCompare)}</span>` : ''}
+                ${sav > 0 ? `<span style="font-size:12.5px; font-weight:700; color:#166534;">Save ${fmtRs(sav)}</span>` : ''}
+              `;
+            }
+            const warn = document.getElementById('pdpStockWarn');
+            if (warn) {
+              warn.style.display = currentStock <= 0 ? 'block' : 'none';
+              warn.textContent = currentStock <= 0 ? 'Selected size is out of stock' : '';
+            }
+          });
+        }
 
         if (minus) minus.addEventListener('click', function () {
           selectedQty = Math.max(1, selectedQty - 1);
@@ -166,12 +220,12 @@
 
         const addBtn = document.getElementById('pdpAddToBagBtn');
         if (addBtn) addBtn.addEventListener('click', function () {
-          window.SiteUI.quickAddToCart(prod.id, selectedQty, true);
+          window.SiteUI.quickAddToCart(prod.id, selectedQty, true, selectedVarSize);
         });
 
         const buyBtn = document.getElementById('pdpBuyNowBtn');
         if (buyBtn) buyBtn.addEventListener('click', function () {
-          window.ClinicDB.addToCart(prod.id, selectedQty);
+          window.ClinicDB.addToCart(prod.id, selectedQty, selectedVarSize);
           window.location.href = 'checkout.html';
         });
 
@@ -222,6 +276,10 @@
           relSec.style.display = 'block';
           relGrid.innerHTML = related.map(function (p) {
             const href = `product.html?slug=${encodeURIComponent(p.slug || p.id)}`;
+            const rVar = p.product_type === 'variable' && Array.isArray(p.variants) && p.variants.length > 0;
+            const rPrices = rVar ? p.variants.map(function (v) { return Number(v.price || 0); }) : [];
+            const rMin = rVar ? Math.min.apply(null, rPrices) : Number(p.price || 0);
+            const rMax = rVar ? Math.max.apply(null, rPrices) : Number(p.price || 0);
             const relGallery = Array.isArray(p.images) && p.images.length ? p.images : [p.image || 'assets/images/shop/prod-flatlay.jpg'];
             const pImg = p.image || relGallery[0];
             const sImg = relGallery.find(function (u) { return u && u !== pImg; }) || '';
@@ -234,9 +292,11 @@
                 <div class="product-card-body">
                   <div class="product-meta-line"><span>${esc(p.category)}</span><span class="product-size">${esc(p.size || '')}</span></div>
                   <h3 class="product-title"><a href="${href}">${esc(p.name)}</a></h3>
-                  <div class="product-price-row"><span class="product-price tabular">${fmtRs(p.price)}</span></div>
+                  <div class="product-price-row"><span class="product-price tabular">${rVar && rMax > rMin ? `From ${fmtRs(rMin)}` : fmtRs(p.price)}</span></div>
                   <div class="product-card-actions">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="SiteUI.quickAddToCart(${p.id}, 1)">Add to Bag</button>
+                    ${rVar
+                      ? `<a href="${href}" class="btn btn-primary btn-sm">Select Size</a>`
+                      : `<button type="button" class="btn btn-primary btn-sm" onclick="SiteUI.quickAddToCart(${p.id}, 1)">Add to Bag</button>`}
                     <a href="${href}" class="btn btn-outline btn-sm">View</a>
                   </div>
                 </div>

@@ -1548,6 +1548,34 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       const cleanImages = Array.isArray(data.images) && data.images.length
         ? Array.from(new Set([primaryImg].concat(data.images.map(function (u) { return String(u || '').trim(); }).filter(Boolean))))
         : null;
+
+      // Normalize variable product sizes/prices if enabled
+      const isVariable = data.product_type === 'variable' && Array.isArray(data.variants);
+      const cleanVariants = isVariable
+        ? data.variants
+            .map(function (v) {
+              return {
+                size: String((v && v.size) || '').trim(),
+                price: Math.max(0, Number((v && v.price) || 0)),
+                compare_price: Math.max(0, Number((v && v.compare_price) || 0)),
+                stock: Math.max(0, Number((v && v.stock) || 0)),
+              };
+            })
+            .filter(function (v) { return v.size && v.price > 0; })
+        : [];
+      const useVariants = isVariable && cleanVariants.length > 0;
+      const lowestVar = useVariants
+        ? cleanVariants.slice().sort(function (a, b) { return a.price - b.price; })[0]
+        : null;
+      const derivedPrice = useVariants ? lowestVar.price : Number(data.price || 0);
+      const derivedCompare = useVariants ? Number(lowestVar.compare_price || 0) : Number(data.compare_price || 0);
+      const derivedStock = useVariants
+        ? cleanVariants.reduce(function (s, v) { return s + v.stock; }, 0)
+        : Math.max(0, Number(data.stock || 0));
+      const derivedSize = useVariants
+        ? cleanVariants.map(function (v) { return v.size; }).join(' / ')
+        : String(data.size || '30 ml').trim();
+
       if (data.id) {
         const idx = state.products.findIndex(function (p) { return Number(p.id) === Number(data.id); });
         if (idx >= 0) {
@@ -1558,9 +1586,12 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
             name: cleanName || state.products[idx].name,
             slug: cleanSlug,
             category: String(data.category || state.products[idx].category || 'Skincare').trim(),
-            price: Number(data.price || 0),
-            compare_price: Number(data.compare_price || 0),
-            stock: Math.max(0, Number(data.stock || 0)),
+            product_type: useVariants ? 'variable' : 'simple',
+            variants: useVariants ? cleanVariants : [],
+            size: derivedSize,
+            price: derivedPrice,
+            compare_price: derivedCompare,
+            stock: derivedStock,
             image: primaryImg,
             images: mergedImages,
             showOnWeb: data.showOnWeb !== false,
@@ -1577,10 +1608,12 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         sku: String(data.sku || `AA-PRD-${String(id).padStart(2, '0')}`).trim(),
         name: cleanName,
         category: String(data.category || 'Skincare').trim(),
-        size: String(data.size || '30 ml').trim(),
-        price: Number(data.price || 0),
-        compare_price: Number(data.compare_price || 0),
-        stock: Math.max(0, Number(data.stock || 0)),
+        product_type: useVariants ? 'variable' : 'simple',
+        variants: useVariants ? cleanVariants : [],
+        size: derivedSize,
+        price: derivedPrice,
+        compare_price: derivedCompare,
+        stock: derivedStock,
         badge: String(data.badge || '').trim(),
         image: primaryImg,
         images: cleanImages || [primaryImg, 'assets/images/shop/prod-flatlay.jpg', 'assets/images/clinic-care.jpg'],
@@ -1605,7 +1638,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       saveState(state);
     },
 
-    // ── Shopping Cart Engine (Persisted in localStorage) ──
+    // ── Shopping Cart Engine (Persisted in localStorage, Supports Variable Sizes) ──
     getCart: function () {
       try {
         const raw = localStorage.getItem(CART_KEY);
@@ -1615,16 +1648,24 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         return arr.map(function (entry) {
           const prod = products.find(function (p) { return Number(p.id) === Number(entry.product_id); });
           if (!prod || prod.showOnWeb === false) return null;
-          const maxQty = Math.max(0, Number(prod.stock || 0));
+          const vSize = String(entry.variant_size || '').trim();
+          const hasVars = prod.product_type === 'variable' && Array.isArray(prod.variants) && prod.variants.length > 0;
+          const matchedVar = hasVars
+            ? (prod.variants.find(function (v) { return v.size === vSize; }) || prod.variants[0])
+            : null;
+          const unitPrice = matchedVar ? Number(matchedVar.price || 0) : Number(prod.price || 0);
+          const maxQty = Math.max(0, Number(matchedVar ? matchedVar.stock : prod.stock || 0));
+          const displaySize = matchedVar ? matchedVar.size : (prod.size || '');
           if (maxQty === 0) return null;
           return {
             product_id: prod.id,
+            variant_size: matchedVar ? matchedVar.size : '',
             slug: prod.slug,
             name: prod.name,
             category: prod.category,
-            size: prod.size || '',
-            price: Number(prod.price || 0),
-            image: prod.image || 'assets/images/clinic-care.jpg',
+            size: displaySize,
+            price: unitPrice,
+            image: prod.image || 'assets/images/shop/prod-flatlay.jpg',
             stock: maxQty,
             quantity: Math.min(Math.max(1, Number(entry.quantity || 1)), maxQty),
           };
@@ -1636,7 +1677,11 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
 
     saveCart: function (items) {
       const compact = (items || []).map(function (it) {
-        return { product_id: Number(it.product_id), quantity: Math.max(1, Number(it.quantity || 1)) };
+        return {
+          product_id: Number(it.product_id),
+          variant_size: String(it.variant_size || '').trim(),
+          quantity: Math.max(1, Number(it.quantity || 1)),
+        };
       });
       try {
         localStorage.setItem(CART_KEY, JSON.stringify(compact));
@@ -1666,38 +1711,54 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       };
     },
 
-    addToCart: function (productId, qty) {
+    addToCart: function (productId, qty, variantSize) {
       const prod = this.getProductById(productId);
       if (!prod || prod.showOnWeb === false) return { ok: false, error: 'Product unavailable' };
-      if (Number(prod.stock || 0) <= 0) return { ok: false, error: 'This product is currently out of stock' };
+      const hasVars = prod.product_type === 'variable' && Array.isArray(prod.variants) && prod.variants.length > 0;
+      const vSize = String(variantSize || '').trim();
+      const matchedVar = hasVars
+        ? (prod.variants.find(function (v) { return v.size === vSize; }) || prod.variants.find(function (v) { return Number(v.stock) > 0; }) || prod.variants[0])
+        : null;
+      const maxStock = matchedVar ? Number(matchedVar.stock || 0) : Number(prod.stock || 0);
+      if (maxStock <= 0) return { ok: false, error: 'Selected size is currently out of stock' };
+      const keySize = matchedVar ? matchedVar.size : '';
       const cart = this.getCart();
-      const existing = cart.find(function (c) { return Number(c.product_id) === Number(prod.id); });
+      const existing = cart.find(function (c) {
+        return Number(c.product_id) === Number(prod.id) && String(c.variant_size || '') === keySize;
+      });
       const addQty = Math.max(1, Number(qty || 1));
       if (existing) {
-        existing.quantity = Math.min(Number(prod.stock), existing.quantity + addQty);
+        existing.quantity = Math.min(maxStock, existing.quantity + addQty);
       } else {
-        cart.push({ product_id: prod.id, quantity: Math.min(Number(prod.stock), addQty) });
+        cart.push({ product_id: prod.id, variant_size: keySize, quantity: Math.min(maxStock, addQty) });
       }
       this.saveCart(cart);
-      return { ok: true, product: prod, count: this.getCartCount() };
+      return { ok: true, product: prod, variantSize: keySize, count: this.getCartCount() };
     },
 
-    updateCartQty: function (productId, qty) {
+    updateCartQty: function (productId, qty, variantSize) {
       const cart = this.getCart();
+      const keySize = String(variantSize || '').trim();
+      const matches = function (c) {
+        return Number(c.product_id) === Number(productId) && (!keySize || String(c.variant_size || '') === keySize);
+      };
       const q = Number(qty || 0);
       if (q <= 0) {
-        this.saveCart(cart.filter(function (c) { return Number(c.product_id) !== Number(productId); }));
+        this.saveCart(cart.filter(function (c) { return !matches(c); }));
         return;
       }
-      const item = cart.find(function (c) { return Number(c.product_id) === Number(productId); });
+      const item = cart.find(matches);
       if (item) {
         item.quantity = Math.min(item.stock, q);
         this.saveCart(cart);
       }
     },
 
-    removeFromCart: function (productId) {
-      const cart = this.getCart().filter(function (c) { return Number(c.product_id) !== Number(productId); });
+    removeFromCart: function (productId, variantSize) {
+      const keySize = String(variantSize || '').trim();
+      const cart = this.getCart().filter(function (c) {
+        return !(Number(c.product_id) === Number(productId) && (!keySize || String(c.variant_size || '') === keySize));
+      });
       this.saveCart(cart);
     },
 
@@ -1725,15 +1786,27 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       requestedItems.forEach(function (it) {
         const prod = state.products.find(function (p) { return Number(p.id) === Number(it.product_id); });
         if (!prod) return;
-        const qty = Math.min(Math.max(1, Number(it.quantity || 1)), Math.max(1, Number(prod.stock || 1)));
-        prod.stock = Math.max(0, Number(prod.stock || 0) - qty);
+        const vSize = String(it.variant_size || it.size || '').trim();
+        const hasVars = prod.product_type === 'variable' && Array.isArray(prod.variants) && prod.variants.length > 0;
+        const matchedVar = hasVars
+          ? (prod.variants.find(function (v) { return v.size === vSize; }) || prod.variants[0])
+          : null;
+        const avail = matchedVar ? Number(matchedVar.stock || 0) : Number(prod.stock || 0);
+        const qty = Math.min(Math.max(1, Number(it.quantity || 1)), Math.max(1, avail));
+        if (matchedVar) {
+          matchedVar.stock = Math.max(0, Number(matchedVar.stock || 0) - qty);
+          prod.stock = prod.variants.reduce(function (s, v) { return s + Number(v.stock || 0); }, 0);
+        } else {
+          prod.stock = Math.max(0, Number(prod.stock || 0) - qty);
+        }
         orderItems.push({
           product_id: prod.id,
-          name: prod.name,
-          size: prod.size || '',
-          price: Number(prod.price || 0),
+          variant_size: matchedVar ? matchedVar.size : '',
+          name: matchedVar ? `${prod.name} (${matchedVar.size})` : prod.name,
+          size: matchedVar ? matchedVar.size : (prod.size || ''),
+          price: matchedVar ? Number(matchedVar.price || 0) : Number(prod.price || 0),
           quantity: qty,
-          image: prod.image || 'assets/images/clinic-care.jpg',
+          image: prod.image || 'assets/images/shop/prod-flatlay.jpg',
         });
       });
 
@@ -1782,12 +1855,26 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       if (prev !== 'cancelled' && newStatus === 'cancelled') {
         (order.items || []).forEach(function (it) {
           const prod = state.products.find(function (p) { return Number(p.id) === Number(it.product_id); });
-          if (prod) prod.stock = Number(prod.stock || 0) + Number(it.quantity || 1);
+          if (!prod) return;
+          if (it.variant_size && Array.isArray(prod.variants)) {
+            const mv = prod.variants.find(function (v) { return v.size === it.variant_size; });
+            if (mv) mv.stock = Number(mv.stock || 0) + Number(it.quantity || 1);
+            prod.stock = prod.variants.reduce(function (s, v) { return s + Number(v.stock || 0); }, 0);
+          } else {
+            prod.stock = Number(prod.stock || 0) + Number(it.quantity || 1);
+          }
         });
       } else if (prev === 'cancelled' && newStatus !== 'cancelled') {
         (order.items || []).forEach(function (it) {
           const prod = state.products.find(function (p) { return Number(p.id) === Number(it.product_id); });
-          if (prod) prod.stock = Math.max(0, Number(prod.stock || 0) - Number(it.quantity || 1));
+          if (!prod) return;
+          if (it.variant_size && Array.isArray(prod.variants)) {
+            const mv = prod.variants.find(function (v) { return v.size === it.variant_size; });
+            if (mv) mv.stock = Math.max(0, Number(mv.stock || 0) - Number(it.quantity || 1));
+            prod.stock = prod.variants.reduce(function (s, v) { return s + Number(v.stock || 0); }, 0);
+          } else {
+            prod.stock = Math.max(0, Number(prod.stock || 0) - Number(it.quantity || 1));
+          }
         });
       }
       order.status = newStatus;

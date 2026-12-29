@@ -1129,3 +1129,99 @@ a {
     display: none;
   }
 }
+
+/* ── Product Editor: Type Switcher, Badge Chips & Variable Sizes Table ── */
+.prod-type-switch {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--bg-soft, #F3EFE8);
+  border: 1px solid var(--border, #E2DBD0);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+  width: 100%;
+  max-width: 420px;
+}
+.prod-type-btn {
+  border: none;
+  background: transparent;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-muted, #526074);
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s, box-shadow 0.16s;
+}
+.prod-type-btn.active {
+  background: var(--navy, #0F203C);
+  color: #FAF8F5;
+  box-shadow: 0 2px 6px rgba(15, 32, 60, 0.18);
+}
+
+.prod-badge-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.prod-badge-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #DCD4C7);
+  background: #FFFFFF;
+  color: var(--ink-muted, #475569);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+.prod-badge-chip:hover {
+  border-color: var(--navy, #0F203C);
+  color: var(--navy, #0F203C);
+}
+
+.prod-variant-box {
+  background: #FAF8F5;
+  border: 1px solid #E2DBD0;
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.prod-variant-head,
+.prod-variant-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 0.75fr 34px;
+  gap: 8px;
+  align-items: center;
+}
+.prod-variant-head {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #526074;
+  padding: 0 2px;
+}
+.prod-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7F5B18;
+  padding-top: 8px;
+  border-top: 1px solid #EAE4DA;
+  margin-top: 4px;
+}
+@media (max-width: 600px) {
+  .prod-variant-head {
+    display: none;
+  }
+  .prod-variant-row {
+    grid-template-columns: 1fr 1fr;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #E2DBD0;
+  }
+}

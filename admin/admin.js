@@ -2004,6 +2004,11 @@
               </thead>
               <tbody>
                 ${filtered.map(function (p) {
+                  const isVar = p.product_type === 'variable' && Array.isArray(p.variants) && p.variants.length > 0;
+                  const priceNums = isVar ? p.variants.map(function (v) { return Number(v.price || 0); }) : [];
+                  const minP = isVar ? Math.min.apply(null, priceNums) : Number(p.price || 0);
+                  const maxP = isVar ? Math.max.apply(null, priceNums) : Number(p.price || 0);
+                  const priceDisplay = isVar && maxP > minP ? `${fmtRs(minP)} – ${fmtRs(maxP)}` : fmtRs(p.price);
                   const stBadge = p.stock === 0 ? '<span class="badge badge-danger">Out of Stock</span>' : (p.stock <= 5 ? `<span class="badge badge-warning">Low (${p.stock})</span>` : `<span class="badge badge-success">${p.stock} in stock</span>`);
                   const stat = sales.byProduct[p.id] || { units: 0, revenue: 0 };
                   const isLive = p.showOnWeb !== false;
@@ -2014,14 +2019,17 @@
                           <img src="${esc(resolveAdminImg(p.image))}" alt="" class="blog-list-thumb" style="width:52px; height:52px;">
                           <div>
                             <div class="cell-primary">${esc(p.name)}</div>
-                            <div class="cell-sub tabular">${esc(p.sku || 'PRD-' + p.id)}${p.size ? ' · ' + esc(p.size) : ''}${p.featured ? ' · Featured' : ''}</div>
+                            <div class="cell-sub tabular">${esc(p.sku || 'PRD-' + p.id)}${p.size ? ' · ' + esc(p.size) : ''}${isVar ? ` · ${p.variants.length} sizes` : ''}${p.featured ? ' · Featured' : ''}</div>
                           </div>
                         </div>
                       </td>
-                      <td><span class="badge badge-gold">${esc(p.category || 'Skincare')}</span></td>
+                      <td>
+                        <span class="badge badge-gold">${esc(p.category || 'Skincare')}</span>
+                        ${p.badge ? `<div class="cell-sub" style="margin-top:4px; font-weight:600; color:#0F203C;">${esc(p.badge)}</div>` : ''}
+                      </td>
                       <td class="tabular">
-                        <div class="cell-primary">${fmtRs(p.price)}</div>
-                        ${Number(p.compare_price || 0) > Number(p.price || 0) ? `<div class="cell-sub" style="text-decoration:line-through;">${fmtRs(p.compare_price)}</div>` : ''}
+                        <div class="cell-primary">${priceDisplay}</div>
+                        ${!isVar && Number(p.compare_price || 0) > Number(p.price || 0) ? `<div class="cell-sub" style="text-decoration:line-through;">${fmtRs(p.compare_price)}</div>` : ''}
                       </td>
                       <td class="tabular">${stBadge}</td>
                       <td class="tabular">
@@ -2049,54 +2057,154 @@
     `;
   }
 
+  function renderVariantRowHtml(v) {
+    return `
+      <div class="prod-variant-row">
+        <input class="input var-size" placeholder="e.g. 30 ml" value="${esc(v && v.size ? v.size : '')}">
+        <input class="input tabular var-price" type="number" min="0" placeholder="Price Rs." value="${v && v.price !== undefined && v.price !== '' ? v.price : ''}">
+        <input class="input tabular var-compare" type="number" min="0" placeholder="Old Price" value="${v && Number(v.compare_price || 0) > 0 ? v.compare_price : ''}">
+        <input class="input tabular var-stock" type="number" min="0" placeholder="Qty" value="${v && v.stock !== undefined && v.stock !== '' ? v.stock : 15}">
+        <button type="button" class="btn-icon danger" title="Remove size" onclick="AAAdmin.removeVariantRow(this)">&times;</button>
+      </div>
+    `;
+  }
+
+  function setProductTypeMode(mode) {
+    const f = document.getElementById('productModalForm');
+    if (!f) return;
+    const isVar = mode === 'variable';
+    f.querySelector('[name="product_type"]').value = isVar ? 'variable' : 'simple';
+    f.querySelectorAll('.prod-type-btn').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-type') === (isVar ? 'variable' : 'simple'));
+    });
+    const simpleBox = document.getElementById('prodSimplePricing');
+    const varBox = document.getElementById('prodVariablePricing');
+    if (simpleBox) simpleBox.style.display = isVar ? 'none' : 'contents';
+    if (varBox) varBox.style.display = isVar ? 'flex' : 'none';
+    if (isVar) {
+      const list = document.getElementById('prodVariantRows');
+      if (list && !list.querySelector('.prod-variant-row')) {
+        const curPrice = f.querySelector('[name="price"]').value || '';
+        const curCompare = f.querySelector('[name="compare_price"]').value || '';
+        const curStock = f.querySelector('[name="stock"]').value || '15';
+        const curSize = f.querySelector('[name="size"]').value || '30 ml';
+        list.innerHTML =
+          renderVariantRowHtml({ size: curSize, price: curPrice, compare_price: curCompare, stock: curStock }) +
+          renderVariantRowHtml({ size: '50 ml', price: curPrice ? Math.round(Number(curPrice) * 1.35) : '', compare_price: '', stock: 10 });
+      }
+    }
+  }
+
+  function addVariantRow() {
+    const list = document.getElementById('prodVariantRows');
+    if (!list) return;
+    list.insertAdjacentHTML('beforeend', renderVariantRowHtml({ size: '', price: '', compare_price: '', stock: 15 }));
+  }
+
+  function removeVariantRow(btn) {
+    const row = btn && btn.closest('.prod-variant-row');
+    const list = document.getElementById('prodVariantRows');
+    if (!row || !list) return;
+    if (list.querySelectorAll('.prod-variant-row').length <= 1) {
+      toast('Keep at least one size or switch to Simple Product', 'error');
+      return;
+    }
+    row.remove();
+  }
+
+  function setProdBadge(label) {
+    const f = document.getElementById('productModalForm');
+    const inp = f && f.querySelector('[name="badge"]');
+    if (inp) inp.value = label;
+  }
+
   function openProductModal(editId) {
     const p = editId ? DB.getProducts(false).find(function (x) { return Number(x.id) === Number(editId); }) : null;
-    state.prodDraftImage = p ? (p.image || 'assets/images/clinic-care.jpg') : 'assets/images/clinic-care.jpg';
-    const categories = ['Sunscreen', 'Serums', 'Moisturizer', 'Cleansers', 'Aftercare', 'Anti-Aging', 'Treatments', 'Beauty & Care'];
+    state.prodDraftImage = p ? (p.image || 'assets/images/shop/prod-serum-amber.jpg') : 'assets/images/shop/prod-serum-amber.jpg';
+    const categories = ['Serums', 'Sunscreen', 'Moisturizer', 'Cleansers', 'Aftercare', 'Anti-Aging', 'Treatments', 'Beauty & Care'];
     const curCat = p ? (p.category || 'Serums') : 'Serums';
     if (!categories.includes(curCat)) categories.unshift(curCat);
+    const isVar = Boolean(p && p.product_type === 'variable' && Array.isArray(p.variants) && p.variants.length > 0);
+    const badgePresets = ['Top Selling', 'Best Seller', 'Clinic Choice', 'Laser Safe', 'New Arrival', 'Oil Control'];
 
     const body = `
       <form id="productModalForm">
         <input type="hidden" name="id" value="${p ? p.id : ''}">
+        <input type="hidden" name="product_type" value="${isVar ? 'variable' : 'simple'}">
         <div class="field-grid">
           <div class="field full">
             <label>Product Name *</label>
-            <input name="name" class="input" placeholder="e.g. Vitamin C 15% + Ferulic Radiance Serum" value="${esc(p ? p.name : '')}" required>
+            <input name="name" class="input" placeholder="e.g. Post-Laser Centella Soothing Gel" value="${esc(p ? p.name : '')}" required>
           </div>
           <div class="field">
-            <label>Category</label>
-            <select name="category" class="select">
-              ${categories.map(function (c) { return `<option value="${esc(c)}" ${curCat === c ? 'selected' : ''}>${esc(c)}</option>`; }).join('')}
-            </select>
+            <label>Category (Pick or Type Custom)</label>
+            <input name="category" list="aaProdCatList" class="input" placeholder="e.g. Serums, Aftercare, Cleanser" value="${esc(curCat)}">
+            <datalist id="aaProdCatList">
+              ${categories.map(function (c) { return `<option value="${esc(c)}"></option>`; }).join('')}
+            </datalist>
           </div>
           <div class="field">
-            <label>SKU / Code</label>
+            <label>SKU / Code (Optional)</label>
             <input name="sku" class="input tabular" placeholder="e.g. AA-SER-11" value="${esc(p ? p.sku : '')}">
           </div>
-          <div class="field">
-            <label>Unit Price (Rs.) *</label>
-            <input name="price" type="number" min="0" class="input tabular" value="${p ? p.price : ''}" required>
+
+          <div class="field full">
+            <label>Card Badge / Tag (Shown on Top-Left of Product Photo)</label>
+            <input name="badge" class="input" placeholder="e.g. Top Selling, Best Seller, Laser Safe (leave blank for none)" value="${esc(p ? p.badge : '')}">
+            <div class="prod-badge-chips">
+              ${badgePresets.map(function (lbl) {
+                return `<button type="button" class="prod-badge-chip" onclick="AAAdmin.setProdBadge('${lbl}')">${lbl}</button>`;
+              }).join('')}
+              <button type="button" class="prod-badge-chip" onclick="AAAdmin.setProdBadge('')">None</button>
+            </div>
           </div>
-          <div class="field">
-            <label>Compare-At Price (Rs., Optional)</label>
-            <input name="compare_price" type="number" min="0" class="input tabular" placeholder="Optional original price" value="${p && p.compare_price ? p.compare_price : ''}">
+
+          <div class="field full">
+            <div class="prod-section-label">Product Type &amp; Pricing</div>
+            <div class="prod-type-switch" role="tablist" aria-label="Product Type">
+              <button type="button" class="prod-type-btn ${!isVar ? 'active' : ''}" data-type="simple" onclick="AAAdmin.setProductTypeMode('simple')">Simple Product</button>
+              <button type="button" class="prod-type-btn ${isVar ? 'active' : ''}" data-type="variable" onclick="AAAdmin.setProductTypeMode('variable')">Variable Product (Sizes)</button>
+            </div>
           </div>
-          <div class="field">
-            <label>Stock Quantity *</label>
-            <input name="stock" type="number" min="0" class="input tabular" value="${p ? p.stock : 15}" required>
+
+          <div id="prodSimplePricing" style="display:${isVar ? 'none' : 'contents'};">
+            <div class="field">
+              <label>Volume / Size</label>
+              <input name="size" class="input" placeholder="e.g. 30 ml, 50 ml, 100 ml" value="${esc(p && !isVar ? (p.size || '30 ml') : '30 ml')}">
+            </div>
+            <div class="field">
+              <label>Stock Quantity *</label>
+              <input name="stock" type="number" min="0" class="input tabular" value="${p ? p.stock : 15}">
+            </div>
+            <div class="field">
+              <label>Price (Rs.) *</label>
+              <input name="price" type="number" min="0" class="input tabular" placeholder="e.g. 1950" value="${p ? p.price : ''}">
+            </div>
+            <div class="field">
+              <label>Old / Compare Price (Rs., Optional)</label>
+              <input name="compare_price" type="number" min="0" class="input tabular" placeholder="e.g. 2300 (shows strikethrough)" value="${p && p.compare_price ? p.compare_price : ''}">
+            </div>
           </div>
-          <div class="field">
-            <label>Volume / Size</label>
-            <input name="size" class="input" placeholder="e.g. 30 ml, 50 ml, 150 ml" value="${esc(p ? p.size : '30 ml')}">
+
+          <div id="prodVariablePricing" class="field full prod-variant-box" style="display:${isVar ? 'flex' : 'none'};">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <span style="font-size:12.5px; color:#526074;">Enter each size with its own price, optional old price &amp; stock.</span>
+              <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.addVariantRow()">+ Add Size</button>
+            </div>
+            <div class="prod-variant-head">
+              <span>Size (e.g. 30 ml)</span>
+              <span>Price (Rs.)</span>
+              <span>Old Price</span>
+              <span>Stock</span>
+              <span></span>
+            </div>
+            <div id="prodVariantRows" style="display:flex; flex-direction:column; gap:8px;">
+              ${isVar ? p.variants.map(renderVariantRowHtml).join('') : ''}
+            </div>
           </div>
-          <div class="field">
-            <label>Badge Label (Optional)</label>
-            <input name="badge" class="input" placeholder="e.g. Best Seller, Clinic Choice" value="${esc(p ? p.badge : '')}">
-          </div>
-          <div class="field">
-            <label>Recommended Skin Type</label>
-            <input name="skin_type" class="input" placeholder="e.g. All Skin Types · Acne-Prone Safe" value="${esc(p ? p.skin_type : 'All Skin Types')}">
+
+          <div class="field full">
+            <div class="prod-section-label">Product Photos &amp; Details</div>
           </div>
 
           <div class="field full">
@@ -2119,23 +2227,27 @@
           </div>
 
           <div class="field full">
-            <label>Additional Gallery Photos (One path/URL per line — shown in product thumbnail gallery)</label>
-            <textarea name="gallery_images" class="textarea" style="min-height:68px; font-size:12.5px;" placeholder="assets/images/shop/prod-flatlay.jpg&#10;assets/images/clinic-care.jpg">${esc(p && Array.isArray(p.images) ? p.images.filter(function (u) { return u && u !== p.image; }).join('\n') : 'assets/images/shop/prod-flatlay.jpg\nassets/images/clinic-care.jpg')}</textarea>
+            <label>Additional Gallery Photos (One path/URL per line)</label>
+            <textarea name="gallery_images" class="textarea" style="min-height:60px; font-size:12.5px;" placeholder="assets/images/shop/prod-flatlay.jpg&#10;assets/images/clinic-care.jpg">${esc(p && Array.isArray(p.images) ? p.images.filter(function (u) { return u && u !== p.image; }).join('\n') : 'assets/images/shop/prod-flatlay.jpg\nassets/images/clinic-care.jpg')}</textarea>
           </div>
 
           <div class="field full">
-            <label>Short Card Summary</label>
+            <label>Short Card Description (Shown on Shop Cards)</label>
             <textarea name="short_desc" class="textarea" style="min-height:60px;" placeholder="1–2 lines displayed on shop catalog cards...">${esc(p ? p.short_desc : '')}</textarea>
           </div>
           <div class="field full">
-            <label>Full Clinical Description</label>
-            <textarea name="description" class="textarea" style="min-height:84px;" placeholder="Detailed benefits displayed on the product page...">${esc(p ? p.description : '')}</textarea>
+            <label>Full Clinical Description (Shown on Product Page)</label>
+            <textarea name="description" class="textarea" style="min-height:78px;" placeholder="Detailed benefits displayed on the product page...">${esc(p ? p.description : '')}</textarea>
+          </div>
+          <div class="field">
+            <label>Recommended Skin Type</label>
+            <input name="skin_type" class="input" placeholder="e.g. All Skin Types · Acne-Prone Safe" value="${esc(p ? p.skin_type : 'All Skin Types')}">
           </div>
           <div class="field">
             <label>Key Ingredients</label>
             <input name="ingredients" class="input" placeholder="e.g. Niacinamide 10%, Zinc PCA..." value="${esc(p ? p.ingredients : '')}">
           </div>
-          <div class="field">
+          <div class="field full">
             <label>How to Use</label>
             <input name="how_to_use" class="input" placeholder="e.g. Apply 3 drops morning &amp; night..." value="${esc(p ? p.how_to_use : '')}">
           </div>
@@ -2144,7 +2256,7 @@
               <input type="checkbox" name="showOnWeb" ${(!p || p.showOnWeb !== false) ? 'checked' : ''}> Show Live in Public Shop
             </label>
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-              <input type="checkbox" name="featured" ${(p && p.featured) ? 'checked' : ''}> Feature at Top of Shop
+              <input type="checkbox" name="featured" ${(p && p.featured) ? 'checked' : ''}> Featured / Top Selling Priority
             </label>
           </div>
         </div>
@@ -2194,15 +2306,43 @@
       .split(/\r?\n/)
       .map(function (s) { return s.trim(); })
       .filter(Boolean);
+    const productType = String(fd.get('product_type') || 'simple') === 'variable' ? 'variable' : 'simple';
+    let variants = [];
+    if (productType === 'variable') {
+      f.querySelectorAll('#prodVariantRows .prod-variant-row').forEach(function (row) {
+        const size = String(row.querySelector('.var-size').value || '').trim();
+        const price = Number(row.querySelector('.var-price').value || 0);
+        const compare_price = Number(row.querySelector('.var-compare').value || 0);
+        const stock = Math.max(0, Number(row.querySelector('.var-stock').value || 0));
+        if (size && price > 0) variants.push({ size: size, price: price, compare_price: compare_price, stock: stock });
+      });
+      if (!variants.length) {
+        toast('Add at least one size with a valid price', 'error');
+        return;
+      }
+    } else if (!Number(fd.get('price') || 0)) {
+      toast('Enter a valid product price', 'error');
+      return;
+    }
+
+    const totalStock = productType === 'variable'
+      ? variants.reduce(function (s, v) { return s + v.stock; }, 0)
+      : Number(fd.get('stock') || 0);
+    const displayPrice = productType === 'variable'
+      ? Math.min.apply(null, variants.map(function (v) { return v.price; }))
+      : Number(fd.get('price') || 0);
+
     const payload = {
       id: id,
       name: String(fd.get('name') || '').trim(),
       sku: String(fd.get('sku') || '').trim(),
       category: String(fd.get('category') || 'Skincare').trim(),
-      size: String(fd.get('size') || '').trim(),
-      price: Number(fd.get('price') || 0),
-      compare_price: Number(fd.get('compare_price') || 0),
-      stock: Number(fd.get('stock') || 0),
+      product_type: productType,
+      variants: variants,
+      size: productType === 'variable' ? variants.map(function (v) { return v.size; }).join(' / ') : String(fd.get('size') || '').trim(),
+      price: displayPrice,
+      compare_price: productType === 'variable' ? 0 : Number(fd.get('compare_price') || 0),
+      stock: totalStock,
       badge: String(fd.get('badge') || '').trim(),
       skin_type: String(fd.get('skin_type') || '').trim(),
       image: primaryImg,
@@ -2214,9 +2354,12 @@
       showOnWeb: f.querySelector('[name="showOnWeb"]').checked,
       featured: f.querySelector('[name="featured"]').checked,
     };
+    const summaryLabel = productType === 'variable'
+      ? `${variants.length} sizes, from ${fmtRs(displayPrice)}, total stock ${totalStock}`
+      : `${fmtRs(displayPrice)}, Stock: ${totalStock}`;
     confirmAction({
       title: id ? 'Confirm Product Update' : 'Confirm Publish Product',
-      message: `${id ? 'Save changes to' : 'Publish'} "${payload.name}" (${fmtRs(payload.price)}, Stock: ${payload.stock})?`,
+      message: `${id ? 'Save changes to' : 'Publish'} "${payload.name}" (${summaryLabel})?`,
       detail: payload.showOnWeb ? 'This product will be visible on the public Skincare Shop.' : 'This product will be saved as hidden from the public shop.',
       confirmText: id ? 'Save Product' : 'Publish Product',
     }, function () {
@@ -3615,6 +3758,10 @@
     },
 
     openProductModal: openProductModal,
+    setProductTypeMode: setProductTypeMode,
+    addVariantRow: addVariantRow,
+    removeVariantRow: removeVariantRow,
+    setProdBadge: setProdBadge,
     handleProductImageUpload: handleProductImageUpload,
     setProdPresetImg: function (path) {
       state.prodDraftImage = path;
