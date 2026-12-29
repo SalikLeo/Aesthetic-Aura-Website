@@ -107,7 +107,6 @@
       instagram: 'https://www.instagram.com/drmaryumqazi/',
       instagramHandle: '@drmaryumqazi',
       facebook: 'https://www.facebook.com/',
-      skincareUrl: 'https://www.skintuitionbydrmr.com',
       address: 'Ground Floor, Shop #1, City Center Plaza, Gate #1, New City Phase 2, Wah Cantt, Punjab 47040',
       shortAddress: 'Shop #1, City Center Plaza, New City Phase 2, Wah Cantt',
       hours: 'Mon – Sat · 11:00 AM – 8:00 PM',
@@ -658,9 +657,9 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       },
       {
         "id": 5,
-        "slug": "skintuition-signature-set",
+        "slug": "signature-skincare-set",
         "sku": "SK-SET-05",
-        "name": "Skintuition Signature Set",
+        "name": "Signature Skincare Set",
         "category": "Sets & Duos",
         "product_type": "simple",
         "variants": [],
@@ -900,7 +899,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         "id": 12,
         "slug": "soleil-defence-spf-50-travel-mini-10ml",
         "sku": "SK-MIN-12",
-        "name": "Skintuition Soleil Defence SPF 50 – Travel Mini",
+        "name": "Soleil Defence SPF 50 – Travel Mini",
         "category": "Minis & Travel",
         "product_type": "simple",
         "variants": [],
@@ -1062,7 +1061,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         address: 'House 14-B, Street 6, New City Phase 2, Wah Cantt',
         notes: 'Call reception before delivery please.',
         items: [
-          { product_id: 1, name: 'Skintuition Soleil Defense SPF 50+ PA+++', price: 2450, quantity: 1, image: 'assets/images/clinic-care.jpg', size: '50 ml' },
+          { product_id: 1, name: "Soleil De'fence Sunscreen SPF 50 PA+++", price: 2360, quantity: 1, image: 'assets/images/shop/skintuition/soleil-defence-sunscreen-1.jpg', size: '50 ml' },
           { product_id: 3, name: 'Vitamin C 15% + Ferulic Radiance Serum', price: 3200, quantity: 1, image: 'assets/images/clinic-care.jpg', size: '30 ml' },
         ],
         subtotal: 5650,
@@ -1109,7 +1108,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         name: 'Sadia Nawaz',
         email: 'sadia.nawaz@example.com',
         type: 'product',
-        target: 'Skintuition Soleil Defense SPF 50+ PA+++',
+        target: "Soleil De'fence Sunscreen SPF 50 PA+++",
         rating: 5,
         comment: 'Zero white cast even in humid Wah Cantt summers. Absorbs cleanly under light makeup and never triggers breakouts.',
         date: offsetDateISO(-2),
@@ -1172,7 +1171,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
     const inTwoDays = offsetDateISO(2);
     const now = new Date().toISOString();
     return {
-      version: 7,
+      version: 8,
       updatedAt: now,
       nextIds: {
         patients: 4,
@@ -1314,7 +1313,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           doctor_id: 1,
           date: today,
           description: 'Q-Switch laser toning full face. Mild erythema expected for 2 hours.',
-          products: 'Skintuition Soleil Defense SPF 50+, Centella Soothing Gel',
+          products: "Soleil De'fence Sunscreen SPF 50 PA+++, Ceramide + Peptide Barrier Repair Cream",
           advices: 'No direct sun for 48 hours. Apply SPF every 3 hours. Avoid actives for 5 days.',
           diseases: 'Post-inflammatory hyperpigmentation',
           laser: 'Q-Switch Nd:YAG 1064nm',
@@ -1355,7 +1354,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           status: 'paid',
           items: [
             { type: 'service', ref_id: 5, name: 'Q-Switch Laser Toning', quantity: 1, price: 9000, discount: 450 },
-            { type: 'product', ref_id: 1, name: 'Skintuition Soleil Defense SPF 50+ PA+++', quantity: 1, price: 2450, discount: 0 },
+            { type: 'product', ref_id: 1, name: "Soleil De'fence Sunscreen SPF 50 PA+++", quantity: 1, price: 2360, discount: 0 },
           ],
           created_at: now,
         },
@@ -1491,12 +1490,18 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
             parsed.version = 6;
             migrated = true;
           }
-          // Migration v7: replace dummy catalog with live Skintuition by Dr. MR products
-          if ((parsed.version || 1) < 7) {
+          // Migration v8: replace dummy catalog with live clinic skincare products & remove legacy brand references
+          if ((parsed.version || 1) < 8) {
             parsed.products = defaultProducts();
             parsed.product_categories = ['Sun Protection', 'Serums', 'Barrier Care', 'Cleansers', 'Sets & Duos', 'Minis & Travel'];
             parsed.nextIds.products = Math.max(Number(parsed.nextIds.products || 1), 16);
-            parsed.version = 7;
+            if (parsed.settings && 'skincareUrl' in parsed.settings) delete parsed.settings.skincareUrl;
+            (parsed.reviews || []).forEach(function (r) {
+              if (r && typeof r.target === 'string' && /skintuition/i.test(r.target)) {
+                r.target = r.target.replace(/^Skintuition\s+/i, '');
+              }
+            });
+            parsed.version = 8;
             migrated = true;
           }
           if (!Array.isArray(parsed.expense_categories) || !parsed.expense_categories.length) {

@@ -1379,7 +1379,7 @@
           <div class="field"><label>Energy Level (J/cm²)</label><input name="energy" type="number" class="input tabular" placeholder="e.g. 12" value="${esc(s ? s.energy : '')}"></div>
           <div class="field full"><label>Diagnosis / Skin Condition</label><input name="diseases" class="input" placeholder="e.g. Acne scars, melasma" value="${esc(s ? s.diseases : '')}"></div>
           <div class="field full"><label>Procedure Notes / Description</label><textarea name="description" class="textarea" placeholder="Parameters, treated zones, tolerance...">${esc(s ? s.description : '')}</textarea></div>
-          <div class="field full"><label>Prescribed Skincare / Products</label><input name="products" class="input" placeholder="e.g. Skintuition SPF 50+, Centella Gel" value="${esc(s ? s.products : '')}"></div>
+          <div class="field full"><label>Prescribed Skincare / Products</label><input name="products" class="input" placeholder="e.g. Soleil De'fence SPF 50+, Ceramide Cream" value="${esc(s ? s.products : '')}"></div>
           <div class="field full"><label>Post-Treatment Aftercare Advice</label><textarea name="advices" class="textarea" placeholder="Sun protection, downtime rules, follow-up interval...">${esc(s ? s.advices : '')}</textarea></div>
         </div>
       </form>

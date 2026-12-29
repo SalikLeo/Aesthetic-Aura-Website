@@ -181,7 +181,6 @@
       whatsapp: '923000140566',
       instagram: 'https://www.instagram.com/drmaryumqazi/',
       instagramHandle: '@drmaryumqazi',
-      skincareUrl: 'https://www.skintuitionbydrmr.com',
       address: 'Ground Floor, Shop #1, City Center Plaza, Gate #1, New City Phase 2, Wah Cantt, Punjab 47040',
       hours: 'Mon – Sat · 11:00 AM – 8:00 PM',
     };
