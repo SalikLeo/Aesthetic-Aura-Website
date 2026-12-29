@@ -4163,3 +4163,120 @@ p:last-child {
     line-height: 1.45;
   }
 }
+
+/* ── Wide Desktop Proportion Scaling (Makes 100% zoom on 1440–1920px feel rich & commanding) ── */
+@media (min-width: 1440px) {
+  :root {
+    --container: 1260px;
+  }
+  .pill-navbar {
+    max-width: 1320px;
+    height: 64px;
+    padding: 0 12px 0 24px;
+  }
+  .ms-hero-title {
+    font-size: clamp(3.25rem, 3.2vw, 3.8rem);
+  }
+  .ms-hero-credentials {
+    font-size: 0.92rem;
+  }
+  .ms-hero-actions .btn,
+  .ms-hero-secondary-btn {
+    min-height: 52px;
+    padding: 0 30px;
+    font-size: 12px;
+  }
+  .ms-giant-word {
+    font-size: clamp(6rem, 6.6vw, 7.8rem);
+  }
+  .ms-hero-stage {
+    width: min(535px, 94%);
+  }
+  .section-title {
+    font-size: clamp(2rem, 2.5vw, 2.7rem);
+  }
+  .section-sub {
+    font-size: 16.5px;
+  }
+}
+
+@media (min-width: 1680px) {
+  :root {
+    --container: 1480px;
+  }
+  .pill-navbar {
+    max-width: 1540px;
+    height: 70px;
+    padding: 0 13px 0 28px;
+  }
+  .brand-mark {
+    width: 44px;
+    height: 44px;
+  }
+  .brand-name {
+    font-size: 21px;
+  }
+  .header-nav a {
+    font-size: 15px;
+  }
+  .pill-cta-btn {
+    min-height: 44px;
+    padding: 0 26px;
+    font-size: 11.5px;
+  }
+  .pill-cart-btn,
+  .pill-wa-icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .ms-hero-inner {
+    gap: 56px;
+  }
+  .ms-hero-title {
+    font-size: 4.15rem;
+  }
+  .ms-hero-credentials {
+    font-size: 1.02rem;
+    letter-spacing: 0.065em;
+  }
+  .ms-hero-actions .btn,
+  .ms-hero-secondary-btn {
+    min-height: 56px;
+    padding: 0 36px;
+    font-size: 13px;
+  }
+  .ms-giant-word {
+    font-size: 8.6rem;
+  }
+  .ms-hero-stage {
+    width: 600px;
+  }
+  .ms-piece-pill {
+    padding: 13px 22px;
+    gap: 12px;
+  }
+  .ms-piece-name {
+    font-size: 0.94rem;
+    max-width: 245px;
+  }
+  .ms-piece-meta {
+    font-size: 0.86rem;
+  }
+  .ms-tab {
+    font-size: 0.92rem;
+  }
+  .ms-slide-counter {
+    font-size: 0.88rem;
+  }
+  .ms-arrow-btn {
+    width: 48px;
+    height: 48px;
+  }
+  .skin-compare-grid {
+    grid-template-columns: minmax(520px, 640px) 1fr;
+    gap: 68px;
+  }
+  .skin-compare-col {
+    max-width: 640px;
+  }
+}
