@@ -555,9 +555,11 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 }
 
 .nav-link {
-  font-size: 14.5px;
+  font-family: var(--font-btn);
+  font-size: 15.5px;
   font-weight: 500;
-  color: var(--ink-body);
+  letter-spacing: 0.02em;
+  color: #1B2B45;
   padding: 6px 0;
   position: relative;
   transition: color 0.2s var(--ease-out);
@@ -569,7 +571,7 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 1.5px;
+  height: 2px;
   background: var(--gold-accent);
   transform: scaleX(0);
   transform-origin: left;
@@ -579,6 +581,7 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 .nav-link:hover,
 .nav-link.active {
   color: var(--ink-navy);
+  font-weight: 600;
 }
 .nav-link:hover::after,
 .nav-link.active::after {
@@ -4364,7 +4367,7 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
     font-size: 21px;
   }
   .header-nav a {
-    font-size: 15px;
+    font-size: 16.5px;
   }
   .pill-cta-btn {
     min-height: 44px;
