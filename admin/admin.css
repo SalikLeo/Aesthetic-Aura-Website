@@ -443,41 +443,41 @@ a {
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, #172E52 0%, #0C1A32 100%);
-  border-color: rgba(223, 190, 116, 0.36);
+  background: linear-gradient(135deg, #213E6B 0%, #112442 52%, #081224 100%);
+  border-color: rgba(223, 190, 116, 0.42);
   color: #FAF8F5;
-  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 6px 14px -6px rgba(8, 18, 36, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 .btn-primary:hover {
-  background: linear-gradient(180deg, #1F3B67 0%, #0F203C 100%);
-  border-color: rgba(223, 190, 116, 0.6);
+  background: linear-gradient(135deg, #2B4E82 0%, #163058 52%, #0B1931 100%);
+  border-color: rgba(223, 190, 116, 0.72);
   color: #FFFFFF;
 }
 
 .btn-secondary {
-  background: var(--bg-surface);
+  background: linear-gradient(135deg, #FFFFFF 0%, #F4EFE6 100%);
   color: var(--ink-primary);
   border-color: var(--border-strong);
 }
 .btn-secondary:hover {
-  background: var(--bg-hover);
+  background: linear-gradient(135deg, #FAF8F4 0%, #EAE1D2 100%);
   border-color: var(--ink-primary);
 }
 
 .btn-success {
-  background: #15803D;
+  background: linear-gradient(135deg, #1E944B 0%, #15803D 55%, #0F5E2C 100%);
   color: #FFFFFF;
 }
 .btn-success:hover {
-  background: #166534;
+  background: linear-gradient(135deg, #23A856 0%, #166534 100%);
 }
 
 .btn-danger {
-  background: var(--danger);
+  background: linear-gradient(135deg, #DC2626 0%, #B91C1C 60%, #991B1B 100%);
   color: #FFFFFF;
 }
 .btn-danger:hover {
-  background: #991B1B;
+  background: linear-gradient(135deg, #B91C1C 0%, #7F1D1D 100%);
 }
 
 .btn-ghost {

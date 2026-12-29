@@ -876,10 +876,10 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, #152B4E 0%, #0A162B 100%);
+  background: linear-gradient(135deg, #213E6B 0%, #112442 52%, #081224 100%);
   color: #FAF8F5;
-  border-color: rgba(223, 190, 116, 0.44);
-  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  border-color: rgba(223, 190, 116, 0.46);
+  box-shadow: 0 10px 24px -10px rgba(8, 18, 36, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .btn-primary::before {
   content: "";
@@ -907,11 +907,11 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   pointer-events: none;
 }
 .btn-primary:hover {
-  background: linear-gradient(180deg, #1C3761 0%, #0E1F3C 100%);
-  border-color: rgba(223, 190, 116, 0.78);
+  background: linear-gradient(135deg, #2B4E82 0%, #163058 52%, #0B1931 100%);
+  border-color: rgba(223, 190, 116, 0.82);
   color: #FFFFFF;
   transform: translateY(-1px);
-  box-shadow: 0 16px 30px -10px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 16px 30px -10px rgba(8, 18, 36, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 .btn-primary:hover::before {
   transform: scaleX(1);
@@ -931,10 +931,10 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 }
 
 .btn-outline {
-  background: rgba(255, 255, 255, 0.76);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 240, 229, 0.88) 100%);
   color: var(--ink-navy);
   border-color: rgba(15, 32, 60, 0.28);
-  box-shadow: 0 6px 16px -12px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow: 0 6px 16px -12px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 .btn-outline::before {
   content: "";
@@ -950,21 +950,21 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   pointer-events: none;
 }
 .btn-outline:hover {
-  background: var(--ink-navy);
+  background: linear-gradient(135deg, #213E6B 0%, #112442 54%, #091427 100%);
   border-color: var(--ink-navy);
   color: #FAF8F5;
   transform: translateY(-1px);
-  box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 12px 24px -10px rgba(8, 18, 36, 0.28);
 }
 .btn-outline:hover::before {
   transform: scaleX(1);
 }
 
 .btn-light {
-  background: #FAF8F5;
+  background: linear-gradient(135deg, #FFFFFF 0%, #F5EDE0 100%);
   color: var(--ink-navy);
-  border-color: rgba(223, 190, 116, 0.52);
-  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.28);
+  border-color: rgba(223, 190, 116, 0.56);
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 .btn-light::before {
   content: "";
@@ -980,7 +980,7 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   pointer-events: none;
 }
 .btn-light:hover {
-  background: #FFFFFF;
+  background: linear-gradient(135deg, #FFFFFF 0%, #EFE2C8 100%);
   border-color: #DFBE74;
   transform: translateY(-1px);
 }
