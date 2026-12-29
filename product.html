@@ -111,9 +111,9 @@
             </div>
 
             <div class="pdp-info">
-              <div class="product-meta-line" style="justify-content:flex-start; gap:12px;">
+              <div class="product-meta-line" style="justify-content:flex-start; gap:8px;">
                 <span>${esc(prod.category || 'Skincare')}</span>
-                ${prod.size ? `<span class="product-size">&middot; ${esc(prod.size)}</span>` : ''}
+                ${prod.size ? `<span class="product-size">${esc(prod.size)}</span>` : ''}
               </div>
 
               <h1 class="pdp-title">${esc(prod.name)}</h1>
