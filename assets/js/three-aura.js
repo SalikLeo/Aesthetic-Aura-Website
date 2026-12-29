@@ -1,11 +1,9 @@
 /**
- * Aesthetic Aura Clinic — Subtle Three.js WebGL Silk-Light Aura Shader
- * Inspired by MotionSites Shader Backdrop: slow drifting champagne-gold caustic
- * silk waves over deep clinical navy, heavy pointer momentum (0.04), DPR <= 1.5,
- * auto-paused off-screen via IntersectionObserver, static frame on reduced motion.
+ * Aesthetic Aura Clinic — Ultra-Lightweight Lazy-Loaded Three.js Silk-Light Aura
+ * - Dynamically imports three.module.js ONLY when the target band nears viewport (0 KB initial load penalty!)
+ * - Skipped cleanly on mobile/touch & Save-Data devices (rich CSS navy gradient renders at 0% GPU)
+ * - DPR clamped to 1.0, streamlined 3-octave shader, throttled to ~30fps, auto-paused off-screen
  */
-import * as THREE from './vendor/three.module.js';
-
 (function () {
   'use strict';
 
@@ -18,7 +16,7 @@ import * as THREE from './vendor/three.module.js';
   `;
 
   const FRAG = `
-    precision mediump float;
+    precision lowp float;
     varying vec2 vUv;
     uniform float uTime;
     uniform vec2 uRes;
@@ -26,75 +24,46 @@ import * as THREE from './vendor/three.module.js';
     uniform vec3 uBase;
     uniform vec3 uMid;
     uniform vec3 uGold;
-    uniform float uAlpha;
 
-    float hash(vec2 p) {
-      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-    }
-
-    float noise(vec2 p) {
-      vec2 i = floor(p);
-      vec2 f = fract(p);
-      vec2 u = f * f * (3.0 - 2.0 * f);
-      return mix(
-        mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-        u.y
-      );
-    }
-
-    float fbm(vec2 p) {
-      float v = 0.0;
-      float a = 0.5;
-      mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
-      for (int i = 0; i < 4; i++) {
-        v += a * noise(p);
-        p = rot * p * 2.02;
-        a *= 0.5;
-      }
-      return v;
+    float wave(vec2 p, float t) {
+      float a = sin(p.x * 2.1 + t * 0.45 + cos(p.y * 1.8 - t * 0.32));
+      float b = cos(p.y * 2.4 - t * 0.38 + sin(p.x * 1.6 + t * 0.28));
+      float c = sin((p.x + p.y) * 1.5 + t * 0.24);
+      return (a + b + c) * 0.166 + 0.5;
     }
 
     void main() {
       vec2 aspect = vec2(uRes.x / max(1.0, uRes.y), 1.0);
-      vec2 uv = vUv;
-      vec2 p = (uv - 0.5) * aspect;
-      float t = uTime * 0.12;
+      vec2 p = (vUv - 0.5) * aspect;
+      float t = uTime * 0.45;
 
-      // Slow organic silk flow
-      vec2 q = vec2(
-        fbm(p * 1.45 + vec2(t * 0.7, -t * 0.45)),
-        fbm(p * 1.45 + vec2(-t * 0.5, t * 0.6) + vec2(4.2, 1.9))
-      );
-      float f = fbm(p * 1.85 + q * 1.35 + vec2(t * 0.35, -t * 0.25));
+      float s1 = wave(p * 1.35, t);
+      float s2 = wave(p * 2.1 + vec2(s1 * 0.55, -s1 * 0.45), -t * 0.7);
+      float silk = mix(s1, s2, 0.5);
 
-      // Subtle architectural light ribbon
-      float ribbon = smoothstep(0.46, 0.76, f);
-      vec3 col = mix(uBase, uMid, smoothstep(0.18, 0.82, f));
-      col = mix(col, uGold, ribbon * 0.24);
+      vec3 col = mix(uBase, uMid, smoothstep(0.18, 0.85, silk));
+      col = mix(col, uGold, smoothstep(0.62, 0.92, silk) * 0.24);
 
-      // Gentle pointer warmth with wide feathered falloff
       vec2 m = (uPointer - 0.5) * aspect;
-      float dist = length(p - m);
-      float aura = smoothstep(0.75, 0.0, dist);
-      col += uGold * aura * 0.11;
+      float aura = smoothstep(0.72, 0.0, length(p - m));
+      col += uGold * aura * 0.09;
 
-      // Subtle film grain to prevent gradient banding
-      float grain = (hash(gl_FragCoord.xy + fract(uTime) * 37.0) - 0.5) * 0.022;
-      col += grain;
-
-      gl_FragColor = vec4(col, uAlpha);
+      gl_FragColor = vec4(col, 0.9);
     }
   `;
 
-  function mountAuraCanvas(host, theme) {
+  async function mountAuraCanvas(host) {
     if (!host || host.dataset.threeMounted) return;
-    if (navigator.connection && navigator.connection.saveData) return;
     host.dataset.threeMounted = '1';
 
-    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isLight = theme === 'light';
+    let THREE;
+    try {
+      THREE = await import('./vendor/three.module.js');
+    } catch (e) {
+      return;
+    }
 
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const canvas = document.createElement('canvas');
     canvas.className = 'aa-three-canvas';
     canvas.setAttribute('aria-hidden', 'true');
@@ -113,20 +82,19 @@ import * as THREE from './vendor/three.module.js';
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(1);
     renderer.setClearColor(0x000000, 0);
 
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
     const uniforms = {
-      uTime: { value: 1.4 },
+      uTime: { value: 1.2 },
       uRes: { value: new THREE.Vector2(1, 1) },
       uPointer: { value: new THREE.Vector2(0.58, 0.46) },
-      uBase: { value: new THREE.Color(isLight ? '#FAF8F5' : '#0B182E') },
-      uMid: { value: new THREE.Color(isLight ? '#ECE3D3' : '#162C52') },
-      uGold: { value: new THREE.Color(isLight ? '#DFBE74' : '#D4AF5A') },
-      uAlpha: { value: isLight ? 0.34 : 0.88 },
+      uBase: { value: new THREE.Color('#0B182E') },
+      uMid: { value: new THREE.Color('#162C52') },
+      uGold: { value: new THREE.Color('#D4AF5A') },
     };
 
     const material = new THREE.ShaderMaterial({
@@ -137,18 +105,17 @@ import * as THREE from './vendor/three.module.js';
       depthWrite: false,
     });
 
-    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
-    scene.add(quad);
+    scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
 
     const targetPointer = new THREE.Vector2(0.58, 0.46);
-    let visible = false;
+    let visible = true;
     let rafId = 0;
-    let lastTs = 0;
+    let lastDraw = 0;
 
     function resize() {
       const rect = host.getBoundingClientRect();
-      const w = Math.max(1, Math.round(rect.width));
-      const h = Math.max(1, Math.round(rect.height));
+      const w = Math.max(1, Math.round(rect.width * 0.75));
+      const h = Math.max(1, Math.round(rect.height * 0.75));
       renderer.setSize(w, h, false);
       uniforms.uRes.value.set(w, h);
       renderer.render(scene, camera);
@@ -159,11 +126,14 @@ import * as THREE from './vendor/three.module.js';
         rafId = 0;
         return;
       }
-      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
-      lastTs = ts;
-      uniforms.uTime.value += dt;
-      uniforms.uPointer.value.lerp(targetPointer, 0.04);
-      renderer.render(scene, camera);
+      // Cap smooth slow silk animation to ~30fps to leave 100% headroom for 60/120Hz scrolling
+      if (ts - lastDraw >= 32) {
+        const dt = lastDraw ? Math.min(0.06, (ts - lastDraw) / 1000) : 0.033;
+        lastDraw = ts;
+        uniforms.uTime.value += dt;
+        uniforms.uPointer.value.lerp(targetPointer, 0.06);
+        renderer.render(scene, camera);
+      }
       rafId = requestAnimationFrame(tick);
     }
 
@@ -171,10 +141,7 @@ import * as THREE from './vendor/three.module.js';
     canvas.classList.add('is-ready');
 
     if (window.ResizeObserver) {
-      const ro = new ResizeObserver(resize);
-      ro.observe(host);
-    } else {
-      window.addEventListener('resize', resize, { passive: true });
+      new ResizeObserver(resize).observe(host);
     }
 
     if (!reducedMotion) {
@@ -190,10 +157,10 @@ import * as THREE from './vendor/three.module.js';
       const io = new IntersectionObserver(function (entries) {
         visible = Boolean(entries[0] && entries[0].isIntersecting);
         if (visible && !rafId) {
-          lastTs = 0;
+          lastDraw = 0;
           rafId = requestAnimationFrame(tick);
         }
-      }, { rootMargin: '120px 0px' });
+      }, { rootMargin: '80px 0px' });
       io.observe(host);
 
       document.addEventListener('visibilitychange', function () {
@@ -201,19 +168,36 @@ import * as THREE from './vendor/three.module.js';
           cancelAnimationFrame(rafId);
           rafId = 0;
         } else if (!document.hidden && visible && !rafId) {
-          lastTs = 0;
+          lastDraw = 0;
           rafId = requestAnimationFrame(tick);
         }
       });
-    } else {
-      renderer.render(scene, camera);
+
+      rafId = requestAnimationFrame(tick);
     }
   }
 
   function initThreeAuras() {
-    document.querySelectorAll('[data-three-aura]').forEach(function (el) {
-      mountAuraCanvas(el, el.getAttribute('data-three-aura') || 'dark');
-    });
+    const isFine = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+    if (window.innerWidth <= 980 || !isFine) return;
+    if (navigator.connection && navigator.connection.saveData) return;
+
+    const hosts = document.querySelectorAll('[data-three-aura]');
+    if (!hosts.length) return;
+
+    if ('IntersectionObserver' in window) {
+      const lazyIO = new IntersectionObserver(function (entries, obs) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            obs.unobserve(entry.target);
+            mountAuraCanvas(entry.target);
+          }
+        });
+      }, { rootMargin: '420px 0px' });
+      hosts.forEach(function (h) { lazyIO.observe(h); });
+    } else {
+      hosts.forEach(mountAuraCanvas);
+    }
   }
 
   if (document.readyState === 'loading') {

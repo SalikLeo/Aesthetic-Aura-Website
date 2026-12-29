@@ -510,24 +510,43 @@
     const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
     const isMobile = window.innerWidth <= 768;
 
-    // Header Scroll Elevation + Thin Reading Progress Bar
-    function syncScrollChrome() {
-      const y = window.scrollY || window.pageYOffset || 0;
-      const header = document.getElementById('mainSiteHeader');
-      if (header) header.classList.toggle('is-scrolled', y > 24);
+    // Header Scroll Elevation + Thin Reading Progress Bar (rAF-throttled + cached docHeight — zero layout thrash)
+    let cachedDocH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    let lastScrolledState = null;
+    let chromeTicking = false;
 
+    function updateDocHeight() {
+      cachedDocH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    }
+
+    function syncScrollChrome() {
+      chromeTicking = false;
+      const y = window.scrollY || window.pageYOffset || 0;
+      const isScrolled = y > 24;
+      if (isScrolled !== lastScrolledState) {
+        lastScrolledState = isScrolled;
+        const header = document.getElementById('mainSiteHeader');
+        if (header) header.classList.toggle('is-scrolled', isScrolled);
+      }
       const prog = document.getElementById('aaScrollProgress');
       if (prog) {
-        const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        const ratio = Math.max(0, Math.min(1, y / docH));
+        const ratio = Math.max(0, Math.min(1, y / cachedDocH));
         prog.style.transform = `scaleX(${ratio.toFixed(4)})`;
       }
     }
 
     if (!window.__aaScrollChromeBound) {
       window.__aaScrollChromeBound = true;
-      window.addEventListener('scroll', syncScrollChrome, { passive: true });
+      window.addEventListener('scroll', function () {
+        if (!chromeTicking) {
+          chromeTicking = true;
+          requestAnimationFrame(syncScrollChrome);
+        }
+      }, { passive: true });
+      window.addEventListener('resize', updateDocHeight, { passive: true });
+      window.addEventListener('load', updateDocHeight, { passive: true });
     }
+    updateDocHeight();
     syncScrollChrome();
 
     const hasGsap = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';

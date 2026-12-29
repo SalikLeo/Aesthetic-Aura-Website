@@ -33,14 +33,14 @@ var k="1.1.18";function w(r,t,e){return Math.max(r,Math.min(t,e))}function W(r,t
     return;
   }
 
-  // Initialize Lenis strictly on desktop view with luxury momentum physics
+  // Initialize Lenis strictly on desktop view with crisp zero-lag momentum physics
   const lenis = new Lenis({
-    duration: 1.25,
+    duration: 0.95,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     orientation: 'vertical',
     gestureOrientation: 'vertical',
     smoothWheel: true,
-    wheelMultiplier: 1.15,
+    wheelMultiplier: 1.0,
     touchMultiplier: 1.0,
     syncTouch: false,
     infinite: false,
@@ -49,6 +49,7 @@ var k="1.1.18";function w(r,t,e){return Math.max(r,Math.min(t,e))}function W(r,t
       return (
         Boolean(node.closest && (
           node.closest('.cart-drawer') ||
+          node.closest('.mobile-drawer') ||
           node.closest('.search-modal') ||
           node.closest('.size-guide-modal') ||
           node.closest('.drawer-overlay') ||
@@ -60,23 +61,32 @@ var k="1.1.18";function w(r,t,e){return Math.max(r,Math.min(t,e))}function W(r,t
     }
   });
 
+  // Single unified rAF clock: use GSAP ticker when loaded so ScrollTrigger & Lenis never fight
   let rafId = null;
-  function raf(time) {
-    lenis.raf(time);
-    rafId = requestAnimationFrame(raf);
-  }
-  rafId = requestAnimationFrame(raf);
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-    } else if (!rafId) {
+  if (typeof window.gsap !== 'undefined' && window.gsap.ticker) {
+    window.__aaLenisOnGsapTicker = true;
+    window.gsap.ticker.add(function (time) {
+      lenis.raf(time * 1000);
+    });
+    window.gsap.ticker.lagSmoothing(0);
+  } else {
+    function raf(time) {
+      lenis.raf(time);
       rafId = requestAnimationFrame(raf);
     }
-  });
+    rafId = requestAnimationFrame(raf);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else if (!rafId) {
+        rafId = requestAnimationFrame(raf);
+      }
+    });
+  }
 
   // Expose global instance and smoothScrollTo helper
   window.lenis = lenis;
