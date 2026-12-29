@@ -73,9 +73,6 @@
     ordSearch: '',
     docSearch: '',
     docSort: 'latest',
-    empMonth: DB.monthISO(),
-    empRole: 'All',
-    empSearch: '',
     expPeriod: 'Monthly',
     expCat: 'All',
     expSearch: '',
@@ -112,7 +109,6 @@
     doctors: 'Doctors',
     blogs: 'Blog Posts',
     reviews: 'Patient & Customer Reviews',
-    employees: 'Employees & Attendance',
     expenses: 'Expenses',
     reports: 'Financial Reports',
     settings: 'Clinic Settings',
@@ -3164,227 +3160,6 @@
   }
 
   // =========================================================================
-  // 9. EMPLOYEES, PAYROLL & ATTENDANCE VIEW
-  // =========================================================================
-  function renderEmployees() {
-    const employees = DB.getEmployees();
-    const roles = DB.getEmployeeRoles();
-    const expenses = DB.getExpenses();
-    const attendance = DB.getAttendance();
-    const today = DB.todayISO();
-    const month = state.empMonth;
-    const q = state.empSearch.trim().toLowerCase();
-
-    const activeEmps = employees.filter(function (e) { return e.status !== 'inactive'; });
-    const totalPayroll = activeEmps.reduce(function (s, e) { return s + Number(e.salary || 0); }, 0);
-    const paidSalaries = expenses
-      .filter(function (ex) { return ex.category === 'Salary' && String(ex.date).slice(0, 7) === month; })
-      .reduce(function (s, ex) { return s + Number(ex.amount || 0); }, 0);
-    const remaining = Math.max(0, totalPayroll - paidSalaries);
-
-    const filtered = employees.filter(function (e) {
-      if (state.empRole !== 'All' && e.role !== state.empRole) return false;
-      if (q && !e.name.toLowerCase().includes(q) && !(e.role || '').toLowerCase().includes(q)) return false;
-      return true;
-    });
-
-    return `
-      <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">Active Staff</div><div class="kpi-value">${activeEmps.length}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Monthly Payroll (${month})</div><div class="kpi-value">${maskAmt(totalPayroll)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Salaries Paid (${month})</div><div class="kpi-value success">${maskAmt(paidSalaries)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Remaining Payroll</div><div class="kpi-value warning">${maskAmt(remaining)}</div></div>
-      </div>
-
-      <div class="toolbar">
-        <div class="toolbar-group">
-          <input type="month" class="input tabular" value="${month}" onchange="AAAdmin.setSimpleFilter('empMonth', this.value)" aria-label="Payroll month">
-          <select class="select" onchange="AAAdmin.setSimpleFilter('empRole', this.value)">
-            <option value="All">All Roles</option>
-            ${roles.map(function (r) { return `<option value="${esc(r)}" ${state.empRole === r ? 'selected' : ''}>${esc(r)}</option>`; }).join('')}
-          </select>
-          <input type="search" class="input" placeholder="Search staff..." value="${esc(state.empSearch)}" oninput="AAAdmin.setSimpleFilter('empSearch', this.value)">
-        </div>
-        <div class="toolbar-group">
-          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openAttendanceSheet()">Attendance Sheet</button>
-          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openRolesModal()">Manage Roles</button>
-          <button type="button" class="btn btn-primary" onclick="AAAdmin.openEmployeeModal()">+ Add Employee</button>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="table-wrap">
-          ${filtered.length ? `
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Employee</th>
-                  <th>Role</th>
-                  <th>Monthly Salary</th>
-                  <th>Today's Attendance (${fmtDate(today)})</th>
-                  <th>Salary (${month})</th>
-                  <th style="text-align:right;">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${filtered.map(function (e) {
-                  const att = attendance.find(function (a) { return Number(a.employee_id) === Number(e.id) && a.date === today; });
-                  const todayStatus = att ? att.status : '';
-                  const isPaid = expenses.some(function (ex) {
-                    return ex.category === 'Salary' && ex.title === `Salary - ${e.name}` && String(ex.date).slice(0, 7) === month;
-                  });
-                  return `
-                    <tr>
-                      <td>
-                        <div class="cell-primary">${esc(e.name)}</div>
-                        <div class="cell-sub tabular">${esc(e.phone || '—')}</div>
-                      </td>
-                      <td>${esc(e.role)}</td>
-                      <td class="cell-primary tabular">${maskAmt(e.salary)}</td>
-                      <td>
-                        <select class="select" style="min-height:32px; font-size:12.5px;" onchange="AAAdmin.markAttendance(${e.id}, this.value)">
-                          <option value="">Not marked</option>
-                          ${['Present', 'Absent', 'Leave', 'Half Day'].map(function (st) {
-                            return `<option value="${st}" ${todayStatus === st ? 'selected' : ''}>${st}</option>`;
-                          }).join('')}
-                        </select>
-                      </td>
-                      <td>
-                        ${isPaid ? '<span class="badge badge-success">Paid</span>' : `<button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.paySalary(${e.id})">Pay Salary</button>`}
-                      </td>
-                      <td style="text-align:right;">
-                        <div class="actions-cell">
-                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openEmployeeModal(${e.id})">Edit</button>
-                          <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteEmployee(${e.id})">&times;</button>
-                        </div>
-                      </td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          ` : `<div class="empty-state"><h3>No employees found</h3></div>`}
-        </div>
-      </div>
-    `;
-  }
-
-  function openEmployeeModal(editId) {
-    const e = editId ? DB.getEmployees().find(function (x) { return Number(x.id) === Number(editId); }) : null;
-    const roles = DB.getEmployeeRoles();
-    const body = `
-      <form id="employeeModalForm">
-        <input type="hidden" name="id" value="${e ? e.id : ''}">
-        <div class="field-grid">
-          <div class="field full"><label>Employee Name *</label><input name="name" class="input" placeholder="e.g. Sana Malik" value="${esc(e ? e.name : '')}" required></div>
-          <div class="field"><label>Role</label>
-            <select name="role" class="select">
-              ${roles.map(function (r) { return `<option value="${esc(r)}" ${(e && e.role === r) ? 'selected' : ''}>${esc(r)}</option>`; }).join('')}
-            </select>
-          </div>
-          <div class="field"><label>Phone</label><input name="phone" class="input tabular" placeholder="0300 0140566" value="${esc(e ? e.phone : '')}"></div>
-          <div class="field"><label>Monthly Salary (Rs.) *</label><input name="salary" type="number" min="0" class="input tabular" placeholder="0" value="${e && Number(e.salary || 0) > 0 ? e.salary : ''}" required></div>
-          <div class="field"><label>Status</label>
-            <select name="status" class="select">
-              <option value="active" ${(!e || e.status === 'active') ? 'selected' : ''}>Active</option>
-              <option value="inactive" ${(e && e.status === 'inactive') ? 'selected' : ''}>Inactive</option>
-            </select>
-          </div>
-        </div>
-      </form>
-    `;
-    openModal(e ? 'Edit Employee' : 'Add Employee', body, `
-      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
-      <button type="button" class="btn btn-primary" onclick="AAAdmin.submitEmployeeForm()">Save Employee</button>
-    `);
-  }
-
-  function submitEmployeeForm() {
-    const f = document.getElementById('employeeModalForm');
-    if (!f) return;
-    const fd = new FormData(f);
-    if (!String(fd.get('name') || '').trim()) { toast('Employee name required', 'error'); return; }
-    const id = fd.get('id') ? Number(fd.get('id')) : null;
-    const payload = {
-      id: id,
-      name: fd.get('name'),
-      role: fd.get('role'),
-      phone: fd.get('phone'),
-      salary: Number(fd.get('salary') || 0),
-      status: fd.get('status'),
-    };
-    confirmAction({
-      title: id ? 'Confirm Employee Update' : 'Confirm Add Employee',
-      message: `${id ? 'Save updates to' : 'Add'} staff member "${payload.name}" (${payload.role}, ${fmtRs(payload.salary)}/mo)?`,
-      confirmText: id ? 'Save Changes' : 'Add Employee',
-    }, function () {
-      const doSave = function () {
-        DB.saveEmployee(payload);
-        closeModal();
-        toast('Employee saved', 'success');
-        render();
-      };
-      if (id) requireActionPassword('Edit Employee', doSave);
-      else doSave();
-    });
-  }
-
-  function openRolesModal() {
-    const roles = DB.getEmployeeRoles();
-    const body = `
-      <div style="display:flex; gap:8px; margin-bottom:16px;">
-        <input id="newRoleInput" class="input" style="flex:1;" placeholder="Add new role (e.g. Aesthetician)">
-        <button type="button" class="btn btn-primary" onclick="AAAdmin.addRole()">Add</button>
-      </div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px;">
-        ${roles.map(function (r) {
-          return `<span class="badge badge-neutral" style="padding:6px 10px; gap:8px;">${esc(r)} <button type="button" style="border:none; background:none; cursor:pointer; font-weight:700;" onclick="AAAdmin.removeRole('${esc(r)}')">&times;</button></span>`;
-        }).join('')}
-      </div>
-    `;
-    openModal('Manage Staff Roles', body, `<button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Done</button>`, 'modal-sm');
-  }
-
-  function openAttendanceSheet() {
-    const employees = DB.getEmployees();
-    const attendance = DB.getAttendance();
-    const month = state.empMonth;
-    const [yr, mo] = month.split('-').map(Number);
-    const daysCount = new Date(yr, mo, 0).getDate();
-
-    const rows = employees.map(function (e) {
-      let p = 0, a = 0, l = 0, h = 0;
-      const empAtt = attendance.filter(function (x) { return Number(x.employee_id) === Number(e.id) && String(x.date).slice(0, 7) === month; });
-      empAtt.forEach(function (x) {
-        if (x.status === 'Present') p++;
-        else if (x.status === 'Absent') a++;
-        else if (x.status === 'Leave') l++;
-        else if (x.status === 'Half Day') h++;
-      });
-      return `<tr>
-        <td class="cell-primary">${esc(e.name)}<div class="cell-sub">${esc(e.role)}</div></td>
-        <td class="tabular"><span class="badge badge-success">${p}</span></td>
-        <td class="tabular"><span class="badge badge-warning">${h}</span></td>
-        <td class="tabular"><span class="badge badge-info">${l}</span></td>
-        <td class="tabular"><span class="badge badge-danger">${a}</span></td>
-        <td class="tabular">${empAtt.length} / ${daysCount}</td>
-      </tr>`;
-    }).join('');
-
-    openModal(`Monthly Attendance Summary · ${month}`, `
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead><tr><th>Employee</th><th>Present</th><th>Half Day</th><th>Leave</th><th>Absent</th><th>Marked Days</th></tr></thead>
-          <tbody>${rows || '<tr><td colspan="6" style="text-align:center;">No employees yet</td></tr>'}</tbody>
-        </table>
-      </div>
-    `, `
-      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Close</button>
-      <button type="button" class="btn btn-primary" onclick="window.print()">Print Sheet</button>
-    `, 'modal-lg');
-  }
-
-  // =========================================================================
   // 10. EXPENSES VIEW
   // =========================================================================
   function renderExpenses() {
@@ -4259,7 +4034,6 @@
       doctors: renderDoctors,
       blogs: renderBlogs,
       reviews: renderReviews,
-      employees: renderEmployees,
       expenses: renderExpenses,
       reports: renderReports,
       settings: renderSettings,
@@ -4643,81 +4417,6 @@
         });
       });
     },
-
-    openEmployeeModal: openEmployeeModal,
-    submitEmployeeForm: submitEmployeeForm,
-    deleteEmployee: function (id) {
-      const e = DB.getEmployees().find(function (x) { return Number(x.id) === Number(id); });
-      confirmAction({
-        title: 'Confirm Delete Employee',
-        message: `Permanently delete employee "${e ? e.name : 'this staff member'}" and their attendance history?`,
-        confirmText: 'Delete Employee',
-        danger: true,
-      }, function () {
-        requireActionPassword('Delete Employee', function () {
-          DB.deleteEmployee(id);
-          toast('Employee deleted');
-          render();
-        });
-      });
-    },
-    markAttendance: function (empId, status) {
-      if (!status) return;
-      const e = DB.getEmployees().find(function (x) { return Number(x.id) === Number(empId); });
-      confirmAction({
-        title: 'Confirm Attendance Mark',
-        message: `Mark ${e ? e.name : 'employee'} as "${status}" for today (${fmtDate(DB.todayISO())})?`,
-        confirmText: 'Save Attendance',
-      }, function () {
-        DB.markAttendance(empId, DB.todayISO(), status);
-        toast(`Attendance marked: ${status}`, 'success');
-        render();
-      }, function () { render(); });
-    },
-    paySalary: function (empId) {
-      const e = DB.getEmployees().find(function (x) { return Number(x.id) === Number(empId); });
-      confirmAction({
-        title: 'Confirm Salary Payout',
-        message: `Record monthly salary payment of ${e ? fmtRs(e.salary) : ''} to ${e ? e.name : 'employee'} for ${state.empMonth}?`,
-        detail: 'This will automatically log a Salary expense entry in Clinic Expenses.',
-        confirmText: 'Pay Salary',
-      }, function () {
-        requireActionPassword('Pay Monthly Salary', function () {
-          const res = DB.payEmployeeSalary(empId, state.empMonth);
-          if (res) toast(`Salary paid & logged to Expenses (${fmtRs(res.amount)})`, 'success');
-          else toast('Salary already paid for this month', 'error');
-          render();
-        });
-      });
-    },
-    openRolesModal: openRolesModal,
-    addRole: function () {
-      const inp = document.getElementById('newRoleInput');
-      if (!inp || !inp.value.trim()) return;
-      const roleName = inp.value.trim();
-      confirmAction({
-        title: 'Confirm Add Staff Role',
-        message: `Add "${roleName}" to the clinic staff roles list?`,
-        confirmText: 'Add Role',
-      }, function () {
-        DB.addEmployeeRole(roleName);
-        openRolesModal();
-        render();
-      });
-    },
-    removeRole: function (name) {
-      confirmAction({
-        title: 'Confirm Remove Role',
-        message: `Remove staff role "${name}"?`,
-        confirmText: 'Remove Role',
-        danger: true,
-      }, function () {
-        DB.deleteEmployeeRole(name);
-        openRolesModal();
-        render();
-      });
-    },
-    openAttendanceSheet: openAttendanceSheet,
 
     openExpenseModal: openExpenseModal,
     submitExpenseForm: submitExpenseForm,
