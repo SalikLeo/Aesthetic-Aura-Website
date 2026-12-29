@@ -32,8 +32,11 @@
     blogSearch: '',
     blogStatus: 'all',
     blogDraftImage: 'assets/images/clinic-care.jpg',
+    revStatus: 'all',
+    revType: 'all',
+    revSearch: '',
     patSearch: '',
-    patGender: 'All',
+    patType: 'all',
     patDate: 'All',
     patSort: 'latest',
     selectedPatientId: null,
@@ -97,7 +100,7 @@
   const VIEW_TITLES = {
     dashboard: 'Dashboard',
     appointments: 'Appointments & Visit Reminders',
-    patients: 'Patients',
+    patients: 'Patients & Customers',
     sessions: 'Clinical & Laser Sessions',
     sales: 'Sales & Billing',
     billing: 'Sales & Billing',
@@ -106,6 +109,7 @@
     products: 'Products & E-Commerce Catalog',
     doctors: 'Doctors',
     blogs: 'Blog Posts',
+    reviews: 'Patient & Customer Reviews',
     employees: 'Employees & Attendance',
     expenses: 'Expenses',
     reports: 'Financial Reports',
@@ -299,6 +303,13 @@
     if (prodBadge) {
       prodBadge.textContent = String(lowCount);
       prodBadge.style.display = lowCount > 0 ? 'inline-flex' : 'none';
+    }
+
+    const pendingReviews = (DB.getReviews ? DB.getReviews(false) : []).filter(function (r) { return r.status === 'pending'; }).length;
+    const revBadge = document.getElementById('pendingReviewsBadge');
+    if (revBadge) {
+      revBadge.textContent = String(pendingReviews);
+      revBadge.style.display = pendingReviews > 0 ? 'inline-flex' : 'none';
     }
   }
 
@@ -890,7 +901,7 @@
       const doSave = function () {
         let finalPatId = Number(patientId);
         if (isCreatingPat) {
-          const p = DB.savePatient({ name: nName, phone: nPhone, gender: 'Female' });
+          const p = DB.savePatient({ name: nName, phone: nPhone });
           finalPatId = p.id;
         }
         const payload = {
@@ -918,66 +929,67 @@
   }
 
   // =========================================================================
-  // 3. PATIENTS & PATIENT PROFILE DETAILS VIEW
+  // 3. PATIENTS & CUSTOMERS (UNIFIED CLINIC + ONLINE SHOP DIRECTORY)
   // =========================================================================
   function renderPatients() {
     if (state.selectedPatientId) return renderPatientDetails(state.selectedPatientId);
 
-    const patients = DB.getPatients();
-    const sessions = DB.getSessions();
-    const invoices = DB.getInvoices();
+    const customers = DB.getUnifiedCustomers ? DB.getUnifiedCustomers() : DB.getPatients().map(function (p) {
+      return Object.assign({}, p, { patient_id: p.id, is_patient: true, bought_services: true, bought_products: false, sessions_count: 0, orders_count: 0, bills_count: 0, total_spent: 0, purchased_items: [] });
+    });
     const q = state.patSearch.trim().toLowerCase();
 
-    const enriched = patients.map(function (p) {
-      const pSess = sessions.filter(function (s) { return Number(s.patient_id) === Number(p.id); });
-      const pInv = invoices.filter(function (i) { return Number(i.patient_id) === Number(p.id); });
-      const spent = pInv.filter(function (i) { return i.status === 'paid'; }).reduce(function (sum, i) { return sum + Number(i.total || 0); }, 0);
-      return Object.assign({}, p, {
-        sessions_count: pSess.length,
-        bills_count: pInv.length,
-        total_spent: spent,
-      });
-    });
+    const serviceOnlyCount = customers.filter(function (c) { return c.bought_services && !c.bought_products; }).length;
+    const productOnlyCount = customers.filter(function (c) { return c.bought_products && !c.bought_services; }).length;
+    const bothCount = customers.filter(function (c) { return c.bought_services && c.bought_products; }).length;
+    const serviceTotalCount = serviceOnlyCount + bothCount;
+    const productTotalCount = productOnlyCount + bothCount;
 
-    const filtered = enriched.filter(function (p) {
-      if (state.patGender !== 'All' && p.gender !== state.patGender) return false;
-      if (state.patDate !== 'All' && !DB.matchesPeriod(p.created_at, state.patDate)) return false;
-      if (q && !(p.name || '').toLowerCase().includes(q) && !(p.phone || '').toLowerCase().includes(q)) return false;
+    const filtered = customers.filter(function (c) {
+      if (state.patType === 'services' && !(c.bought_services && !c.bought_products)) return false;
+      if (state.patType === 'products' && !(c.bought_products && !c.bought_services)) return false;
+      if (state.patType === 'both' && !(c.bought_services && c.bought_products)) return false;
+      if (state.patDate !== 'All' && !DB.matchesPeriod(c.created_at, state.patDate)) return false;
+      if (q) {
+        const hay = `${c.name || ''} ${c.phone || ''} ${c.email || ''} ${c.address || ''} ${(c.purchased_items || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     }).sort(function (a, b) {
       if (state.patSort === 'alpha') return (a.name || '').localeCompare(b.name || '');
-      if (state.patSort === 'sessions-desc') return b.sessions_count - a.sessions_count;
-      if (state.patSort === 'spent-desc') return b.total_spent - a.total_spent;
-      return Number(b.id) - Number(a.id);
+      if (state.patSort === 'activity-desc') return (b.sessions_count + b.orders_count + b.bills_count) - (a.sessions_count + a.orders_count + a.bills_count);
+      if (state.patSort === 'spent-desc') return Number(b.total_spent || 0) - Number(a.total_spent || 0);
+      return String(b.created_at || '').localeCompare(String(a.created_at || ''));
     });
 
     return `
       <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">Total Patients</div><div class="kpi-value">${patients.length}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Total Sessions</div><div class="kpi-value">${sessions.length}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Total Invoices</div><div class="kpi-value">${invoices.length}</div></div>
-        <div class="kpi-card"><div class="kpi-label">New This Month</div><div class="kpi-value">${patients.filter(function (p) { return DB.matchesPeriod(p.created_at, 'Month'); }).length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Customers</div><div class="kpi-value">${customers.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Services / Clinic</div><div class="kpi-value">${serviceTotalCount}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Products / Online</div><div class="kpi-value">${productTotalCount}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Both (VIP)</div><div class="kpi-value gold">${bothCount}</div></div>
       </div>
 
       <div class="toolbar">
         <div class="toolbar-group">
-          <input type="search" class="input" placeholder="Search name or phone..." value="${esc(state.patSearch)}" oninput="AAAdmin.setPatFilter('patSearch', this.value)">
-          <select class="select" onchange="AAAdmin.setPatFilter('patGender', this.value)">
-            <option value="All" ${state.patGender === 'All' ? 'selected' : ''}>All Genders</option>
-            <option value="Female" ${state.patGender === 'Female' ? 'selected' : ''}>Female</option>
-            <option value="Male" ${state.patGender === 'Male' ? 'selected' : ''}>Male</option>
-          </select>
+          <div class="segmented" role="group" aria-label="Filter customer purchase type">
+            <button type="button" class="seg-btn ${state.patType === 'all' ? 'active' : ''}" onclick="AAAdmin.setPatFilter('patType','all')">All <span class="seg-count">${customers.length}</span></button>
+            <button type="button" class="seg-btn ${state.patType === 'services' ? 'active' : ''}" onclick="AAAdmin.setPatFilter('patType','services')">Services Only <span class="seg-count">${serviceOnlyCount}</span></button>
+            <button type="button" class="seg-btn ${state.patType === 'products' ? 'active' : ''}" onclick="AAAdmin.setPatFilter('patType','products')">Products Only <span class="seg-count">${productOnlyCount}</span></button>
+            <button type="button" class="seg-btn ${state.patType === 'both' ? 'active' : ''}" onclick="AAAdmin.setPatFilter('patType','both')">Both (VIP) <span class="seg-count">${bothCount}</span></button>
+          </div>
+          <input type="search" class="input" placeholder="Search name, phone..." value="${esc(state.patSearch)}" oninput="AAAdmin.setPatFilter('patSearch', this.value)">
           <select class="select" onchange="AAAdmin.setPatFilter('patDate', this.value)">
             <option value="All" ${state.patDate === 'All' ? 'selected' : ''}>All Time</option>
-            <option value="Today" ${state.patDate === 'Today' ? 'selected' : ''}>Joined Today</option>
+            <option value="Today" ${state.patDate === 'Today' ? 'selected' : ''}>Today</option>
             <option value="Week" ${state.patDate === 'Week' ? 'selected' : ''}>Last 7 Days</option>
             <option value="Month" ${state.patDate === 'Month' ? 'selected' : ''}>This Month</option>
           </select>
           <select class="select" onchange="AAAdmin.setPatFilter('patSort', this.value)">
             <option value="latest" ${state.patSort === 'latest' ? 'selected' : ''}>Newest First</option>
             <option value="alpha" ${state.patSort === 'alpha' ? 'selected' : ''}>Name A–Z</option>
-            <option value="sessions-desc" ${state.patSort === 'sessions-desc' ? 'selected' : ''}>Most Sessions</option>
-            <option value="spent-desc" ${state.patSort === 'spent-desc' ? 'selected' : ''}>Highest Billed</option>
+            <option value="activity-desc" ${state.patSort === 'activity-desc' ? 'selected' : ''}>Most Visits / Orders</option>
+            <option value="spent-desc" ${state.patSort === 'spent-desc' ? 'selected' : ''}>Highest Spent</option>
           </select>
         </div>
         <button type="button" class="btn btn-primary" onclick="AAAdmin.openPatientModal()">+ Add Patient</button>
@@ -989,36 +1001,60 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Patient</th>
-                  <th>Phone / Address</th>
-                  <th>Clinical Info</th>
-                  <th>Sessions / Bills</th>
-                  <th>Total Paid</th>
+                  <th>Patient / Customer</th>
+                  <th>Type</th>
+                  <th>Contact / Address</th>
+                  <th>Purchases &amp; Activity</th>
+                  <th>Total Spent</th>
                   <th style="text-align:right;">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                ${filtered.map(function (p) {
+                ${filtered.map(function (c) {
+                  let typeBadge = '<span class="badge badge-info">Service</span>';
+                  if (c.bought_services && c.bought_products) typeBadge = '<span class="badge badge-gold">Both (VIP)</span>';
+                  else if (c.bought_products && !c.bought_services) typeBadge = '<span class="badge badge-success">Product</span>';
+
+                  const uniqueItems = Array.from(new Set((c.purchased_items || []).filter(Boolean)));
+                  const itemsPreview = uniqueItems.length ? uniqueItems.slice(0, 2).join(', ') + (uniqueItems.length > 2 ? ` +${uniqueItems.length - 2}` : '') : '';
+                  const metaLine = [
+                    c.sessions_count ? `${c.sessions_count} sess.` : '',
+                    c.apps_count ? `${c.apps_count} appt.` : '',
+                    c.orders_count ? `${c.orders_count} online` : '',
+                    c.bills_count ? `${c.bills_count} bill${c.bills_count > 1 ? 's' : ''}` : '',
+                  ].filter(Boolean).join(' · ') || 'Registered record';
+
+                  const safeName = esc(c.name || '').replace(/'/g, '');
+                  const safePhone = esc(c.phone || '').replace(/'/g, '');
+                  const safeEmail = esc(c.email || '').replace(/'/g, '');
+                  const safeAddr = esc(c.address || '').replace(/'/g, '');
+
                   return `
                     <tr>
                       <td>
-                        <div class="cell-primary">${esc(p.name)}</div>
-                        <div class="cell-sub">${esc(p.gender || '—')}${p.age ? ' · ' + p.age + ' yrs' : ''}${p.blood_group ? ' · ' + esc(p.blood_group) : ''}</div>
+                        <div class="cell-primary">${esc(c.name)}</div>
+                        <div class="cell-sub">${c.age ? c.age + ' yrs' : (c.is_patient ? 'Clinic Patient' : 'Online Customer')}${c.blood_group ? ' · ' + esc(c.blood_group) : ''}</div>
+                      </td>
+                      <td>${typeBadge}</td>
+                      <td>
+                        <div class="cell-primary tabular">${esc(c.phone || '—')}</div>
+                        <div class="cell-sub">${esc(c.email || c.address || '—')}</div>
                       </td>
                       <td>
-                        <div class="cell-primary tabular">${esc(p.phone || '—')}</div>
-                        <div class="cell-sub">${esc(p.address || '—')}</div>
+                        <div class="cell-primary" style="font-weight:600; font-size:12.5px;">${esc(metaLine)}</div>
+                        <div class="cell-sub">${esc(itemsPreview || (c.laser ? 'Laser: ' + c.laser : '—'))}</div>
                       </td>
-                      <td>
-                        <div class="cell-sub">${p.laser ? 'Laser: ' + esc(p.laser) : (p.medical_history ? esc(p.medical_history.slice(0, 48)) : 'No clinical notes')}</div>
-                      </td>
-                      <td class="tabular">${p.sessions_count} sessions · ${p.bills_count} bills</td>
-                      <td class="cell-primary tabular">${maskAmt(p.total_spent)}</td>
+                      <td class="cell-primary tabular">${maskAmt(c.total_spent)}</td>
                       <td style="text-align:right;">
                         <div class="actions-cell">
-                          <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.viewPatient(${p.id})">Profile</button>
-                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openPatientModal(${p.id})">Edit</button>
-                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deletePatient(${p.id})">&times;</button>
+                          ${c.phone ? `<button type="button" class="wa-remind-btn" title="Message on WhatsApp" onclick="AAAdmin.sendCustomerWhatsApp('${safePhone}','${safeName}')">${WA_ICON_SVG}</button>` : ''}
+                          ${c.is_patient && c.patient_id ? `
+                            <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.viewPatient(${c.patient_id})">Profile</button>
+                            <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openPatientModal(${c.patient_id})">Edit</button>
+                            <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deletePatient(${c.patient_id})">&times;</button>
+                          ` : `
+                            <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.promoteCustomerToPatient('${safeName}','${safePhone}','${safeEmail}','${safeAddr}')">Add Record</button>
+                          `}
                         </div>
                       </td>
                     </tr>
@@ -1026,7 +1062,7 @@
                 }).join('')}
               </tbody>
             </table>
-          ` : `<div class="empty-state"><h3>No patients found</h3><p>Add your first patient or adjust search filters.</p></div>`}
+          ` : `<div class="empty-state"><h3>No matching customers found</h3><p>Adjust your Service / Product filter or add a new patient record.</p></div>`}
         </div>
       </div>
     `;
@@ -1059,7 +1095,7 @@
           <div style="display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:16px;">
             <div>
               <h2 style="margin:0 0 4px; font-size:20px; color:var(--ink-primary);">${esc(p.name)}</h2>
-              <div class="cell-sub tabular">${esc(p.gender || '—')}${p.age ? ' · ' + p.age + ' yrs' : ''} · ${esc(p.phone || 'No phone')} · ${esc(p.address || 'No address')}</div>
+              <div class="cell-sub tabular">${p.age ? p.age + ' yrs · ' : ''}${esc(p.phone || 'No phone')} · ${esc(p.address || 'No address')}</div>
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
               ${p.blood_group ? `<span class="badge badge-info">Blood: ${esc(p.blood_group)}</span>` : ''}
@@ -1159,15 +1195,10 @@
         <div class="field-grid">
           <div class="field"><label>Full Name *</label><input name="name" class="input" value="${esc(p ? p.name : '')}" required></div>
           <div class="field"><label>Phone Number *</label><input name="phone" class="input tabular" value="${esc(p ? p.phone : '')}" required></div>
-          <div class="field"><label>Gender</label>
-            <select name="gender" class="select">
-              <option value="Female" ${(!p || p.gender === 'Female') ? 'selected' : ''}>Female</option>
-              <option value="Male" ${(p && p.gender === 'Male') ? 'selected' : ''}>Male</option>
-            </select>
-          </div>
           <div class="field"><label>Age</label><input name="age" type="number" class="input tabular" value="${esc(p ? p.age : '')}"></div>
           <div class="field"><label>Blood Group</label><input name="blood_group" class="input" placeholder="e.g. B+" value="${esc(p ? p.blood_group : '')}"></div>
           <div class="field"><label>Weight (kg)</label><input name="weight" type="number" step="0.1" class="input tabular" value="${esc(p ? p.weight : '')}"></div>
+          <div class="field"><label>Email (Optional)</label><input name="email" type="email" class="input" placeholder="patient@email.com" value="${esc(p ? p.email : '')}"></div>
           <div class="field full"><label>Address</label><input name="address" class="input" value="${esc(p ? p.address : '')}"></div>
           <div class="field"><label>Allergies</label><input name="allergies" class="input" value="${esc(p ? p.allergies : '')}"></div>
           <div class="field"><label>Chronic Diseases</label><input name="chronic_diseases" class="input" value="${esc(p ? p.chronic_diseases : '')}"></div>
@@ -1194,7 +1225,7 @@
       id: id,
       name: name,
       phone: fd.get('phone'),
-      gender: fd.get('gender'),
+      email: fd.get('email') || '',
       age: fd.get('age'),
       blood_group: fd.get('blood_group'),
       weight: fd.get('weight'),
@@ -3697,6 +3728,200 @@
   }
 
   // =========================================================================
+  // 11B. PATIENT & CUSTOMER REVIEWS MANAGEMENT
+  // =========================================================================
+  function renderReviews() {
+    const reviews = DB.getReviews ? DB.getReviews(false) : [];
+    const approvedCount = reviews.filter(function (r) { return r.status === 'approved'; }).length;
+    const pendingCount = reviews.filter(function (r) { return r.status === 'pending'; }).length;
+    const avgRating = reviews.length
+      ? (reviews.reduce(function (s, r) { return s + Number(r.rating || 5); }, 0) / reviews.length).toFixed(1)
+      : '—';
+    const q = state.revSearch.trim().toLowerCase();
+
+    const filtered = reviews.filter(function (r) {
+      if (state.revStatus !== 'all' && (r.status || 'approved') !== state.revStatus) return false;
+      if (state.revType !== 'all' && (r.type || 'service') !== state.revType) return false;
+      if (q) {
+        const hay = `${r.name || ''} ${r.target || ''} ${r.comment || ''} ${r.email || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    return `
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Total Reviews</div><div class="kpi-value">${reviews.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Average Rating</div><div class="kpi-value gold">${avgRating} ★</div></div>
+        <div class="kpi-card"><div class="kpi-label">Approved (Live)</div><div class="kpi-value success">${approvedCount}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Pending Approval</div><div class="kpi-value warning">${pendingCount}</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <div class="segmented">
+            <button type="button" class="seg-btn ${state.revStatus === 'all' ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('revStatus','all')">All (${reviews.length})</button>
+            <button type="button" class="seg-btn ${state.revStatus === 'approved' ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('revStatus','approved')">Approved (${approvedCount})</button>
+            <button type="button" class="seg-btn ${state.revStatus === 'pending' ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('revStatus','pending')">Pending (${pendingCount})</button>
+            <button type="button" class="seg-btn ${state.revStatus === 'hidden' ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('revStatus','hidden')">Hidden</button>
+          </div>
+          <select class="select" onchange="AAAdmin.setSimpleFilter('revType', this.value)">
+            <option value="all" ${state.revType === 'all' ? 'selected' : ''}>All Types</option>
+            <option value="service" ${state.revType === 'service' ? 'selected' : ''}>Clinic Treatments</option>
+            <option value="product" ${state.revType === 'product' ? 'selected' : ''}>Skincare Products</option>
+          </select>
+          <input type="search" class="input" placeholder="Search reviews..." value="${esc(state.revSearch)}" oninput="AAAdmin.setSimpleFilter('revSearch', this.value)">
+        </div>
+        <div class="toolbar-group">
+          <a href="../index.html#reviews" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">View on Site &nearr;</a>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openReviewModal()">+ Add Review</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          ${filtered.length ? `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Reviewer</th>
+                  <th>Type / Target</th>
+                  <th>Rating</th>
+                  <th>Review Comment</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(function (r) {
+                  const stars = '★'.repeat(Math.max(1, Math.min(5, Number(r.rating || 5)))) + '☆'.repeat(5 - Math.max(1, Math.min(5, Number(r.rating || 5))));
+                  const st = r.status || 'approved';
+                  const stBadge = st === 'approved' ? 'badge-success' : (st === 'pending' ? 'badge-warning' : 'badge-neutral');
+                  return `
+                    <tr>
+                      <td>
+                        <div class="cell-primary">${esc(r.name)}</div>
+                        <div class="cell-sub">${esc(r.email || 'Verified patient')}</div>
+                      </td>
+                      <td>
+                        <span class="badge ${r.type === 'product' ? 'badge-success' : 'badge-info'}">${r.type === 'product' ? 'Product' : 'Service'}</span>
+                        <div class="cell-sub" style="margin-top:4px;">${esc(r.target || '—')}</div>
+                      </td>
+                      <td style="color:#B89242; font-weight:700; letter-spacing:1px; white-space:nowrap;">${stars}</td>
+                      <td style="max-width:340px;">${esc(r.comment || '—')}</td>
+                      <td class="tabular">${fmtDate(r.date)}</td>
+                      <td><span class="badge ${stBadge}">${esc(st.charAt(0).toUpperCase() + st.slice(1))}</span></td>
+                      <td style="text-align:right;">
+                        <div class="actions-cell">
+                          ${st !== 'approved' ? `<button type="button" class="btn btn-success btn-xs" onclick="AAAdmin.setReviewStatus(${r.id}, 'approved')">Approve</button>` : ''}
+                          ${st === 'approved' ? `<button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setReviewStatus(${r.id}, 'hidden')">Hide</button>` : ''}
+                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteReview(${r.id})">&times;</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="empty-state"><h3>No reviews match these filters</h3><p>Customer reviews submitted from the website appear here instantly.</p></div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  function openReviewModal() {
+    const services = DB.getServices();
+    const products = DB.getProducts(false);
+    const body = `
+      <form id="reviewModalForm">
+        <div class="field-grid">
+          <div class="field">
+            <label>Reviewer Name *</label>
+            <input name="name" class="input" placeholder="e.g. Sana Tariq" required>
+          </div>
+          <div class="field">
+            <label>Email (Optional)</label>
+            <input name="email" type="email" class="input" placeholder="name@email.com">
+          </div>
+          <div class="field">
+            <label>Review Type</label>
+            <select name="type" class="select">
+              <option value="service">Clinic Treatment / Visit</option>
+              <option value="product">Skincare Product</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Rating</label>
+            <select name="rating" class="select">
+              <option value="5" selected>5 Stars — Excellent</option>
+              <option value="4">4 Stars — Very Good</option>
+              <option value="3">3 Stars — Good</option>
+              <option value="2">2 Stars — Fair</option>
+              <option value="1">1 Star — Poor</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label>Treatment or Product Name *</label>
+            <input name="target" list="revTargetList" class="input" placeholder="e.g. Signature HydraFacial or Vitamin C Serum" required>
+            <datalist id="revTargetList">
+              ${services.map(function (s) { return `<option value="${esc(s.name)}">`; }).join('')}
+              ${products.map(function (p) { return `<option value="${esc(p.name)}">`; }).join('')}
+            </datalist>
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <select name="status" class="select">
+              <option value="approved" selected>Approved (Show on Website)</option>
+              <option value="pending">Pending</option>
+              <option value="hidden">Hidden</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label>Review Comment *</label>
+            <textarea name="comment" class="textarea" placeholder="Write the verified patient/customer feedback..." required></textarea>
+          </div>
+        </div>
+      </form>
+    `;
+    openModal('Add Verified Review', body, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="AAAdmin.submitReviewForm()">Save Review</button>
+    `);
+  }
+
+  function submitReviewForm() {
+    const f = document.getElementById('reviewModalForm');
+    if (!f) return;
+    const fd = new FormData(f);
+    const name = String(fd.get('name') || '').trim();
+    const target = String(fd.get('target') || '').trim();
+    const comment = String(fd.get('comment') || '').trim();
+    if (!name || !target || !comment) {
+      toast('Reviewer name, item, and comment are required', 'error');
+      return;
+    }
+    confirmAction({
+      title: 'Confirm Add Review',
+      message: `Add ${fd.get('rating')}-star review from "${name}" for "${target}"?`,
+      confirmText: 'Save Review',
+    }, function () {
+      DB.addReview({
+        name: name,
+        email: String(fd.get('email') || '').trim(),
+        type: fd.get('type') === 'product' ? 'product' : 'service',
+        target: target,
+        rating: Number(fd.get('rating') || 5),
+        comment: comment,
+        status: fd.get('status') || 'approved',
+      });
+      closeModal();
+      toast('Review added successfully', 'success');
+      render();
+    });
+  }
+
+  // =========================================================================
   // 12. SIMPLIFIED STORE, DELIVERY & SECURITY SETTINGS VIEW
   // =========================================================================
   function renderSettings() {
@@ -3814,6 +4039,7 @@
       products: renderProducts,
       doctors: renderDoctors,
       blogs: renderBlogs,
+      reviews: renderReviews,
       employees: renderEmployees,
       expenses: renderExpenses,
       reports: renderReports,
@@ -3906,6 +4132,29 @@
     setPatientTab: function (tab) { state.patientProfileTab = tab; render(); },
     openPatientModal: openPatientModal,
     submitPatientForm: submitPatientForm,
+    sendCustomerWhatsApp: function (phone, name) {
+      const waNum = DB.toWhatsAppPhone(phone);
+      const msg = `Assalam-o-Alaikum ${name || ''}, this is Aesthetic Aura Skin & Laser Clinic (Wah Cantt). How may we assist you today?`;
+      confirmAction({
+        title: 'Confirm WhatsApp Message',
+        message: `Open WhatsApp chat with ${name || 'customer'} (${phone})?`,
+        confirmText: 'Open WhatsApp',
+      }, function () {
+        window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      });
+    },
+    promoteCustomerToPatient: function (name, phone, email, address) {
+      confirmAction({
+        title: 'Create Patient Record',
+        message: `Add online customer "${name}" to the clinic patient records?`,
+        detail: 'This lets you log clinical sessions, laser settings, and appointments for them.',
+        confirmText: 'Create Record',
+      }, function () {
+        const p = DB.savePatient({ name: name, phone: phone, email: email, address: address });
+        toast(`${p.name} added to patient records`, 'success');
+        render();
+      });
+    },
     deletePatient: function (id) {
       const p = DB.getPatientById(id);
       confirmAction({
@@ -4344,6 +4593,40 @@
         requireActionPassword('Delete Blog Post', function () {
           DB.deleteBlog(id);
           toast('Blog post deleted');
+          render();
+        });
+      });
+    },
+
+    openReviewModal: openReviewModal,
+    submitReviewForm: submitReviewForm,
+    setReviewStatus: function (id, status) {
+      const rev = (DB.getReviews ? DB.getReviews(false) : []).find(function (r) { return Number(r.id) === Number(id); });
+      if (!rev) return;
+      confirmAction({
+        title: status === 'approved' ? 'Confirm Approve Review' : 'Confirm Hide Review',
+        message: status === 'approved'
+          ? `Publish ${rev.name}'s review live on the website?`
+          : `Hide ${rev.name}'s review from the public website?`,
+        confirmText: status === 'approved' ? 'Approve' : 'Hide',
+        danger: status === 'hidden',
+      }, function () {
+        DB.updateReviewStatus(id, status);
+        toast(`Review marked ${status}`, 'success');
+        render();
+      });
+    },
+    deleteReview: function (id) {
+      const rev = (DB.getReviews ? DB.getReviews(false) : []).find(function (r) { return Number(r.id) === Number(id); });
+      confirmAction({
+        title: 'Confirm Delete Review',
+        message: `Permanently delete review by "${rev ? rev.name : 'reviewer'}"?`,
+        confirmText: 'Delete Review',
+        danger: true,
+      }, function () {
+        requireActionPassword('Delete Review', function () {
+          DB.deleteReview(id);
+          toast('Review deleted');
           render();
         });
       });

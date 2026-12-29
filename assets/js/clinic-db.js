@@ -811,12 +811,78 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
     ];
   }
 
+  function defaultReviews() {
+    const now = Date.now();
+    return [
+      {
+        id: 1,
+        name: 'Sadia Nawaz',
+        email: 'sadia.nawaz@example.com',
+        type: 'product',
+        target: 'Skintuition Soleil Defense SPF 50+ PA+++',
+        rating: 5,
+        comment: 'Zero white cast even in humid Wah Cantt summers. Absorbs cleanly under light makeup and never triggers breakouts.',
+        date: offsetDateISO(-2),
+        status: 'approved',
+        created_at: new Date(now - 2 * 86400000).toISOString(),
+      },
+      {
+        id: 2,
+        name: 'Ayesha Tariq',
+        email: 'ayesha.tariq@example.com',
+        type: 'service',
+        target: 'Signature Hydrafacial',
+        rating: 5,
+        comment: 'My skin looked calm, deeply hydrated, and glowing immediately after the session with Dr. Maryum Qazi. Completely different from salon facials.',
+        date: offsetDateISO(-5),
+        status: 'approved',
+        created_at: new Date(now - 5 * 86400000).toISOString(),
+      },
+      {
+        id: 3,
+        name: 'Zainab Waheed',
+        email: 'zainab.waheed@example.com',
+        type: 'product',
+        target: 'Barrier Repair Ceramide Moisturizer',
+        rating: 5,
+        comment: 'Saved my dry skin after retinoid irritation within a week. Sealed clinic packaging arrived quickly in Islamabad.',
+        date: offsetDateISO(-8),
+        status: 'approved',
+        created_at: new Date(now - 8 * 86400000).toISOString(),
+      },
+      {
+        id: 4,
+        name: 'Hina Kamran',
+        email: 'hina.kamran@example.com',
+        type: 'service',
+        target: 'Q-Switch Laser Toning',
+        rating: 5,
+        comment: 'Very gentle calibration for South Asian skin. After 2 sessions my sun spots and dullness have faded noticeably with zero redness.',
+        date: offsetDateISO(-12),
+        status: 'approved',
+        created_at: new Date(now - 12 * 86400000).toISOString(),
+      },
+      {
+        id: 5,
+        name: 'Usman Farooq',
+        email: 'usman.farooq@example.com',
+        type: 'service',
+        target: 'PRP Hair with Microneedling',
+        rating: 4,
+        comment: 'Clean sterile room and clear guidance from Dr. Maryum Qazi. Shedding has reduced nicely after my first two sessions.',
+        date: offsetDateISO(-16),
+        status: 'approved',
+        created_at: new Date(now - 16 * 86400000).toISOString(),
+      },
+    ];
+  }
+
   function createSeedState() {
     const today = todayISO();
     const inTwoDays = offsetDateISO(2);
     const now = new Date().toISOString();
     return {
-      version: 4,
+      version: 6,
       updatedAt: now,
       nextIds: {
         patients: 4,
@@ -831,6 +897,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         expenses: 3,
         attendance: 3,
         blogs: 6,
+        reviews: 6,
       },
       settings: defaultSettings(),
       doctors: defaultDoctors(),
@@ -838,6 +905,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       products: defaultProducts(),
       orders: defaultOrders(),
       blogs: defaultBlogs(),
+      reviews: defaultReviews(),
       expense_categories: ['General', 'Rent', 'Utility', 'Salary', 'Supplies', 'Marketing'],
       employee_roles: ['Doctor', 'Receptionist', 'Nurse', 'Laser Technician', 'Manager', 'Accountant'],
       patients: [
@@ -845,7 +913,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           id: 1,
           name: 'Ayesha Tariq',
           age: 28,
-          gender: 'Female',
           phone: '0321 5541290',
           email: '',
           address: 'New City Phase 2, Wah Cantt',
@@ -862,7 +929,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           id: 2,
           name: 'Hina Kamran',
           age: 34,
-          gender: 'Female',
           phone: '0333 9812045',
           email: '',
           address: 'Lalarukh, Wah Cantt',
@@ -879,7 +945,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           id: 3,
           name: 'Usman Farooq',
           age: 31,
-          gender: 'Male',
           phone: '0301 7742319',
           email: '',
           address: 'Basti, Wah Cantt',
@@ -1120,6 +1185,17 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
               parsed.settings.admin_password = 'admin12345';
             }
             parsed.version = 5;
+            migrated = true;
+          }
+          // Migration v6: seed clinic/product reviews & clean legacy gender property
+          if (!Array.isArray(parsed.reviews)) {
+            parsed.reviews = defaultReviews();
+            parsed.nextIds.reviews = Math.max(Number(parsed.nextIds.reviews || 1), 6);
+            migrated = true;
+          }
+          if ((parsed.version || 1) < 6) {
+            parsed.patients.forEach(function (pt) { if (pt && 'gender' in pt) delete pt.gender; });
+            parsed.version = 6;
             migrated = true;
           }
           if (!Array.isArray(parsed.expense_categories) || !parsed.expense_categories.length) {
@@ -1422,7 +1498,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         id: nextId(state, 'patients'),
         name: String(data.name || '').trim(),
         age: data.age ? Number(data.age) : '',
-        gender: data.gender || 'Female',
         phone: String(data.phone || '').trim(),
         email: String(data.email || '').trim(),
         address: String(data.address || '').trim(),
@@ -2063,7 +2138,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           id: nextId(state, 'patients'),
           name: cleanName,
           age: payload.age ? Number(payload.age) : '',
-          gender: payload.gender || 'Female',
           phone: cleanPhone,
           email: String(payload.email || '').trim(),
           address: String(payload.address || '').trim(),
@@ -2444,6 +2518,143 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
     },
 
     // ── Backup / Restore / Reset / Cloud Sync ──
+    // ── Reviews & Customer Testimonials API ──
+    getReviews: function (approvedOnly) {
+      const list = (loadState().reviews || []).slice().sort(function (a, b) {
+        return String(b.created_at || b.date || '').localeCompare(String(a.created_at || a.date || '')) || (Number(b.id) - Number(a.id));
+      });
+      return approvedOnly ? list.filter(function (r) { return r.status === 'approved'; }) : list;
+    },
+
+    addReview: function (data) {
+      const state = loadState();
+      if (!Array.isArray(state.reviews)) state.reviews = [];
+      const id = nextId(state, 'reviews');
+      const rating = Math.max(1, Math.min(5, Number(data.rating || 5)));
+      const record = {
+        id: id,
+        name: String(data.name || 'Verified Patient').trim(),
+        email: String(data.email || '').trim().toLowerCase(),
+        type: data.type === 'product' ? 'product' : 'service',
+        target: String(data.target || 'Aesthetic Aura Clinic').trim(),
+        rating: rating,
+        comment: String(data.comment || '').trim(),
+        date: todayISO(),
+        status: data.status || 'approved',
+        created_at: new Date().toISOString(),
+      };
+      state.reviews.unshift(record);
+      saveState(state);
+      return record;
+    },
+
+    updateReviewStatus: function (id, status) {
+      const state = loadState();
+      const rev = (state.reviews || []).find(function (r) { return Number(r.id) === Number(id); });
+      if (!rev) return null;
+      rev.status = status;
+      saveState(state);
+      return rev;
+    },
+
+    deleteReview: function (id) {
+      const state = loadState();
+      const numId = Number(id);
+      state.reviews = (state.reviews || []).filter(function (r) { return Number(r.id) !== numId; });
+      saveState(state);
+    },
+
+    // ── Unified Patients & Online Shop Customers Directory ──
+    getUnifiedCustomers: function () {
+      const state = loadState();
+      const patients = state.patients || [];
+      const orders = state.orders || [];
+      const sessions = state.sessions || [];
+      const invoices = state.invoices || [];
+      const appointments = state.appointments || [];
+
+      const map = new Map();
+      function keyFor(phone, email, name) {
+        const cleanP = normalizePhone(phone);
+        if (cleanP.length >= 9) return 'p:' + cleanP.slice(-9);
+        const cleanE = String(email || '').trim().toLowerCase();
+        if (cleanE) return 'e:' + cleanE;
+        return 'n:' + String(name || 'guest').trim().toLowerCase();
+      }
+
+      patients.forEach(function (p) {
+        const k = keyFor(p.phone, p.email, p.name);
+        const pSess = sessions.filter(function (s) { return Number(s.patient_id) === Number(p.id); });
+        const pApps = appointments.filter(function (a) { return Number(a.patient_id) === Number(p.id); });
+        const pInv = invoices.filter(function (i) { return Number(i.patient_id) === Number(p.id); });
+        const hasSvc = pSess.length > 0 || pApps.length > 0 || pInv.some(function (i) { return (i.items || []).some(function (it) { return it.type !== 'product'; }); });
+        const hasPosProd = pInv.some(function (i) { return (i.items || []).some(function (it) { return it.type === 'product'; }); });
+        const spent = pInv.filter(function (i) { return i.status === 'paid'; }).reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+        map.set(k, {
+          patient_id: p.id,
+          is_patient: true,
+          name: p.name,
+          phone: p.phone || '',
+          email: p.email || '',
+          address: p.address || '',
+          age: p.age || '',
+          blood_group: p.blood_group || '',
+          laser: p.laser || '',
+          medical_history: p.medical_history || '',
+          created_at: p.created_at || '',
+          sessions_count: pSess.length,
+          apps_count: pApps.length,
+          bills_count: pInv.length,
+          orders_count: 0,
+          bought_services: hasSvc || (!hasPosProd),
+          bought_products: hasPosProd,
+          total_spent: spent,
+          purchased_items: pInv.flatMap(function (i) { return (i.items || []).map(function (it) { return it.name; }); }),
+        });
+      });
+
+      orders.forEach(function (o) {
+        if (o.status === 'cancelled') return;
+        const k = keyFor(o.customer_phone, o.email, o.customer_name);
+        const orderPaid = o.payment_status === 'paid' || o.status === 'delivered' ? Number(o.total || 0) : 0;
+        if (map.has(k)) {
+          const ex = map.get(k);
+          ex.orders_count += 1;
+          ex.bought_products = true;
+          ex.total_spent += orderPaid;
+          if (!ex.email && o.email) ex.email = o.email;
+          if (!ex.address && o.address) ex.address = `${o.address}${o.city ? ', ' + o.city : ''}`;
+          ex.purchased_items = ex.purchased_items.concat((o.items || []).map(function (it) { return it.name; }));
+        } else {
+          map.set(k, {
+            patient_id: null,
+            is_patient: false,
+            name: o.customer_name || 'Online Customer',
+            phone: o.customer_phone || '',
+            email: o.email || '',
+            address: `${o.address || ''}${o.city ? ', ' + o.city : ''}`,
+            age: '',
+            blood_group: '',
+            laser: '',
+            medical_history: '',
+            created_at: o.created_at || o.date || '',
+            sessions_count: 0,
+            apps_count: 0,
+            bills_count: 0,
+            orders_count: 1,
+            bought_services: false,
+            bought_products: true,
+            total_spent: orderPaid,
+            purchased_items: (o.items || []).map(function (it) { return it.name; }),
+          });
+        }
+      });
+
+      return Array.from(map.values()).sort(function (a, b) {
+        return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+      });
+    },
+
     exportBackupJSON: function () {
       return JSON.stringify(loadState(), null, 2);
     },

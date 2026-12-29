@@ -216,6 +216,9 @@
             </div>
 
             <div class="header-actions">
+              <button type="button" class="pill-cart-btn" id="openProfileModalBtn" title="My Account &amp; Orders" aria-label="Open account profile" onclick="window.AAUserProfile && window.AAUserProfile.open('profile')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </button>
               <button type="button" class="pill-cart-btn" id="openCartDrawerBtn" title="Shopping Bag" aria-label="Open shopping bag">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                 <span class="pill-cart-badge tabular" id="headerCartCount" style="display:none;">0</span>
@@ -273,6 +276,7 @@
               <a href="blog.html" class="${active === 'blog.html' ? 'active' : ''}">Blog</a>
               <a href="about.html" class="${active === 'about.html' ? 'active' : ''}">About Dr. Maryum</a>
               <a href="contact.html" class="${active === 'contact.html' ? 'active' : ''}">Contact</a>
+              <button type="button" class="mobile-drawer-profile-btn" onclick="document.getElementById('closeMobileNav').click(); window.AAUserProfile && window.AAUserProfile.open('profile');">My Account &amp; Orders</button>
             </nav>
             <div class="mobile-drawer-footer">
               <a href="book.html" class="btn btn-primary btn-block">Book Appointment</a>
@@ -817,9 +821,9 @@
 
       const name = (form.querySelector('[name="name"]') || {}).value || '';
       const phone = (form.querySelector('[name="phone"]') || {}).value || '';
-      const gender = (form.querySelector('[name="gender"]') || {}).value || 'Female';
       const age = (form.querySelector('[name="age"]') || {}).value || '';
-      const doctorId = doctorSelect ? doctorSelect.value : 1;
+      const activeDocs = window.ClinicDB.getDoctors().filter(function (d) { return d.status !== 'inactive'; });
+      const doctorId = (doctorSelect && doctorSelect.value) ? doctorSelect.value : ((activeDocs[0] && activeDocs[0].id) || 1);
       const service = serviceSelect ? serviceSelect.value : 'Dermatology Consultation';
       const date = dateInput ? dateInput.value : window.ClinicDB.todayISO();
       const time = timeHidden ? timeHidden.value : '12:00';
@@ -837,7 +841,6 @@
       const result = window.ClinicDB.bookFromWebsite({
         name: name.trim(),
         phone: phone.trim(),
-        gender: gender,
         age: age,
         doctor_id: doctorId,
         service: service,
@@ -962,8 +965,19 @@
     showToast: showToast,
   };
 
+  // Auto-load user profile, Google Sign-In & reviews module on every public page
+  function ensureUserProfileScript() {
+    if (window.AAUserProfile || document.getElementById('aaUserProfileScript')) return;
+    const s = document.createElement('script');
+    s.id = 'aaUserProfileScript';
+    s.src = 'assets/js/user-profile.js';
+    s.defer = true;
+    document.body.appendChild(s);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     renderHeaderFooter();
+    ensureUserProfileScript();
     initLuxuryMotion();
     initScrollRailHints();
     setTimeout(function () {
