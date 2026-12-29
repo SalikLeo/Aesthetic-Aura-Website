@@ -43,7 +43,7 @@
 }
 
 html {
-  background: var(--bg-porcelain);
+  background: #EAEFF4;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -58,13 +58,32 @@ html.lenis, html.lenis body {
 
 body {
   margin: 0;
+  position: relative;
+  isolation: isolate;
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.65;
   color: var(--ink-body);
-  background: var(--bg-porcelain);
+  background: transparent;
   caret-color: var(--ink-navy);
   overflow-x: hidden;
+}
+
+/* Hussnain-inspired fixed ambient light gradient canvas (GPU-promoted, zero scroll repaints) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transform: translateZ(0);
+  background-color: #EAEFF4;
+  background-image:
+    radial-gradient(ellipse 85% 58% at 8% 14%, rgba(168, 202, 226, 0.62) 0%, rgba(168, 202, 226, 0) 62%),
+    radial-gradient(ellipse 78% 54% at 92% 38%, rgba(235, 208, 166, 0.62) 0%, rgba(235, 208, 166, 0) 60%),
+    radial-gradient(ellipse 82% 58% at 16% 84%, rgba(178, 210, 228, 0.56) 0%, rgba(178, 210, 228, 0) 62%),
+    radial-gradient(ellipse 72% 50% at 86% 88%, rgba(234, 204, 168, 0.5) 0%, rgba(234, 204, 168, 0) 58%),
+    linear-gradient(155deg, #E3EDF5 0%, #F5ECE0 48%, #E1ECF2 100%);
 }
 
 ::selection {
@@ -1440,9 +1459,13 @@ p:last-child {
 }
 
 .section-white {
-  background: var(--bg-white);
-  border-top: 1px solid var(--border-hairline);
-  border-bottom: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.52);
+  border-top: 1px solid rgba(15, 32, 60, 0.08);
+  border-bottom: 1px solid rgba(15, 32, 60, 0.08);
+}
+
+.section-porcelain {
+  background: transparent;
 }
 
 .section-navy {
@@ -1506,7 +1529,7 @@ p:last-child {
 .treatment-card {
   position: relative;
   overflow: hidden;
-  background: var(--bg-porcelain);
+  background: rgba(255, 255, 255, 0.92);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   padding: 28px;
@@ -1944,8 +1967,8 @@ p:last-child {
 /* ── Page Header (Subpages — padded below fixed header) ── */
 .page-banner {
   padding: 132px 0 48px;
-  border-bottom: 1px solid var(--border-hairline);
-  background: linear-gradient(135deg, #FAF8F5 0%, #F1EBE0 100%);
+  border-bottom: 1px solid rgba(15, 32, 60, 0.09);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.62) 0%, rgba(247, 240, 228, 0.36) 52%, rgba(224, 236, 246, 0.46) 100%);
 }
 
 .page-banner h1 {
@@ -2903,9 +2926,9 @@ p:last-child {
 
 /* 5. Architectural Clinic Standards Band (Hairline 4-Column Editorial Strip) */
 .clinic-standards-band {
-  background: var(--bg-stone);
-  border-top: 1px solid var(--border-hairline);
-  border-bottom: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.46);
+  border-top: 1px solid rgba(15, 32, 60, 0.08);
+  border-bottom: 1px solid rgba(15, 32, 60, 0.08);
   padding: 36px 0;
 }
 .clinic-standards-grid {
