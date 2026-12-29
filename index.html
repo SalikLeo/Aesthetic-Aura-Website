@@ -191,42 +191,37 @@
       </div>
     </section>
 
-    <!-- ═══ 3B. INTERACTIVE BEFORE / AFTER CLINICAL SKIN SLIDER ═══════ -->
+    <!-- ═══ 3B. MORPHIC-STYLE MINIMAL BEFORE / AFTER SKIN SLIDER ═════ -->
     <section class="section" id="skin-transformation">
       <div class="site-container">
         <div class="gs-section-rule" aria-hidden="true"></div>
         <div class="skin-compare-grid">
-          <div>
-            <div class="skin-compare-frame">
-              <div class="skin-compare-stage" id="skinCompareStage" style="--split: 50%;" role="group" aria-label="Interactive Before and After skin clarity comparison">
-                <img src="assets/images/skin-after.jpg" alt="Smooth, calm, clarified skin texture after clinical dermatology care" class="skin-compare-img" loading="lazy" width="900" height="1125">
+          <div class="skin-compare-col">
+            <div class="skin-compare-stage" id="skinCompareStage" style="--split: 50%;" role="group" aria-label="Interactive Before and After skin clarity comparison">
+              <img src="assets/images/skin-after.jpg" alt="Smooth, dewy, clarified skin after clinical dermatology care" class="skin-compare-img" loading="lazy" width="720" height="1120">
 
-                <div class="skin-compare-before-wrap" id="skinCompareBefore">
-                  <img src="assets/images/skin-before.jpg" alt="Enlarged pores, mild pigmentation, and uneven skin tone before treatment" class="skin-compare-img" loading="lazy" width="900" height="1125">
-                </div>
-
-                <span class="skin-compare-badge skin-compare-badge-before" id="scBadgeBefore">Before</span>
-                <span class="skin-compare-badge skin-compare-badge-after" id="scBadgeAfter">After</span>
-
-                <div class="skin-compare-divider" aria-hidden="true"></div>
-                <button type="button" class="skin-compare-handle" id="skinCompareHandle" role="slider" aria-label="Slide to compare before and after skin clarity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:-8px;" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </button>
+              <div class="skin-compare-before-wrap" id="skinCompareBefore">
+                <img src="assets/images/skin-before.jpg" alt="Tired dull skin with enlarged pores, under-eye shadow, and pigmentation before treatment" class="skin-compare-img" loading="lazy" width="720" height="1120">
               </div>
+
+              <div class="skin-compare-divider" aria-hidden="true"></div>
+              <button type="button" class="skin-compare-handle" id="skinCompareHandle" role="slider" aria-label="Slide left or right to compare Before and After skin clarity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
             </div>
 
-            <div class="skin-compare-presets" role="group" aria-label="Comparison presets">
-              <button type="button" class="filter-pill" data-compare-preset="82">View Before</button>
-              <button type="button" class="filter-pill active" data-compare-preset="50">50 / 50 Split</button>
-              <button type="button" class="filter-pill" data-compare-preset="16">View After</button>
+            <div class="skin-compare-caption">
+              <span><strong>Before</strong> &middot; Pores &amp; Spots</span>
+              <span>Drag Line &harr;</span>
+              <span><strong>After</strong> &middot; Clear Glow</span>
             </div>
           </div>
 
           <div>
             <h2 class="section-title">Visible Skin Clarity, Never Overdone</h2>
             <p class="section-sub" style="margin-top:12px;">
-              Slide across to compare common concerns we treat daily in Wah Cantt—enlarged cheek pores, stubborn sun spots, melasma patches, and uneven tone—against calm, barrier-restored clarity.
+              Slide across the portrait to compare tired, textured skin—enlarged cheek pores, under-eye dullness, melasma patches, and sun spots—against smooth, hydrated clinical radiance.
             </p>
 
             <ul class="skin-compare-points">
@@ -239,12 +234,12 @@
                 <span>Q-Switch laser toning and clinical azelaic care lift sun spots without bleaching the skin barrier.</span>
               </li>
               <li>
-                <strong>Balanced Pigmentation</strong>
-                <span>Gentle South Asian–calibrated energy settings soften patchy melasma and post-acne marks safely.</span>
+                <strong>Refreshed Under-Eye &amp; Tone</strong>
+                <span>Targeted eye booster and pigmentation protocols restore even, rested luminosity safely for South Asian skin.</span>
               </li>
               <li>
-                <strong>Healthy Natural Radiance</strong>
-                <span>Barrier-first ceramides and SPF 50+ lock in luminous, even-toned skin that still looks naturally yours.</span>
+                <strong>Dewy Barrier Radiance</strong>
+                <span>Ceramide barrier therapy and daily SPF 50+ preserve smooth, hydrated glass-skin clarity that still looks naturally yours.</span>
               </li>
             </ul>
 
@@ -253,7 +248,7 @@
               <a href="treatments.html?dept=Laser%20Treatments" class="btn btn-outline">View Laser Protocols</a>
             </div>
             <p class="skin-compare-note">
-              Illustrative visual comparison showing typical pore refinement and pigmentation clarity goals. Individual clinical outcomes vary based on skin type, diagnosis, and aftercare compliance.
+              Illustrative visual comparison showing typical pore refinement, under-eye brightening, and pigmentation clarity goals. Individual clinical outcomes vary by diagnosis and aftercare compliance.
             </p>
           </div>
         </div>
@@ -1153,40 +1148,31 @@
         if (window.SiteUI && window.SiteUI.initLuxuryMotion) window.SiteUI.initLuxuryMotion();
       }
 
-      // ── 5. Interactive Before / After Skin Clarity Slider ──
+      // ── 5. Interactive Morphic-Style Before / After Skin Clarity Slider ──
       function initSkinCompareSlider() {
         const stage = document.getElementById('skinCompareStage');
         const handle = document.getElementById('skinCompareHandle');
-        const badgeBefore = document.getElementById('scBadgeBefore');
-        const badgeAfter = document.getElementById('scBadgeAfter');
-        const presetBtns = Array.from(document.querySelectorAll('[data-compare-preset]'));
         if (!stage || !handle) return;
 
         let currentPct = 50;
         let isDragging = false;
+        let introTween = null;
 
-        function setSplit(pct, syncButtons) {
-          currentPct = Math.max(4, Math.min(96, Number(pct)));
+        function setSplit(pct) {
+          currentPct = Math.max(2, Math.min(98, Number(pct)));
           stage.style.setProperty('--split', `${currentPct.toFixed(2)}%`);
           handle.setAttribute('aria-valuenow', String(Math.round(currentPct)));
-          if (badgeBefore) badgeBefore.style.opacity = currentPct < 18 ? '0' : '1';
-          if (badgeAfter) badgeAfter.style.opacity = currentPct > 82 ? '0' : '1';
-          if (syncButtons) {
-            presetBtns.forEach(function (b) {
-              const target = Number(b.getAttribute('data-compare-preset'));
-              b.classList.toggle('active', Math.abs(target - currentPct) < 5);
-            });
-          }
         }
 
         function updateFromClientX(clientX) {
           const rect = stage.getBoundingClientRect();
           if (!rect.width) return;
           const pct = ((clientX - rect.left) / rect.width) * 100;
-          setSplit(pct, true);
+          setSplit(pct);
         }
 
         stage.addEventListener('pointerdown', function (ev) {
+          if (introTween) { introTween.kill(); introTween = null; }
           isDragging = true;
           if (stage.setPointerCapture) {
             try { stage.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -1202,47 +1188,31 @@
         stage.addEventListener('pointercancel', endDrag);
 
         handle.addEventListener('keydown', function (ev) {
-          if (ev.key === 'ArrowLeft') { ev.preventDefault(); setSplit(currentPct - 4, true); }
-          else if (ev.key === 'ArrowRight') { ev.preventDefault(); setSplit(currentPct + 4, true); }
-          else if (ev.key === 'Home') { ev.preventDefault(); setSplit(10, true); }
-          else if (ev.key === 'End') { ev.preventDefault(); setSplit(90, true); }
+          if (introTween) { introTween.kill(); introTween = null; }
+          if (ev.key === 'ArrowLeft') { ev.preventDefault(); setSplit(currentPct - 4); }
+          else if (ev.key === 'ArrowRight') { ev.preventDefault(); setSplit(currentPct + 4); }
+          else if (ev.key === 'Home') { ev.preventDefault(); setSplit(6); }
+          else if (ev.key === 'End') { ev.preventDefault(); setSplit(94); }
         });
 
-        presetBtns.forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            const target = Number(btn.getAttribute('data-compare-preset') || '50');
-            if (window.gsap && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-              const stateObj = { val: currentPct };
-              window.gsap.to(stateObj, {
-                val: target,
-                duration: 0.65,
-                ease: 'power3.out',
-                onUpdate: function () { setSplit(stateObj.val, true); },
-              });
-            } else {
-              setSplit(target, true);
-            }
-          });
-        });
-
-        // Subtle first-view GSAP hint glide (66% -> 50%) so visitors see interactivity immediately
+        // Subtle Morphic-style reveal sweep on first scroll into view (28% -> 72% -> 50%)
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!reduced && window.gsap && window.ScrollTrigger) {
-          const introObj = { val: 68 };
+          const sweepObj = { val: 50 };
           window.ScrollTrigger.create({
             trigger: stage,
-            start: 'top 78%',
+            start: 'top 76%',
             once: true,
             onEnter: function () {
               if (isDragging) return;
-              window.gsap.to(introObj, {
-                val: 50,
-                duration: 1.05,
-                ease: 'power3.out',
+              introTween = window.gsap.timeline({
                 onUpdate: function () {
-                  if (!isDragging) setSplit(introObj.val, true);
+                  if (!isDragging) setSplit(sweepObj.val);
                 },
-              });
+              })
+                .to(sweepObj, { val: 72, duration: 0.72, ease: 'power2.inOut' })
+                .to(sweepObj, { val: 28, duration: 0.85, ease: 'power2.inOut' })
+                .to(sweepObj, { val: 50, duration: 0.65, ease: 'power3.out' });
             },
           });
         }
