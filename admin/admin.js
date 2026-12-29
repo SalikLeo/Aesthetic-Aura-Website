@@ -42,6 +42,14 @@
     sessDoctor: 'all',
     sessSearch: '',
     sessSort: 'latest',
+    salesTab: 'all',
+    salesPeriod: 'Monthly',
+    salesPayFilter: 'all',
+    salesStatusFilter: 'all',
+    salesSearch: '',
+    salesCustom: { start: DB.todayISO(), end: DB.todayISO() },
+    soundEnabled: localStorage.getItem('aa_admin_sound') !== '0',
+    knownOrderIds: new Set(),
     billPeriod: 'Monthly',
     billPayFilter: 'all',
     billSearch: '',
@@ -91,8 +99,9 @@
     appointments: 'Appointments & Visit Reminders',
     patients: 'Patients',
     sessions: 'Clinical & Laser Sessions',
-    billing: 'Billing & Invoices',
-    orders: 'Online Shop Orders',
+    sales: 'Sales & Billing',
+    billing: 'Sales & Billing',
+    orders: 'Sales & Billing',
     services: 'Clinic Services',
     products: 'Products & E-Commerce Catalog',
     doctors: 'Doctors',
@@ -316,7 +325,86 @@
     }
   }
 
+  // ── Instant Order Notification Sound (Web Audio API Chime — zero external files) ──
+  function playOrderChime() {
+    if (!state.soundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const notes = [
+        { freq: 880, start: 0, dur: 0.22, gain: 0.16 },
+        { freq: 1174.66, start: 0.14, dur: 0.34, gain: 0.18 },
+      ];
+      notes.forEach(function (n) {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(n.freq, now + n.start);
+        g.gain.setValueAtTime(0.001, now + n.start);
+        g.gain.exponentialRampToValueAtTime(n.gain, now + n.start + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + n.start);
+        osc.stop(now + n.start + n.dur + 0.05);
+      });
+    } catch (e) {}
+  }
+
+  function seedKnownOrders() {
+    const orders = DB.getOrders ? DB.getOrders() : [];
+    state.knownOrderIds = new Set(orders.map(function (o) { return Number(o.id); }));
+  }
+
+  function checkNewIncomingOrders(explicitOrder) {
+    if (sessionStorage.getItem(SESSION_AUTH_KEY) !== '1') return;
+    const orders = DB.getOrders ? DB.getOrders() : [];
+    let foundNew = null;
+
+    if (explicitOrder && explicitOrder.id && !state.knownOrderIds.has(Number(explicitOrder.id))) {
+      state.knownOrderIds.add(Number(explicitOrder.id));
+      foundNew = explicitOrder;
+    } else {
+      orders.forEach(function (o) {
+        const oid = Number(o.id);
+        if (!state.knownOrderIds.has(oid)) {
+          state.knownOrderIds.add(oid);
+          if (!foundNew) foundNew = o;
+        }
+      });
+    }
+
+    if (foundNew) {
+      playOrderChime();
+      toast(`New Shop Order ${foundNew.order_number || ''} · ${foundNew.customer_name || 'Customer'} (${fmtRs(foundNew.total || 0)})`, 'success');
+      updateSidebarBadges();
+      render();
+    }
+  }
+
+  function toggleSoundAlerts() {
+    state.soundEnabled = !state.soundEnabled;
+    try { localStorage.setItem('aa_admin_sound', state.soundEnabled ? '1' : '0'); } catch (e) {}
+    const btn = document.getElementById('soundToggleBtn');
+    if (btn) btn.textContent = state.soundEnabled ? 'Sound: On' : 'Sound: Muted';
+    if (state.soundEnabled) {
+      playOrderChime();
+      toast('New order sound alerts enabled', 'success');
+    } else {
+      toast('Order alert sound muted');
+    }
+  }
+
   function switchView(viewName) {
+    if (viewName === 'billing') {
+      state.salesTab = 'invoices';
+      viewName = 'sales';
+    } else if (viewName === 'orders') {
+      state.salesTab = 'orders';
+      viewName = 'sales';
+    }
     state.view = viewName;
     if (viewName !== 'patients') state.selectedPatientId = null;
     document.querySelectorAll('#sidebarNav .nav-item').forEach(function (btn) {
@@ -1342,64 +1430,176 @@
   // =========================================================================
   // 5. BILLING & POS INVOICES VIEW
   // =========================================================================
-  function renderBilling() {
+  // =========================================================================
+  // 5. UNIFIED SALES & BILLING HUB (Treatments + Clinic POS + Online Orders)
+  // =========================================================================
+  function renderSales() {
     const allInv = DB.getInvoices();
-    const q = state.billSearch.trim().toLowerCase();
+    const allOrders = DB.getOrders ? DB.getOrders() : [];
+    const q = (state.salesSearch || '').trim().toLowerCase();
 
     const periodInv = allInv.filter(function (i) {
-      return DB.matchesPeriod(i.date, state.billPeriod, state.billCustom);
+      return DB.matchesPeriod(i.date, state.salesPeriod, state.salesCustom);
+    });
+    const periodOrders = allOrders.filter(function (o) {
+      return DB.matchesPeriod(o.date, state.salesPeriod, state.salesCustom);
     });
 
-    const filtered = periodInv.filter(function (i) {
-      if (state.billPayFilter !== 'all' && i.payment_method !== state.billPayFilter) return false;
+    // Helper: split invoice revenue into Treatment Charges vs POS Product Sales
+    let treatmentRev = 0;
+    let posProductRev = 0;
+    let paidInvCount = 0;
+    periodInv.forEach(function (inv) {
+      if (inv.status !== 'paid') return;
+      paidInvCount++;
+      const items = Array.isArray(inv.items) ? inv.items : [];
+      if (!items.length) {
+        treatmentRev += Number(inv.total || 0);
+        return;
+      }
+      const rawSum = items.reduce(function (s, it) {
+        return s + Math.max(0, (Number(it.price || 0) * Number(it.quantity || 1)) - Number(it.discount || 0));
+      }, 0);
+      const scale = rawSum > 0 ? (Number(inv.total || 0) / rawSum) : 1;
+      items.forEach(function (it) {
+        const line = Math.max(0, (Number(it.price || 0) * Number(it.quantity || 1)) - Number(it.discount || 0)) * scale;
+        if (it.type === 'product') posProductRev += line;
+        else treatmentRev += line;
+      });
+    });
+
+    const onlineProductRev = periodOrders
+      .filter(function (o) { return o.status !== 'cancelled' && (o.payment_status === 'paid' || o.status === 'delivered'); })
+      .reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
+    const totalProductRev = posProductRev + onlineProductRev;
+    const totalCombinedRev = treatmentRev + totalProductRev;
+    const pendingOnlineCount = allOrders.filter(function (o) {
+      return o.status === 'pending' || o.status === 'confirmed' || o.status === 'packed';
+    }).length;
+
+    // Normalize into unified rows
+    const rows = [];
+    periodInv.forEach(function (inv) {
+      const items = Array.isArray(inv.items) ? inv.items : [];
+      const hasTreatment = items.some(function (it) { return it.type !== 'product'; }) || !items.length;
+      const hasProduct = items.some(function (it) { return it.type === 'product'; });
+      const categoryLabel = hasTreatment && hasProduct ? 'Treatment + Product' : (hasProduct ? 'Product Sale (POS)' : 'Treatment Charge');
+      rows.push({
+        kind: 'invoice',
+        id: inv.id,
+        ref: inv.invoice_number,
+        date: inv.date || '',
+        sortKey: `${inv.date || ''} 1 ${String(inv.id).padStart(6, '0')}`,
+        customer: inv.patient_name || 'Walk-in Patient',
+        sub: inv.address || '',
+        categoryLabel: categoryLabel,
+        hasTreatment: hasTreatment,
+        hasProduct: hasProduct,
+        itemsSummary: items.map(function (it) { return `${it.name} ×${it.quantity || 1}`; }).join(', ') || 'Clinic charge',
+        itemCount: items.reduce(function (s, i) { return s + Number(i.quantity || 1); }, 0) || 1,
+        payment: inv.payment_method || 'Cash',
+        paymentSub: inv.payment_method === 'Mixed' ? `Cash ${fmtRs(inv.cash_amount)} / Online ${fmtRs(inv.online_amount)}` : '',
+        payStatus: inv.status === 'paid' ? 'paid' : 'unpaid',
+        status: inv.status,
+        total: Number(inv.total || 0),
+        raw: inv,
+      });
+    });
+
+    periodOrders.forEach(function (o) {
+      const items = Array.isArray(o.items) ? o.items : [];
+      rows.push({
+        kind: 'order',
+        id: o.id,
+        ref: o.order_number,
+        date: o.date || '',
+        sortKey: `${o.date || ''} 2 ${String(o.id).padStart(6, '0')}`,
+        customer: o.customer_name || 'Online Customer',
+        sub: `${o.customer_phone || ''} · ${o.city || ''}`,
+        categoryLabel: 'Online Shop Order',
+        hasTreatment: false,
+        hasProduct: true,
+        itemsSummary: items.map(function (it) { return `${it.name} ×${it.quantity || 1}`; }).join(', ') || 'Skincare order',
+        itemCount: items.reduce(function (s, i) { return s + Number(i.quantity || 1); }, 0) || 1,
+        payment: o.payment_method || 'COD',
+        paymentSub: o.payment_ref ? `Ref: ${o.payment_ref}` : '',
+        payStatus: o.payment_status || 'pending',
+        status: o.status || 'pending',
+        total: Number(o.total || 0),
+        raw: o,
+      });
+    });
+
+    const tabFiltered = rows.filter(function (r) {
+      if (state.salesTab === 'treatments') return r.hasTreatment;
+      if (state.salesTab === 'products') return r.hasProduct;
+      if (state.salesTab === 'orders') return r.kind === 'order';
+      if (state.salesTab === 'invoices') return r.kind === 'invoice';
+      return true;
+    });
+
+    const filtered = tabFiltered.filter(function (r) {
+      if (state.salesPayFilter !== 'all' && r.payment !== state.salesPayFilter) return false;
       if (q) {
-        const hay = `${i.invoice_number} ${i.patient_name || ''} ${i.address || ''}`.toLowerCase();
+        const hay = `${r.ref} ${r.customer} ${r.sub} ${r.itemsSummary} ${r.categoryLabel}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     }).sort(function (a, b) {
-      if (state.billSort === 'date-asc') return (a.date || '').localeCompare(b.date || '');
-      if (state.billSort === 'total-desc') return Number(b.total) - Number(a.total);
-      if (state.billSort === 'total-asc') return Number(a.total) - Number(b.total);
-      return `${b.date} ${b.id}`.localeCompare(`${a.date} ${a.id}`);
+      return b.sortKey.localeCompare(a.sortKey);
     });
 
-    const paid = periodInv.filter(function (i) { return i.status === 'paid'; });
-    const rev = paid.reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
-    const disc = paid.reduce(function (s, i) { return s + Number(i.item_discount || 0) + Number(i.discount || 0); }, 0);
-    const gross = rev + disc;
+    const typeTabs = [
+      { id: 'all', label: 'All Sales', count: rows.length },
+      { id: 'treatments', label: 'Treatment Charges', count: rows.filter(function (r) { return r.hasTreatment; }).length },
+      { id: 'products', label: 'Product Sales', count: rows.filter(function (r) { return r.hasProduct; }).length },
+      { id: 'orders', label: 'Online Orders', count: rows.filter(function (r) { return r.kind === 'order'; }).length },
+      { id: 'invoices', label: 'Clinic Invoices', count: rows.filter(function (r) { return r.kind === 'invoice'; }).length },
+    ];
 
     return `
       <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">Gross Subtotal (${state.billPeriod})</div><div class="kpi-value">${maskAmt(gross)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Total Discounts</div><div class="kpi-value warning">${maskAmt(disc)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Net Paid Revenue</div><div class="kpi-value success">${maskAmt(rev)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Paid Invoices</div><div class="kpi-value">${paid.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Collected (${state.salesPeriod})</div><div class="kpi-value gold">${maskAmt(totalCombinedRev)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Treatment Charges</div><div class="kpi-value">${maskAmt(treatmentRev)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Product Sales (POS + Shop)</div><div class="kpi-value success">${maskAmt(totalProductRev)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Pending Online Orders</div><div class="kpi-value warning">${pendingOnlineCount}</div></div>
+      </div>
+
+      <div class="toolbar" style="margin-bottom:10px;">
+        <div class="toolbar-group">
+          <div class="segmented">
+            ${typeTabs.map(function (t) {
+              return `<button type="button" class="seg-btn ${state.salesTab === t.id ? 'active' : ''}" onclick="AAAdmin.setSalesFilter('salesTab','${t.id}')">${t.label} <span class="seg-count">${t.count}</span></button>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleFigures()">${state.showFigures ? 'Hide' : 'Show'}</button>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openInvoiceModal()">+ New Invoice</button>
+        </div>
       </div>
 
       <div class="toolbar">
         <div class="toolbar-group">
           <div class="segmented">
             ${['Daily', 'Weekly', 'Monthly', 'Annual', 'All', 'Custom'].map(function (p) {
-              return `<button type="button" class="seg-btn ${state.billPeriod === p ? 'active' : ''}" onclick="AAAdmin.setBillFilter('billPeriod','${p}')">${p}</button>`;
+              return `<button type="button" class="seg-btn ${state.salesPeriod === p ? 'active' : ''}" onclick="AAAdmin.setSalesFilter('salesPeriod','${p}')">${p}</button>`;
             }).join('')}
           </div>
-          ${state.billPeriod === 'Custom' ? `
-            <input type="date" class="input tabular" value="${state.billCustom.start}" onchange="AAAdmin.setBillCustom('start', this.value)">
-            <input type="date" class="input tabular" value="${state.billCustom.end}" onchange="AAAdmin.setBillCustom('end', this.value)">
+          ${state.salesPeriod === 'Custom' ? `
+            <input type="date" class="input tabular" value="${state.salesCustom.start}" onchange="AAAdmin.setSalesCustom('start', this.value)">
+            <input type="date" class="input tabular" value="${state.salesCustom.end}" onchange="AAAdmin.setSalesCustom('end', this.value)">
           ` : ''}
-          <select class="select" onchange="AAAdmin.setBillFilter('billPayFilter', this.value)">
-            <option value="all" ${state.billPayFilter === 'all' ? 'selected' : ''}>All Payments</option>
-            <option value="Cash" ${state.billPayFilter === 'Cash' ? 'selected' : ''}>Cash</option>
-            <option value="Online" ${state.billPayFilter === 'Online' ? 'selected' : ''}>Online</option>
-            <option value="Mixed" ${state.billPayFilter === 'Mixed' ? 'selected' : ''}>Mixed</option>
+          <select class="select" onchange="AAAdmin.setSalesFilter('salesPayFilter', this.value)">
+            <option value="all" ${state.salesPayFilter === 'all' ? 'selected' : ''}>All Payments</option>
+            <option value="Cash" ${state.salesPayFilter === 'Cash' ? 'selected' : ''}>Cash</option>
+            <option value="Online" ${state.salesPayFilter === 'Online' ? 'selected' : ''}>Online</option>
+            <option value="COD" ${state.salesPayFilter === 'COD' ? 'selected' : ''}>COD</option>
+            <option value="Mixed" ${state.salesPayFilter === 'Mixed' ? 'selected' : ''}>Mixed</option>
           </select>
-          <input type="search" class="input" placeholder="Search invoice # or patient..." value="${esc(state.billSearch)}" oninput="AAAdmin.setBillFilter('billSearch', this.value)">
+          <input type="search" class="input" placeholder="Search ref #, patient, customer, item..." value="${esc(state.salesSearch)}" oninput="AAAdmin.setSalesFilter('salesSearch', this.value)">
         </div>
-        <div class="toolbar-group">
-          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleFigures()">${state.showFigures ? 'Hide' : 'Show'}</button>
-          <button type="button" class="btn btn-primary" onclick="AAAdmin.openInvoiceModal()">+ New Invoice</button>
-        </div>
+        <span class="cell-sub tabular">${filtered.length} record${filtered.length === 1 ? '' : 's'} · ${paidInvCount} paid clinic bill${paidInvCount === 1 ? '' : 's'}</span>
       </div>
 
       <div class="panel">
@@ -1408,36 +1608,83 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Invoice #</th>
-                  <th>Date</th>
-                  <th>Patient</th>
+                  <th>Ref # &amp; Date</th>
+                  <th>Type</th>
+                  <th>Customer / Patient</th>
                   <th>Items</th>
                   <th>Payment</th>
-                  <th>Net Total</th>
+                  <th>Total</th>
                   <th>Status</th>
                   <th style="text-align:right;">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                ${filtered.map(function (inv) {
+                ${filtered.map(function (r) {
+                  if (r.kind === 'order') {
+                    const o = r.raw;
+                    return `
+                      <tr>
+                        <td class="tabular">
+                          <div class="cell-primary">${esc(r.ref)}</div>
+                          <div class="cell-sub">${fmtDate(r.date)}</div>
+                        </td>
+                        <td><span class="badge badge-gold">Online Shop</span></td>
+                        <td>
+                          <div class="cell-primary">${esc(r.customer)}</div>
+                          <div class="cell-sub tabular">${esc(r.sub)}</div>
+                        </td>
+                        <td>
+                          <div>${r.itemCount} item${r.itemCount === 1 ? '' : 's'}</div>
+                          <div class="cell-sub">${esc(r.itemsSummary.slice(0, 54))}</div>
+                        </td>
+                        <td>
+                          <div><strong>${esc(r.payment)}</strong> ${statusBadge(r.payStatus)}</div>
+                          ${r.paymentSub ? `<div class="cell-sub tabular">${esc(r.paymentSub)}</div>` : ''}
+                        </td>
+                        <td class="cell-primary tabular">${maskAmt(r.total)}</td>
+                        <td>
+                          <select class="select" style="min-height:30px; font-size:12px;" onchange="AAAdmin.setOrderStatus(${o.id}, this.value)">
+                            ${['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'].map(function (st) {
+                              return `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st.charAt(0).toUpperCase() + st.slice(1)}</option>`;
+                            }).join('')}
+                          </select>
+                        </td>
+                        <td style="text-align:right;">
+                          <div class="actions-cell">
+                            <button type="button" class="wa-remind-btn" title="Send WhatsApp update" onclick="AAAdmin.sendOrderWhatsApp(${o.id})">${WA_ICON_SVG}</button>
+                            <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleOrderPayment(${o.id})">${o.payment_status === 'paid' ? 'Unpaid' : 'Paid'}</button>
+                            <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.viewOrderSlip(${o.id})">Receipt</button>
+                            <button type="button" class="btn-icon danger" title="Delete Order" onclick="AAAdmin.deleteOrder(${o.id})">&times;</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }
+                  const inv = r.raw;
                   return `
                     <tr>
-                      <td class="cell-primary tabular">${esc(inv.invoice_number)}</td>
-                      <td class="tabular">${fmtDate(inv.date)}</td>
-                      <td>
-                        <div class="cell-primary">${esc(inv.patient_name || 'Walking Customer')}</div>
-                        <div class="cell-sub">${esc(inv.address || '')}</div>
+                      <td class="tabular">
+                        <div class="cell-primary">${esc(r.ref)}</div>
+                        <div class="cell-sub">${fmtDate(r.date)}</div>
                       </td>
-                      <td>${(inv.items || []).length} item${(inv.items || []).length === 1 ? '' : 's'}</td>
+                      <td><span class="badge ${r.hasProduct && !r.hasTreatment ? 'badge-success' : 'badge-info'}">${esc(r.categoryLabel)}</span></td>
                       <td>
-                        <div>${esc(inv.payment_method)}</div>
-                        ${inv.payment_method === 'Mixed' ? `<div class="cell-sub tabular">Cash ${fmtRs(inv.cash_amount)} / Online ${fmtRs(inv.online_amount)}</div>` : ''}
+                        <div class="cell-primary">${esc(r.customer)}</div>
+                        <div class="cell-sub">${esc(r.sub)}</div>
                       </td>
-                      <td class="cell-primary tabular">${maskAmt(inv.total)}</td>
+                      <td>
+                        <div>${r.itemCount} item${r.itemCount === 1 ? '' : 's'}</div>
+                        <div class="cell-sub">${esc(r.itemsSummary.slice(0, 54))}</div>
+                      </td>
+                      <td>
+                        <div><strong>${esc(r.payment)}</strong></div>
+                        ${r.paymentSub ? `<div class="cell-sub tabular">${esc(r.paymentSub)}</div>` : ''}
+                      </td>
+                      <td class="cell-primary tabular">${maskAmt(r.total)}</td>
                       <td>${statusBadge(inv.status)}</td>
                       <td style="text-align:right;">
                         <div class="actions-cell">
-                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleInvoicePaid(${inv.id})">${inv.status === 'paid' ? 'Mark Unpaid' : 'Mark Paid'}</button>
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleInvoicePaid(${inv.id})">${inv.status === 'paid' ? 'Unpaid' : 'Paid'}</button>
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openThermalReceipt(${inv.id})">Receipt</button>
                           <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteInvoice(${inv.id})">&times;</button>
                         </div>
@@ -1447,11 +1694,13 @@
                 }).join('')}
               </tbody>
             </table>
-          ` : `<div class="empty-state"><h3>No invoices for this period</h3><p>Create a patient bill for consultations, treatments, or skincare products.</p></div>`}
+          ` : `<div class="empty-state"><h3>No sales records in this filter</h3><p>Create a clinic invoice or wait for online skincare shop orders to appear here automatically.</p></div>`}
         </div>
       </div>
     `;
   }
+
+  function renderBilling() { return renderSales(); }
 
   function openInvoiceModal(preselectPatientId, preselectServiceName) {
     state.invoiceDraft = {
@@ -1687,48 +1936,107 @@
     });
   }
 
+  // ── Hussnain Furniture–Style 80mm Thermal POS Receipt (Shared for Clinic Bills & Online Orders) ──
+  function renderHussnainReceiptHtml(opts) {
+    const cfg = DB.getSettings();
+    const rowsHtml = (opts.items || []).map(function (it, idx) {
+      const qty = Number(it.quantity || 1);
+      const price = Number(it.price || 0);
+      const disc = Number(it.discount || 0);
+      const net = Math.max(0, (price * qty) - disc);
+      return `
+        <tr>
+          <td style="text-align:center; font-weight:600;">${idx + 1}</td>
+          <td style="text-align:left;">
+            <div style="font-weight:700; line-height:1.25;">${esc(it.name || 'Item')}</div>
+            ${it.size ? `<div style="font-size:9.5px; color:#3F3F46; margin-top:1px;">Size: ${esc(it.size)}</div>` : ''}
+            ${disc > 0 ? `<div style="font-size:9.5px; color:#3F3F46;">Disc: -${Math.round(disc).toLocaleString('en-PK')}</div>` : ''}
+          </td>
+          <td style="text-align:center; font-weight:700;">${qty}</td>
+          <td style="text-align:right; font-weight:600;">${Math.round(price).toLocaleString('en-PK')}</td>
+          <td style="text-align:right; font-weight:700;">${Math.round(net).toLocaleString('en-PK')}</td>
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <div class="thermal-receipt">
+        <div class="tr-brand">
+          <h3>${esc(cfg.clinicName || 'Aesthetic Aura')}</h3>
+          <div class="tr-brand-sub">${esc(cfg.subtitle || 'By Dr. Maryum Qazi')}</div>
+          <div class="tr-brand-info">
+            ${esc(cfg.shortAddress || 'New City Phase 2, Wah Cantt')}<br>
+            Phone: ${esc(cfg.phone || '0300 0140566')}
+          </div>
+          <span class="tr-pay-pill">${esc(opts.badgeText || 'PAID')}</span>
+        </div>
+
+        <div class="tr-rule"></div>
+
+        <div class="tr-meta">
+          <div class="tr-row"><span>${esc(opts.refLabel || 'Invoice ID')}:</span><strong>${esc(opts.refValue || '')}</strong></div>
+          <div class="tr-row"><span>Date:</span><strong>${esc(opts.dateText || '')}</strong></div>
+          <div class="tr-row"><span>${esc(opts.customerLabel || 'Customer')}:</span><strong>${esc(opts.customerName || 'Walk-in Customer')}</strong></div>
+          ${opts.phone ? `<div class="tr-row"><span>Phone:</span><strong>${esc(opts.phone)}</strong></div>` : ''}
+          ${opts.address ? `<div style="margin-top:2px;"><span style="font-weight:700; display:block;">Address:</span><span style="display:block; font-size:10px; color:#3F3F46; line-height:1.35;">${esc(opts.address)}</span></div>` : ''}
+        </div>
+
+        <div class="tr-rule"></div>
+
+        <table class="tr-table">
+          <thead>
+            <tr>
+              <th style="width:22px; text-align:center;">#</th>
+              <th style="text-align:left;">ITEM</th>
+              <th style="width:30px; text-align:center;">QTY</th>
+              <th style="width:52px; text-align:right;">RATE</th>
+              <th style="width:60px; text-align:right;">AMOUNT</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+
+        <div class="tr-meta" style="margin-top:8px;">
+          <div class="tr-row"><span>Subtotal</span><strong>Rs. ${Math.round(opts.subtotal || 0).toLocaleString('en-PK')}</strong></div>
+          ${Number(opts.discount || 0) > 0 ? `<div class="tr-row"><span>Discount</span><strong>-Rs. ${Math.round(opts.discount).toLocaleString('en-PK')}</strong></div>` : ''}
+          ${opts.showShipping ? `<div class="tr-row"><span>Delivery Charges</span><strong>${Number(opts.shipping || 0) === 0 ? 'Free' : 'Rs. ' + Math.round(opts.shipping).toLocaleString('en-PK')}</strong></div>` : ''}
+          <div class="tr-solid-rule"></div>
+          <div class="tr-total-line"><span>TOTAL AMOUNT</span><span>Rs. ${Math.round(opts.total || 0).toLocaleString('en-PK')}</span></div>
+          ${opts.paymentDetail ? `<div class="tr-row" style="margin-top:4px; font-size:10px;"><span>Payment Details:</span><span>${esc(opts.paymentDetail)}</span></div>` : ''}
+        </div>
+
+        <div class="tr-rule"></div>
+
+        <div class="tr-center">
+          <div class="tr-thanks">${esc(opts.thanks || 'THANK YOU FOR VISITING AESTHETIC AURA!')}</div>
+          <div style="font-size:10px; color:#52525B; margin-top:2px;">Instagram: ${esc(cfg.instagramHandle || '@drmaryumqazi')}</div>
+          <div class="tr-cut">&#9986; - - - - - - - - - - - - - - - - - - - - -</div>
+        </div>
+      </div>
+    `;
+  }
+
   function openThermalReceipt(invId) {
     const inv = DB.getInvoices().find(function (i) { return Number(i.id) === Number(invId); });
     if (!inv) return;
-    const cfg = DB.getSettings();
     const totalDisc = Number(inv.item_discount || 0) + Number(inv.discount || 0);
-
-    const html = `
-      <div class="thermal-receipt">
-        <h3>${esc(cfg.clinicName)}</h3>
-        <div class="tr-center">${esc(cfg.subtitle)}</div>
-        <div class="tr-center">${esc(cfg.tagline)}</div>
-        <div class="tr-center" style="margin-top:4px;">${esc(cfg.shortAddress)}</div>
-        <div class="tr-center">Tel: ${esc(cfg.phone)}</div>
-        <div class="tr-rule"></div>
-        <div class="tr-row"><span>Invoice:</span><strong>${esc(inv.invoice_number)}</strong></div>
-        <div class="tr-row"><span>Date:</span><span>${fmtDate(inv.date)}</span></div>
-        <div class="tr-row"><span>Patient:</span><span>${esc(inv.patient_name || 'Walking Customer')}</span></div>
-        <div class="tr-row"><span>Status:</span><span style="text-transform:uppercase;">${esc(inv.status)}</span></div>
-        <div class="tr-rule"></div>
-        ${(inv.items || []).map(function (it) {
-          const net = Math.max(0, (it.price * it.quantity) - Number(it.discount || 0));
-          return `
-            <div style="margin-bottom:5px;">
-              <div>${esc(it.name)}</div>
-              <div class="tr-row">
-                <span>${it.quantity} x ${Math.round(it.price)}${it.discount ? ' (-' + Math.round(it.discount) + ')' : ''}</span>
-                <strong>${fmtRs(net)}</strong>
-              </div>
-            </div>
-          `;
-        }).join('')}
-        <div class="tr-rule"></div>
-        <div class="tr-row"><span>Subtotal:</span><span>${fmtRs(inv.subtotal)}</span></div>
-        ${totalDisc > 0 ? `<div class="tr-row"><span>Discount:</span><span>-${fmtRs(totalDisc)}</span></div>` : ''}
-        <div class="tr-row" style="font-size:14px; margin-top:4px;"><strong>NET TOTAL:</strong><strong>${fmtRs(inv.total)}</strong></div>
-        <div class="tr-row"><span>Payment:</span><span>${esc(inv.payment_method)}</span></div>
-        ${inv.payment_method === 'Mixed' ? `<div class="tr-row"><span>Cash / Online:</span><span>${fmtRs(inv.cash_amount)} / ${fmtRs(inv.online_amount)}</span></div>` : ''}
-        <div class="tr-rule"></div>
-        <div class="tr-center">Thank you for visiting Aesthetic Aura.</div>
-        <div class="tr-center">Instagram: ${esc(cfg.instagramHandle)}</div>
-      </div>
-    `;
+    const badge = `${inv.payment_method || 'CASH'} · ${String(inv.status || 'PAID').toUpperCase()}`;
+    const html = renderHussnainReceiptHtml({
+      badgeText: badge,
+      refLabel: 'Invoice ID',
+      refValue: inv.invoice_number,
+      dateText: fmtDate(inv.date),
+      customerLabel: 'Patient',
+      customerName: inv.patient_name || 'Walk-in Patient',
+      address: inv.address || '',
+      items: inv.items || [],
+      subtotal: inv.subtotal,
+      discount: totalDisc,
+      showShipping: false,
+      total: inv.total,
+      paymentDetail: inv.payment_method === 'Mixed' ? `Cash ${fmtRs(inv.cash_amount)} / Online ${fmtRs(inv.online_amount)}` : '',
+      thanks: 'THANK YOU FOR VISITING AESTHETIC AURA!',
+    });
 
     openModal(`Receipt · ${inv.invoice_number}`, html, `
       <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Close</button>
@@ -2501,49 +2809,29 @@
   function viewOrderSlip(id) {
     const o = DB.getOrderById(id);
     if (!o) return;
-    const cfg = DB.getSettings();
-    const html = `
-      <div style="border:1px solid var(--border); padding:24px; background:#fff;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:16px;">
-          <div>
-            <h3 style="margin:0; font-size:19px;">${esc(cfg.clinicName)} — Skincare Dispatch Slip</h3>
-            <div class="cell-sub">${esc(cfg.shortAddress)} · ${esc(cfg.phone)}</div>
-          </div>
-          <div class="tabular" style="text-align:right;">
-            <strong>${esc(o.order_number)}</strong>
-            <div class="cell-sub">${fmtDate(o.date)} · ${esc(String(o.status || '').toUpperCase())}</div>
-          </div>
-        </div>
-        <div class="field-grid" style="margin-bottom:16px;">
-          <div><div class="kpi-label">Customer</div><strong>${esc(o.customer_name)}</strong><div class="cell-sub tabular">${esc(o.customer_phone)}</div></div>
-          <div><div class="kpi-label">Delivery Address</div><strong>${esc(o.city)}</strong><div class="cell-sub">${esc(o.address)}</div></div>
-          <div><div class="kpi-label">Payment Method</div><strong>${esc(o.payment_method)} (${esc(o.payment_status)})</strong>${o.payment_ref ? `<div class="cell-sub">Ref: ${esc(o.payment_ref)}</div>` : ''}</div>
-          <div><div class="kpi-label">Customer Notes</div><div>${esc(o.notes || 'None')}</div></div>
-        </div>
-        <table class="data-table" style="margin-bottom:14px;">
-          <thead><tr><th>Product</th><th>Qty</th><th style="text-align:right;">Price</th><th style="text-align:right;">Line Total</th></tr></thead>
-          <tbody>
-            ${(o.items || []).map(function (it) {
-              return `<tr>
-                <td class="cell-primary">${esc(it.name)}${it.size ? ' (' + esc(it.size) + ')' : ''}</td>
-                <td class="tabular">${it.quantity}</td>
-                <td style="text-align:right;" class="tabular">${fmtRs(it.price)}</td>
-                <td style="text-align:right;" class="tabular"><strong>${fmtRs(it.price * it.quantity)}</strong></td>
-              </tr>`;
-            }).join('')}
-          </tbody>
-        </table>
-        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; font-size:13.5px;">
-          <div class="tabular">Subtotal: <strong>${fmtRs(o.subtotal)}</strong></div>
-          <div class="tabular">Delivery: <strong>${Number(o.shipping || 0) === 0 ? 'Complimentary' : fmtRs(o.shipping)}</strong></div>
-          <div class="tabular" style="font-size:16px; margin-top:4px;">Grand Total: <strong>${fmtRs(o.total)}</strong></div>
-        </div>
-      </div>
-    `;
-    openModal(`Order Packing Slip · ${o.order_number}`, html, `
+    const payLabel = o.payment_method === 'COD' ? 'CASH ON DELIVERY' : `ONLINE TRANSFER · ${String(o.payment_status || 'PENDING').toUpperCase()}`;
+    const html = renderHussnainReceiptHtml({
+      badgeText: payLabel,
+      refLabel: 'Order ID',
+      refValue: o.order_number,
+      dateText: fmtDate(o.date),
+      customerLabel: 'Customer',
+      customerName: o.customer_name,
+      phone: o.customer_phone,
+      address: `${o.address || ''}${o.city ? ', ' + o.city : ''}`,
+      items: o.items || [],
+      subtotal: o.subtotal,
+      discount: 0,
+      showShipping: true,
+      shipping: o.shipping,
+      total: o.total,
+      paymentDetail: o.payment_ref ? `Ref: ${o.payment_ref}` : '',
+      thanks: 'THANK YOU FOR ORDERING!',
+    });
+    openModal(`Order Receipt · ${o.order_number}`, html, `
       <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Close</button>
-      <button type="button" class="btn btn-primary" onclick="window.print()">Print Packing Slip</button>
-    `, 'modal-lg');
+      <button type="button" class="btn btn-primary" onclick="window.print()">Print 80mm Receipt</button>
+    `);
   }
 
   // =========================================================================
@@ -3409,27 +3697,41 @@
   }
 
   // =========================================================================
-  // 12. SETTINGS VIEW
+  // 12. SIMPLIFIED STORE, DELIVERY & SECURITY SETTINGS VIEW
   // =========================================================================
   function renderSettings() {
     const s = DB.getSettings();
     const hasActionPass = Boolean((s.action_password || '').trim());
 
     return `
-      <div class="split-2" style="margin-bottom:18px;">
+      <div class="split-2">
         <div class="panel">
-          <div class="panel-header"><h2 class="panel-title">Clinic Profile &amp; Visit Reminder Template</h2></div>
+          <div class="panel-header"><h2 class="panel-title">Delivery, Checkout &amp; Booking Settings</h2></div>
           <div class="panel-body">
             <form id="clinicProfileForm" onsubmit="AAAdmin.saveClinicProfile(event)">
               <div class="field-grid">
-                <div class="field"><label>Clinic Name</label><input name="clinicName" class="input" value="${esc(s.clinicName)}"></div>
-                <div class="field"><label>Subtitle</label><input name="subtitle" class="input" value="${esc(s.subtitle)}"></div>
-                <div class="field"><label>Phone Number</label><input name="phone" class="input tabular" value="${esc(s.phone)}"></div>
-                <div class="field"><label>WhatsApp (Intl, no +)</label><input name="whatsapp" class="input tabular" value="${esc(s.whatsapp)}"></div>
-                <div class="field full"><label>Clinic Hours</label><input name="hours" class="input" value="${esc(s.hours)}"></div>
-                <div class="field full"><label>Full Address</label><input name="address" class="input" value="${esc(s.address)}"></div>
+                <div class="field">
+                  <label>Standard Delivery Fee (Rs.)</label>
+                  <input name="shipping_fee" type="number" min="0" class="input tabular" value="${Number(s.shipping_fee !== undefined ? s.shipping_fee : 250)}">
+                </div>
+                <div class="field">
+                  <label>Free Delivery Above (Rs.)</label>
+                  <input name="free_shipping_threshold" type="number" min="0" class="input tabular" value="${Number(s.free_shipping_threshold !== undefined ? s.free_shipping_threshold : 5000)}">
+                </div>
                 <div class="field full">
-                  <label>WhatsApp Visit Reminder Message Template <span class="cell-sub">({patient}, {service}, {date}, {time}, {address})</span></label>
+                  <label>Bank / Transfer Account Title</label>
+                  <input name="bank_account_title" class="input" value="${esc(s.bank_account_title || 'Aesthetic Aura Clinic — Dr. Maryum Qazi')}">
+                </div>
+                <div class="field full">
+                  <label>JazzCash / Easypaisa / IBFT / Raast Details</label>
+                  <input name="bank_wallet" class="input" value="${esc(s.bank_wallet || '')}" placeholder="e.g. 0300 0140566 (JazzCash / Easypaisa / Raast)">
+                </div>
+                <div class="field full">
+                  <label>Online Booking Banner Notice (Optional)</label>
+                  <input name="booking_notice" class="input" value="${esc(s.booking_notice || '')}" placeholder="e.g. Friday timings 2 PM – 8 PM">
+                </div>
+                <div class="field full">
+                  <label>WhatsApp Visit Reminder Template <span class="cell-sub">({patient}, {service}, {date}, {time}, {address})</span></label>
                   <textarea name="reminder_template" class="textarea" style="min-height:80px;">${esc(s.reminder_template || '')}</textarea>
                 </div>
                 <div class="field full">
@@ -3439,29 +3741,44 @@
                 </div>
               </div>
               <div style="margin-top:16px;">
-                <button type="submit" class="btn btn-primary">Save Clinic Settings</button>
+                <button type="submit" class="btn btn-primary">Save Settings</button>
               </div>
             </form>
           </div>
         </div>
 
         <div class="panel">
-          <div class="panel-header"><h2 class="panel-title">Security &amp; Action Passwords</h2></div>
+          <div class="panel-header"><h2 class="panel-title">Security &amp; Password Reset</h2></div>
           <div class="panel-body">
             <form onsubmit="AAAdmin.updateAdminPassword(event)" style="margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--border);">
+              <strong style="display:block; font-size:13.5px; color:var(--ink-primary); margin-bottom:10px;">Change Admin Login Password</strong>
               <div class="field" style="margin-bottom:10px;">
-                <label>Admin Portal Login Password</label>
-                <input id="newAdminLoginPass" type="password" class="input" placeholder="Enter new login password">
+                <label>Current Password *</label>
+                <input id="curAdminLoginPass" type="password" class="input" placeholder="Enter current password" autocomplete="current-password" required>
               </div>
-              <button type="submit" class="btn btn-secondary btn-xs">Update Login Password</button>
+              <div class="field-grid" style="margin-bottom:12px;">
+                <div class="field">
+                  <label>New Password *</label>
+                  <input id="newAdminLoginPass" type="password" class="input" placeholder="Min. 6 characters" autocomplete="new-password" required>
+                </div>
+                <div class="field">
+                  <label>Confirm New Password *</label>
+                  <input id="confirmAdminLoginPass" type="password" class="input" placeholder="Repeat new password" autocomplete="new-password" required>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-xs">Update Login Password</button>
             </form>
 
             <form onsubmit="AAAdmin.updateActionPassword(event)">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <strong style="font-size:13.5px; color:var(--ink-primary);">Sensitive Action Password</strong>
                 <span class="badge ${hasActionPass ? 'badge-success' : 'badge-neutral'}">${hasActionPass ? 'Enabled' : 'Not Set'}</span>
               </div>
-              <p class="cell-sub" style="margin:0 0 10px;">When enabled, deleting or editing records asks for this security password (matching the Electron software).</p>
+              <p class="cell-sub" style="margin:0 0 10px;">Optional extra PIN required before deleting or editing sensitive records. Enter your current login password to verify changes.</p>
+              <div class="field" style="margin-bottom:10px;">
+                <label>Current Login Password *</label>
+                <input id="actCurLoginPass" type="password" class="input" placeholder="Verify current admin password" required>
+              </div>
               <div class="field-grid" style="margin-bottom:12px;">
                 <div class="field"><label>New Action Password</label><input id="actPass1" type="password" class="input" placeholder="PIN or password"></div>
                 <div class="field"><label>Confirm Password</label><input id="actPass2" type="password" class="input" placeholder="Repeat password"></div>
@@ -3471,56 +3788,6 @@
                 ${hasActionPass ? `<button type="button" class="btn btn-danger btn-xs" onclick="AAAdmin.removeActionPassword()">Remove</button>` : ''}
               </div>
             </form>
-          </div>
-        </div>
-      </div>
-
-      <div class="split-2">
-        <div class="panel">
-          <div class="panel-header"><h2 class="panel-title">Multi-Device Cloud Sync (Optional Supabase)</h2></div>
-          <div class="panel-body">
-            <p class="cell-sub" style="margin:0 0 12px;">Connect a free Supabase project so website patient bookings and admin records synchronize across reception computers and phones.</p>
-            <form onsubmit="AAAdmin.saveSupabaseConfig(event)">
-              <div class="field" style="margin-bottom:10px;">
-                <label>Supabase Project URL</label>
-                <input id="sbUrlInput" class="input" placeholder="https://xxxxx.supabase.co" value="${esc(s.supabase_url || '')}">
-              </div>
-              <div class="field" style="margin-bottom:14px;">
-                <label>Supabase Public Anon Key</label>
-                <input id="sbKeyInput" class="input" placeholder="eyJhbGci..." value="${esc(s.supabase_key || '')}">
-              </div>
-              <div class="toolbar-group">
-                <button type="submit" class="btn btn-primary btn-xs">Save Cloud Config</button>
-                <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.pushCloud()">Push Local &rarr; Cloud</button>
-                <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.pullCloud()">Pull Cloud &rarr; Local</button>
-              </div>
-            </form>
-            <details style="margin-top:14px; font-size:12px; color:var(--ink-muted);">
-              <summary style="cursor:pointer; font-weight:600; color:var(--ink-primary);">One-time Supabase SQL setup</summary>
-              <pre style="margin-top:8px; padding:10px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:6px; overflow-x:auto;">create table if not exists clinic_state (
-  id text primary key,
-  payload jsonb not null,
-  updated_at timestamptz default now()
-);</pre>
-            </details>
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-header"><h2 class="panel-title">Backup, Restore &amp; Reset</h2></div>
-          <div class="panel-body">
-            <p class="cell-sub" style="margin:0 0 14px;">Download a full JSON backup of all patients, appointments, sessions, invoices, staff, and expenses anytime.</p>
-            <div class="toolbar-group" style="margin-bottom:18px;">
-              <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.downloadBackup()">Download JSON Backup</button>
-              <label class="btn btn-secondary btn-xs" style="cursor:pointer;">
-                Restore JSON Backup
-                <input type="file" accept=".json,application/json" style="display:none;" onchange="AAAdmin.restoreBackup(event)">
-              </label>
-            </div>
-            <div style="padding-top:14px; border-top:1px solid var(--border); display:flex; gap:10px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.restoreDemo()">Reload Sample Data</button>
-              <button type="button" class="btn btn-danger btn-xs" onclick="AAAdmin.clearClinicData()">Clear All Clinic Records</button>
-            </div>
           </div>
         </div>
       </div>
@@ -3540,8 +3807,9 @@
       appointments: renderAppointments,
       patients: renderPatients,
       sessions: renderSessions,
-      billing: renderBilling,
-      orders: renderOrders,
+      sales: renderSales,
+      billing: renderSales,
+      orders: renderSales,
       services: renderServices,
       products: renderProducts,
       doctors: renderDoctors,
@@ -3568,6 +3836,9 @@
     setPatFilter: function (k, v) { state[k] = v; render(); },
     setSessFilter: function (k, v) { state[k] = v; render(); },
     setBillFilter: function (k, v) { state[k] = v; render(); },
+    setSalesFilter: function (k, v) { state[k] = v; render(); },
+    setSalesCustom: function (k, v) { state.salesCustom[k] = v; render(); },
+    toggleSoundAlerts: toggleSoundAlerts,
     setBillCustom: function (k, v) { state.billCustom[k] = v; render(); },
     setRepCustom: function (k, v) { state.repCustom[k] = v; render(); },
     setSimpleFilter: function (k, v) { state[k] = v; render(); },
@@ -4083,55 +4354,77 @@
       const f = ev.target;
       const fd = new FormData(f);
       const settingsPayload = {
-        clinicName: String(fd.get('clinicName') || 'Aesthetic Aura').trim(),
-        subtitle: String(fd.get('subtitle') || 'By Dr. Maryum Qazi').trim(),
-        phone: String(fd.get('phone') || '0300 0140566').trim(),
-        whatsapp: String(fd.get('whatsapp') || '923000140566').replace(/\D/g, ''),
-        hours: String(fd.get('hours') || '').trim(),
-        address: String(fd.get('address') || '').trim(),
+        shipping_fee: Math.max(0, Number(fd.get('shipping_fee') || 0)),
+        free_shipping_threshold: Math.max(0, Number(fd.get('free_shipping_threshold') || 0)),
+        bank_account_title: String(fd.get('bank_account_title') || '').trim(),
+        bank_wallet: String(fd.get('bank_wallet') || '').trim(),
+        booking_notice: String(fd.get('booking_notice') || '').trim(),
         reminder_template: String(fd.get('reminder_template') || '').trim(),
         booking_enabled: f.querySelector('[name="booking_enabled"]').checked,
       };
       confirmAction({
-        title: 'Confirm Save Clinic Profile',
-        message: 'Save updated clinic contact details, hours, and WhatsApp reminder template?',
-        detail: 'Changes immediately reflect on the public website and WhatsApp reminder links.',
-        confirmText: 'Save Profile',
+        title: 'Confirm Save Settings',
+        message: 'Save updated delivery fee, transfer account, booking, and reminder settings?',
+        detail: 'Changes immediately apply across the Skincare Shop checkout and patient booking forms.',
+        confirmText: 'Save Settings',
       }, function () {
         DB.updateSettings(settingsPayload);
-        toast('Clinic profile & reminder template saved', 'success');
+        toast('Settings saved successfully', 'success');
         render();
       });
     },
     updateAdminPassword: function (ev) {
       ev.preventDefault();
-      const val = (document.getElementById('newAdminLoginPass') || {}).value || '';
-      if (val.trim().length < 4) { toast('Password must be at least 4 characters', 'error'); return; }
+      const curVal = (document.getElementById('curAdminLoginPass') || {}).value || '';
+      const newVal = (document.getElementById('newAdminLoginPass') || {}).value || '';
+      const confVal = (document.getElementById('confirmAdminLoginPass') || {}).value || '';
+      const expected = DB.getSettings().admin_password || 'admin12345';
+
+      if (curVal !== expected) {
+        toast('Current password is incorrect', 'error');
+        return;
+      }
+      if (newVal.trim().length < 6) {
+        toast('New password must be at least 6 characters', 'error');
+        return;
+      }
+      if (newVal !== confVal) {
+        toast('New password and confirmation do not match', 'error');
+        return;
+      }
       confirmAction({
         title: 'Confirm Admin Password Change',
-        message: 'Update the Admin Portal staff login password?',
-        detail: 'Make sure you note down the new password before signing out.',
+        message: 'Update the Admin Portal login password?',
+        detail: 'Your previous password will be replaced immediately. Remember the new password before signing out.',
         confirmText: 'Update Password',
         danger: true,
       }, function () {
-        DB.updateSettings({ admin_password: val.trim() });
+        DB.updateSettings({ admin_password: newVal.trim() });
+        document.getElementById('curAdminLoginPass').value = '';
         document.getElementById('newAdminLoginPass').value = '';
+        document.getElementById('confirmAdminLoginPass').value = '';
         toast('Admin login password updated', 'success');
       });
     },
     updateActionPassword: function (ev) {
       ev.preventDefault();
+      const curLogin = (document.getElementById('actCurLoginPass') || {}).value || '';
+      const expectedLogin = DB.getSettings().admin_password || 'admin12345';
+      if (curLogin !== expectedLogin) {
+        toast('Current login password is incorrect', 'error');
+        return;
+      }
       const p1 = (document.getElementById('actPass1') || {}).value || '';
       const p2 = (document.getElementById('actPass2') || {}).value || '';
       if (!p1.trim()) { toast('Enter a security password', 'error'); return; }
-      if (p1 !== p2) { toast('Passwords do not match', 'error'); return; }
+      if (p1 !== p2) { toast('Action passwords do not match', 'error'); return; }
       confirmAction({
-        title: 'Confirm Enable Action Password',
-        message: 'Enable the secondary Action Security Password for sensitive edits and deletes?',
-        confirmText: 'Enable Security Password',
+        title: 'Confirm Action Password',
+        message: 'Save the secondary Action Security Password for sensitive edits and deletes?',
+        confirmText: 'Save Action Password',
       }, function () {
         DB.updateSettings({ action_password: p1.trim() });
-        toast('Action security password enabled', 'success');
+        toast('Action security password saved', 'success');
         render();
       });
     },
@@ -4145,112 +4438,6 @@
         requireActionPassword('Remove Action Password', function () {
           DB.updateSettings({ action_password: '' });
           toast('Action security password removed');
-          render();
-        });
-      });
-    },
-    saveSupabaseConfig: function (ev) {
-      ev.preventDefault();
-      const urlVal = (document.getElementById('sbUrlInput') || {}).value.trim();
-      const keyVal = (document.getElementById('sbKeyInput') || {}).value.trim();
-      confirmAction({
-        title: 'Confirm Cloud Sync Config',
-        message: 'Save Supabase cloud synchronization URL and key?',
-        confirmText: 'Save Config',
-      }, function () {
-        DB.updateSettings({ supabase_url: urlVal, supabase_key: keyVal });
-        toast('Supabase configuration saved', 'success');
-      });
-    },
-    pushCloud: function () {
-      confirmAction({
-        title: 'Confirm Cloud Push',
-        message: 'Push your local clinic database to Supabase cloud?',
-        detail: 'This overwrites the remote cloud snapshot with your current browser records.',
-        confirmText: 'Push to Cloud',
-      }, async function () {
-        const res = await DB.pushToSupabase();
-        if (res.ok) toast('Clinic data pushed to cloud', 'success');
-        else toast(`Cloud push failed: ${res.error}`, 'error');
-      });
-    },
-    pullCloud: function () {
-      confirmAction({
-        title: 'Confirm Cloud Pull',
-        message: 'Pull and restore clinic records from Supabase cloud?',
-        detail: 'Your current local browser records will be replaced by the cloud snapshot.',
-        confirmText: 'Pull from Cloud',
-        danger: true,
-      }, async function () {
-        const res = await DB.pullFromSupabase();
-        if (res.ok) {
-          toast('Clinic data restored from cloud', 'success');
-          render();
-        } else {
-          toast(`Cloud pull failed: ${res.error}`, 'error');
-        }
-      });
-    },
-    downloadBackup: function () {
-      const json = DB.exportBackupJSON();
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `aesthetic-aura-backup-${DB.todayISO()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast('Backup downloaded', 'success');
-    },
-    restoreBackup: function (ev) {
-      const file = ev.target.files && ev.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function () {
-        const raw = reader.result;
-        confirmAction({
-          title: 'Confirm Restore Backup',
-          message: `Restore clinic database from "${file.name}"?`,
-          detail: 'All current local records will be replaced with the contents of this backup file.',
-          confirmText: 'Restore Backup',
-          danger: true,
-        }, function () {
-          try {
-            DB.importBackupJSON(raw);
-            toast('Clinic backup restored', 'success');
-            render();
-          } catch (err) {
-            toast(err.message || 'Invalid backup file', 'error');
-          }
-        });
-      };
-      reader.readAsText(file);
-      ev.target.value = '';
-    },
-    restoreDemo: function () {
-      confirmAction({
-        title: 'Confirm Reload Sample Data',
-        message: 'Reload sample clinic & shop demo data?',
-        detail: 'Current local records will be replaced by the default Aesthetic Aura dataset.',
-        confirmText: 'Reload Demo Data',
-        danger: true,
-      }, function () {
-        DB.restoreDemoData();
-        toast('Sample clinic data loaded', 'success');
-        render();
-      });
-    },
-    clearClinicData: function () {
-      confirmAction({
-        title: 'Confirm Clear All Clinic Data',
-        message: 'Permanently delete all patients, appointments, sessions, invoices, shop orders, staff, and expenses?',
-        detail: 'Download a JSON backup first if you may need these records later.',
-        confirmText: 'Clear All Data',
-        danger: true,
-      }, function () {
-        requireActionPassword('Clear All Clinic Data', function () {
-          DB.resetToFreshClinic();
-          toast('All transactional records cleared');
           render();
         });
       });
@@ -4284,10 +4471,14 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    const settings = DB.getSettings();
-    const hint = document.getElementById('defaultPasswordHint');
-    if (hint && settings.admin_password !== 'aura2026') {
-      hint.style.visibility = 'hidden';
+    // Seed known orders so initial page load doesn't chime for existing history
+    seedKnownOrders();
+
+    // Sound toggle button
+    const soundBtn = document.getElementById('soundToggleBtn');
+    if (soundBtn) {
+      soundBtn.textContent = state.soundEnabled ? 'Sound: On' : 'Sound: Muted';
+      soundBtn.addEventListener('click', toggleSoundAlerts);
     }
 
     // Auth Login Form
@@ -4296,11 +4487,12 @@
       loginForm.addEventListener('submit', function (ev) {
         ev.preventDefault();
         const entered = (document.getElementById('adminPasswordInput') || {}).value || '';
-        const expected = DB.getSettings().admin_password || 'aura2026';
+        const expected = DB.getSettings().admin_password || 'admin12345';
         const err = document.getElementById('adminLoginError');
         if (entered === expected) {
           sessionStorage.setItem(SESSION_AUTH_KEY, '1');
           err.textContent = '';
+          seedKnownOrders();
           unlockPortal();
         } else {
           err.textContent = 'Incorrect password. Please try again.';
@@ -4430,14 +4622,37 @@
       }
     });
 
-    // Live updates across tabs (e.g. patient books on website tab → admin updates immediately!)
+    // Live instant order & DB sync across tabs (BroadcastChannel + storage event + 5s poll)
     window.addEventListener('aa-db-update', function () {
-      if (sessionStorage.getItem(SESSION_AUTH_KEY) === '1') render();
+      if (sessionStorage.getItem(SESSION_AUTH_KEY) === '1') {
+        checkNewIncomingOrders();
+        render();
+      }
     });
+    window.addEventListener('aa-new-order', function (ev) {
+      checkNewIncomingOrders(ev && ev.detail);
+    });
+    window.addEventListener('storage', function (ev) {
+      if (ev.key === DB.STORAGE_KEY && sessionStorage.getItem(SESSION_AUTH_KEY) === '1') {
+        checkNewIncomingOrders();
+        render();
+      }
+    });
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const ordChannel = new BroadcastChannel('aa_clinic_orders');
+        ordChannel.addEventListener('message', function (ev) {
+          if (ev && ev.data && ev.data.type === 'new_order') {
+            checkNewIncomingOrders(ev.data.order);
+          }
+        });
+      }
+    } catch (e) {}
 
     updateClock();
     setInterval(updateClock, 15000);
     setInterval(checkReminders, 30000);
+    setInterval(function () { checkNewIncomingOrders(); }, 5000);
 
     if (sessionStorage.getItem(SESSION_AUTH_KEY) === '1') {
       unlockPortal();

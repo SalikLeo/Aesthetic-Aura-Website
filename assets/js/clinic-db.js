@@ -116,10 +116,8 @@
       bank_account_title: 'Aesthetic Aura Clinic — Dr. Maryum Qazi',
       bank_wallet: '0300 0140566 (JazzCash / Easypaisa / Raast)',
       reminder_template: 'Assalam-o-Alaikum {patient}! This is a gentle visit reminder from {clinic} ({subtitle}) for your {service} appointment on {date} at {time}. Location: {address}. Please reply to confirm or let us know if you need to reschedule.',
-      admin_password: 'aura2026',
+      admin_password: 'admin12345',
       action_password: '',
-      supabase_url: '',
-      supabase_key: '',
       booking_enabled: true,
       booking_notice: '',
     };
@@ -1116,6 +1114,14 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
             parsed.version = 4;
             migrated = true;
           }
+          // Security migration: upgrade legacy default password to admin12345 if untouched
+          if ((parsed.version || 1) < 5) {
+            if (!parsed.settings.admin_password || parsed.settings.admin_password === 'aura2026') {
+              parsed.settings.admin_password = 'admin12345';
+            }
+            parsed.version = 5;
+            migrated = true;
+          }
           if (!Array.isArray(parsed.expense_categories) || !parsed.expense_categories.length) {
             parsed.expense_categories = ['General', 'Rent', 'Utility', 'Salary', 'Supplies', 'Marketing'];
           }
@@ -1843,6 +1849,17 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       state.orders.unshift(order);
       saveState(state);
       this.clearCart();
+      // Instant cross-tab notification for open Admin portals
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          const ch = new BroadcastChannel('aa_clinic_orders');
+          ch.postMessage({ type: 'new_order', order: order });
+          ch.close();
+        }
+      } catch (e) {}
+      try {
+        window.dispatchEvent(new CustomEvent('aa-new-order', { detail: order }));
+      } catch (e) {}
       return order;
     },
 

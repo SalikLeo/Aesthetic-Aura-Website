@@ -98,7 +98,7 @@
 
               <div style="margin-top:22px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">
                 <a href="shop.html" class="btn btn-outline btn-sm">&larr; Continue Shopping</a>
-                <button type="button" class="btn btn-outline btn-sm" onclick="if(confirm('Clear all items from your bag?')) ClinicDB.clearCart();">Clear Bag</button>
+                <button type="button" class="btn btn-outline btn-sm" id="clearBagBtn" onclick="if(this.dataset.armed==='1'){ClinicDB.clearCart();}else{this.dataset.armed='1';this.textContent='Click again to clear';setTimeout(()=>{if(this){this.dataset.armed='0';this.textContent='Clear Bag';}},3200);}">Clear Bag</button>
               </div>
             </div>
 

@@ -273,7 +273,6 @@
               <a href="blog.html" class="${active === 'blog.html' ? 'active' : ''}">Blog</a>
               <a href="about.html" class="${active === 'about.html' ? 'active' : ''}">About Dr. Maryum</a>
               <a href="contact.html" class="${active === 'contact.html' ? 'active' : ''}">Contact</a>
-              <a href="admin/">Clinic Admin Portal</a>
             </nav>
             <div class="mobile-drawer-footer">
               <a href="book.html" class="btn btn-primary btn-block">Book Appointment</a>
@@ -428,8 +427,6 @@
                 <a href="privacy.html">Privacy Policy</a>
                 <span class="footer-dot" aria-hidden="true">&middot;</span>
                 <a href="terms.html">Clinic Terms</a>
-                <span class="footer-dot" aria-hidden="true">&middot;</span>
-                <a href="admin/" class="footer-admin-link">Clinic Admin Portal</a>
               </div>
             </div>
           </div>

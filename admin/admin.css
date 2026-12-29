@@ -812,13 +812,21 @@ a {
   color: var(--ink-muted);
   background: var(--bg-subtle);
   border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
   white-space: nowrap;
+}
+.data-table th:last-child {
+  border-right: none;
 }
 
 .data-table td {
   padding: 12px;
   border-bottom: 1px solid var(--border);
+  border-right: 1px solid rgba(226, 219, 208, 0.78);
   vertical-align: middle;
+}
+.data-table td:last-child {
+  border-right: none;
 }
 
 .data-table tbody tr:last-child td {
@@ -985,31 +993,128 @@ a {
 }
 
 /* ── Thermal 80mm Receipt ── */
+/* Hussnain Furniture–Style 80mm Thermal POS Receipt */
 .thermal-receipt {
-  width: 300px;
+  width: 320px;
+  max-width: 100%;
   margin: 0 auto;
-  padding: 18px 14px;
+  padding: 20px 16px;
   background: #FFFFFF;
-  color: #111111;
-  border: 1px dashed #CBD5E1;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 12px;
-  line-height: 1.45;
+  color: #000000;
+  border: 1px solid #D4D4D8;
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 11.5px;
+  line-height: 1.5;
+  box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.16);
 }
-.thermal-receipt h3 {
-  margin: 0;
-  font-size: 15px;
+.thermal-receipt .tr-brand {
   text-align: center;
 }
-.thermal-receipt .tr-center { text-align: center; }
+.thermal-receipt .tr-brand h3 {
+  font-family: 'Manrope', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0;
+  color: #000;
+  line-height: 1.2;
+}
+.thermal-receipt .tr-brand-sub {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #000;
+  margin-top: 3px;
+}
+.thermal-receipt .tr-brand-info {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #27272A;
+  margin-top: 4px;
+  line-height: 1.38;
+}
+.thermal-receipt .tr-pay-pill {
+  display: inline-block;
+  margin-top: 8px;
+  border: 1.3px solid #000;
+  padding: 2px 10px;
+  font-weight: 800;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #000;
+}
 .thermal-receipt .tr-rule {
-  border-top: 1px dashed #94A3B8;
-  margin: 8px 0;
+  border-top: 1px dashed #71717A;
+  margin: 10px 0;
+}
+.thermal-receipt .tr-solid-rule {
+  height: 1.5px;
+  background: #000;
+  width: 100%;
+  margin: 5px 0;
+}
+.thermal-receipt .tr-meta {
+  font-size: 11px;
+  line-height: 1.62;
+  color: #000;
 }
 .thermal-receipt .tr-row {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
+}
+.thermal-receipt .tr-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1.2px solid #000;
+  font-size: 10.5px;
+  color: #000;
+  margin: 4px 0;
+  background: #FFF;
+}
+.thermal-receipt .tr-table th,
+.thermal-receipt .tr-table td {
+  border: 1.2px solid #000;
+  padding: 4px 5px;
+  color: #000;
+  vertical-align: top;
+}
+.thermal-receipt .tr-table th {
+  font-weight: 800;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: #FFF;
+}
+.thermal-receipt .tr-total-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #000;
+}
+.thermal-receipt .tr-center {
+  text-align: center;
+}
+.thermal-receipt .tr-thanks {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #000;
+}
+.thermal-receipt .tr-cut {
+  font-size: 10px;
+  color: #71717A;
+  margin-top: 5px;
+  font-family: monospace;
+  letter-spacing: 0.04em;
 }
 
 /* ── Action Confirmation Modal & Z-Index Stacking ── */
