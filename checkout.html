@@ -41,6 +41,500 @@
       'use strict';
 
       let placedOrder = null;
+      let pendingPayload = null;
+      let pendingTotals = null;
+
+      function fmtRsPlain(val) {
+        return `Rs. ${Math.round(Number(val || 0)).toLocaleString('en-PK')}`;
+      }
+
+      function buildOrderReceiptHtml(order) {
+        const esc = window.ClinicDB.escapeHtml;
+        const cfg = window.ClinicDB.getSettings();
+        const dateText = window.ClinicDB.formatDateDisplay ? window.ClinicDB.formatDateDisplay(order.date) : order.date;
+        const payLabel = order.payment_method === 'COD'
+          ? 'CASH ON DELIVERY'
+          : `ONLINE TRANSFER · ${String(order.payment_status || 'PENDING').toUpperCase()}`;
+
+        const rowsHtml = (order.items || []).map(function (it, idx) {
+          const qty = Number(it.quantity || 1);
+          const price = Number(it.price || 0);
+          const net = qty * price;
+          return `
+            <tr>
+              <td class="co-tr-c">${idx + 1}</td>
+              <td>
+                <div class="co-tr-item">${esc(it.name || 'Item')}</div>
+                ${it.size ? `<div class="co-tr-sub">Size: ${esc(it.size)}</div>` : ''}
+              </td>
+              <td class="co-tr-c tabular">${qty}</td>
+              <td class="co-tr-r tabular">${Math.round(price).toLocaleString('en-PK')}</td>
+              <td class="co-tr-r tabular"><strong>${Math.round(net).toLocaleString('en-PK')}</strong></td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <div class="co-receipt" id="confirmedOrderReceipt">
+            <div class="co-tr-brand">
+              <h3>${esc(cfg.clinicName || 'Aesthetic Aura')}</h3>
+              <div class="co-tr-brand-sub">${esc(cfg.subtitle || 'By Dr. Maryum Qazi')}</div>
+              <div class="co-tr-brand-info">
+                ${esc(cfg.shortAddress || 'New City Phase 2, Wah Cantt')}<br>
+                Phone / WhatsApp: ${esc(cfg.phone || '0300 0140566')}
+              </div>
+              <span class="co-tr-pill">${esc(payLabel)}</span>
+            </div>
+
+            <div class="co-tr-dash"></div>
+
+            <div class="co-tr-meta">
+              <div class="co-tr-row"><span>Order ID:</span><strong class="tabular">${esc(order.order_number)}</strong></div>
+              <div class="co-tr-row"><span>Date:</span><strong class="tabular">${esc(dateText)}</strong></div>
+              <div class="co-tr-row"><span>Customer:</span><strong>${esc(order.customer_name)}</strong></div>
+              <div class="co-tr-row"><span>Phone:</span><strong class="tabular">${esc(order.customer_phone)}</strong></div>
+              <div style="margin-top:4px;">
+                <span style="font-weight:700; display:block; color:#0F203C;">Delivery Address:</span>
+                <span style="display:block; font-size:12px; color:#3F3F46; line-height:1.4;">${esc(order.address)}, ${esc(order.city)}</span>
+              </div>
+            </div>
+
+            <div class="co-tr-dash"></div>
+
+            <table class="co-tr-table">
+              <thead>
+                <tr>
+                  <th class="co-tr-c" style="width:24px;">#</th>
+                  <th>ITEM</th>
+                  <th class="co-tr-c" style="width:36px;">QTY</th>
+                  <th class="co-tr-r" style="width:66px;">RATE</th>
+                  <th class="co-tr-r" style="width:74px;">AMOUNT</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+
+            <div class="co-tr-meta" style="margin-top:10px;">
+              <div class="co-tr-row"><span>Subtotal</span><strong class="tabular">${fmtRsPlain(order.subtotal)}</strong></div>
+              <div class="co-tr-row"><span>Delivery Charges</span><strong class="tabular">${Number(order.shipping || 0) === 0 ? 'Free' : fmtRsPlain(order.shipping)}</strong></div>
+              <div class="co-tr-solid"></div>
+              <div class="co-tr-total"><span>TOTAL AMOUNT</span><span class="tabular">${fmtRsPlain(order.total)}</span></div>
+              ${order.payment_ref ? `<div class="co-tr-row" style="margin-top:5px; font-size:11.5px;"><span>Transfer Ref:</span><span class="tabular">${esc(order.payment_ref)}</span></div>` : ''}
+            </div>
+
+            <div class="co-tr-dash"></div>
+
+            <div class="co-tr-foot">
+              <strong>THANK YOU FOR ORDERING!</strong>
+              <span>Instagram: ${esc(cfg.instagramHandle || '@drmaryumqazi')}</span>
+              <div class="co-tr-cut">&#9986; - - - - - - - - - - - - - - - - - - - - -</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function wrapCanvasText(ctx, text, maxWidth) {
+        const words = String(text || '').split(/\s+/).filter(Boolean);
+        if (!words.length) return [''];
+        const lines = [];
+        let line = words[0];
+        for (let i = 1; i < words.length; i++) {
+          const test = line + ' ' + words[i];
+          if (ctx.measureText(test).width <= maxWidth) {
+            line = test;
+          } else {
+            lines.push(line);
+            line = words[i];
+          }
+        }
+        lines.push(line);
+        return lines;
+      }
+
+      async function downloadReceiptImage(order) {
+        if (!order) return;
+        const btn = document.getElementById('downloadReceiptBtn');
+        const originalLabel = btn ? btn.innerHTML : '';
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Generating HD Image...';
+        }
+
+        try {
+          if (document.fonts && document.fonts.ready) {
+            try { await document.fonts.ready; } catch (e) {}
+          }
+
+          const cfg = window.ClinicDB.getSettings();
+          const dateText = window.ClinicDB.formatDateDisplay ? window.ClinicDB.formatDateDisplay(order.date) : order.date;
+          const payLabel = order.payment_method === 'COD'
+            ? 'CASH ON DELIVERY'
+            : `ONLINE TRANSFER · ${String(order.payment_status || 'PENDING').toUpperCase()}`;
+
+          // High-resolution 1080px wide PNG canvas (crisp on Retina/mobile/print)
+          const W = 1080;
+          const pad = 76;
+          const innerW = W - pad * 2;
+          const contentPad = 54;
+          const textW = innerW - contentPad * 2;
+
+          // Measure dynamic height first using a temp canvas context
+          const measureCanvas = document.createElement('canvas');
+          const mctx = measureCanvas.getContext('2d');
+          mctx.font = '500 24px "Manrope", Arial, sans-serif';
+          const addrLines = wrapCanvasText(mctx, `${order.address || ''}, ${order.city || ''}`, textW);
+
+          let itemsHeight = 0;
+          const preparedItems = (order.items || []).map(function (it, idx) {
+            mctx.font = '700 25px "Manrope", Arial, sans-serif';
+            const nameLines = wrapCanvasText(mctx, it.name || 'Item', textW - 350);
+            const h = Math.max(58, nameLines.length * 32 + (it.size ? 28 : 0) + 22);
+            itemsHeight += h;
+            return {
+              idx: idx + 1,
+              nameLines: nameLines,
+              size: it.size || '',
+              qty: Number(it.quantity || 1),
+              price: Number(it.price || 0),
+              net: Number(it.quantity || 1) * Number(it.price || 0),
+              h: h,
+            };
+          });
+
+          const totalH = 120 + 250 + 60 + 185 + addrLines.length * 32 + 56 + 64 + itemsHeight + 50 + 150 + (order.payment_ref ? 38 : 0) + 170 + 70;
+          const canvas = document.createElement('canvas');
+          canvas.width = W;
+          canvas.height = totalH;
+          const ctx = canvas.getContext('2d');
+
+          // Soft parchment background frame
+          ctx.fillStyle = '#F6F2EA';
+          ctx.fillRect(0, 0, W, totalH);
+
+          // Crisp white receipt sheet
+          const cardX = pad;
+          const cardY = 60;
+          const cardH = totalH - 120;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(cardX, cardY, innerW, cardH);
+
+          // Outer navy hairline + inner subtle gold border
+          ctx.strokeStyle = '#0F203C';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(cardX, cardY, innerW, cardH);
+          ctx.strokeStyle = 'rgba(184, 146, 66, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(cardX + 12, cardY + 12, innerW - 24, cardH - 24);
+
+          const leftX = cardX + contentPad;
+          const rightX = cardX + innerW - contentPad;
+          const centerX = W / 2;
+          let y = cardY + 76;
+
+          function drawDashLine(lineY) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([10, 8]);
+            ctx.strokeStyle = '#1E293B';
+            ctx.lineWidth = 2;
+            ctx.moveTo(leftX, lineY);
+            ctx.lineTo(rightX, lineY);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Brand Header
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#0F203C';
+          ctx.font = '400 52px "Marcellus", Georgia, serif';
+          ctx.fillText(cfg.clinicName || 'Aesthetic Aura', centerX, y);
+          y += 38;
+
+          ctx.fillStyle = '#8F6F2E';
+          ctx.font = '700 22px "Jost", "Manrope", Arial, sans-serif';
+          ctx.fillText(String(cfg.subtitle || 'BY DR. MARYUM QAZI').toUpperCase(), centerX, y);
+          y += 38;
+
+          ctx.fillStyle = '#3F3F46';
+          ctx.font = '500 22px "Manrope", Arial, sans-serif';
+          ctx.fillText(cfg.shortAddress || 'New City Phase 2, Wah Cantt', centerX, y);
+          y += 32;
+          ctx.fillText(`Phone / WhatsApp: ${cfg.phone || '0300 0140566'}`, centerX, y);
+          y += 44;
+
+          // Payment Status Pill
+          ctx.font = '700 20px "Jost", "Manrope", Arial, sans-serif';
+          const pillW = Math.min(textW, ctx.measureText(payLabel).width + 64);
+          const pillH = 44;
+          ctx.fillStyle = '#0F203C';
+          ctx.fillRect(centerX - pillW / 2, y - 28, pillW, pillH);
+          ctx.fillStyle = '#FAF8F5';
+          ctx.fillText(payLabel, centerX, y + 1);
+          y += 52;
+
+          drawDashLine(y);
+          y += 46;
+
+          // Meta Rows
+          function metaRow(label, val, boldVal) {
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#3F3F46';
+            ctx.font = '600 24px "Manrope", Arial, sans-serif';
+            ctx.fillText(label, leftX, y);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#0F203C';
+            ctx.font = `${boldVal === false ? '600' : '700'} 24px "Manrope", Arial, sans-serif`;
+            ctx.fillText(String(val || '—'), rightX, y);
+            y += 38;
+          }
+
+          metaRow('Order ID:', order.order_number);
+          metaRow('Date:', dateText);
+          metaRow('Customer:', order.customer_name);
+          metaRow('Phone:', order.customer_phone);
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#0F203C';
+          ctx.font = '700 23px "Manrope", Arial, sans-serif';
+          ctx.fillText('Delivery Address:', leftX, y + 4);
+          y += 36;
+          ctx.fillStyle = '#3F3F46';
+          ctx.font = '500 23px "Manrope", Arial, sans-serif';
+          addrLines.forEach(function (ln) {
+            ctx.fillText(ln, leftX, y);
+            y += 32;
+          });
+          y += 16;
+
+          drawDashLine(y);
+          y += 40;
+
+          // Items Table Header
+          const colNum = leftX + 20;
+          const colItem = leftX + 58;
+          const colQty = rightX - 270;
+          const colRate = rightX - 140;
+          const colAmt = rightX;
+
+          ctx.fillStyle = '#0F203C';
+          ctx.font = '700 21px "Jost", "Manrope", Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('#', colNum, y);
+          ctx.textAlign = 'left';
+          ctx.fillText('ITEM', colItem, y);
+          ctx.textAlign = 'center';
+          ctx.fillText('QTY', colQty, y);
+          ctx.textAlign = 'right';
+          ctx.fillText('RATE', colRate, y);
+          ctx.fillText('AMOUNT', colAmt, y);
+          y += 16;
+          ctx.fillStyle = '#0F203C';
+          ctx.fillRect(leftX, y, textW, 2.5);
+          y += 36;
+
+          // Item Rows
+          preparedItems.forEach(function (it) {
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#0F203C';
+            ctx.font = '600 24px "Manrope", Arial, sans-serif';
+            ctx.fillText(String(it.idx), colNum, y);
+
+            ctx.textAlign = 'left';
+            ctx.font = '700 25px "Manrope", Arial, sans-serif';
+            it.nameLines.forEach(function (ln, li) {
+              ctx.fillText(ln, colItem, y + li * 32);
+            });
+            if (it.size) {
+              ctx.fillStyle = '#52525B';
+              ctx.font = '500 20px "Manrope", Arial, sans-serif';
+              ctx.fillText(`Size: ${it.size}`, colItem, y + it.nameLines.length * 32);
+            }
+
+            ctx.fillStyle = '#0F203C';
+            ctx.textAlign = 'center';
+            ctx.font = '700 24px "Manrope", Arial, sans-serif';
+            ctx.fillText(String(it.qty), colQty, y);
+
+            ctx.textAlign = 'right';
+            ctx.font = '600 23px "Manrope", Arial, sans-serif';
+            ctx.fillText(Math.round(it.price).toLocaleString('en-PK'), colRate, y);
+            ctx.font = '700 24px "Manrope", Arial, sans-serif';
+            ctx.fillText(Math.round(it.net).toLocaleString('en-PK'), colAmt, y);
+
+            y += it.h;
+            ctx.fillStyle = 'rgba(15, 32, 60, 0.1)';
+            ctx.fillRect(leftX, y - 16, textW, 1);
+          });
+
+          y += 18;
+          metaRow('Subtotal', fmtRsPlain(order.subtotal));
+          metaRow('Delivery Charges', Number(order.shipping || 0) === 0 ? 'Free' : fmtRsPlain(order.shipping));
+
+          y -= 10;
+          ctx.fillStyle = '#0F203C';
+          ctx.fillRect(leftX, y, textW, 3);
+          y += 42;
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#0F203C';
+          ctx.font = '700 32px "Jost", "Manrope", Arial, sans-serif';
+          ctx.fillText('TOTAL AMOUNT', leftX, y);
+          ctx.textAlign = 'right';
+          ctx.font = '700 34px "Manrope", Arial, sans-serif';
+          ctx.fillText(fmtRsPlain(order.total), rightX, y);
+          y += 38;
+
+          if (order.payment_ref) {
+            metaRow('Transfer Ref:', order.payment_ref, false);
+          }
+
+          y += 14;
+          drawDashLine(y);
+          y += 50;
+
+          // Footer
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#0F203C';
+          ctx.font = '700 25px "Jost", "Manrope", Arial, sans-serif';
+          ctx.fillText('THANK YOU FOR ORDERING!', centerX, y);
+          y += 34;
+          ctx.fillStyle = '#52525B';
+          ctx.font = '500 21px "Manrope", Arial, sans-serif';
+          ctx.fillText(`Instagram: ${cfg.instagramHandle || '@drmaryumqazi'}`, centerX, y);
+          y += 42;
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = '500 18px "Manrope", Arial, sans-serif';
+          ctx.fillText('Official Digital Receipt — Aesthetic Aura Clinic', centerX, y);
+
+          const fileName = `Aesthetic-Aura-Receipt-${String(order.order_number || 'order').replace(/[^a-zA-Z0-9_-]/g, '')}.png`;
+          const triggerDownload = function (href) {
+            const a = document.createElement('a');
+            a.href = href;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+          };
+
+          if (canvas.toBlob) {
+            await new Promise(function (resolve) {
+              canvas.toBlob(function (blob) {
+                if (!blob) {
+                  triggerDownload(canvas.toDataURL('image/png'));
+                  resolve();
+                  return;
+                }
+                const url = URL.createObjectURL(blob);
+                triggerDownload(url);
+                setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+                resolve();
+              }, 'image/png', 1.0);
+            });
+          } else {
+            triggerDownload(canvas.toDataURL('image/png'));
+          }
+
+          if (window.SiteUI && window.SiteUI.showToast) {
+            window.SiteUI.showToast('Receipt image downloaded');
+          }
+        } catch (err) {
+          console.error('Receipt download error:', err);
+          if (window.SiteUI && window.SiteUI.showToast) {
+            window.SiteUI.showToast('Could not generate image — try Print / Save PDF');
+          }
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalLabel;
+          }
+        }
+      }
+
+      function closeConfirmModal() {
+        const m = document.getElementById('checkoutConfirmModal');
+        if (m) {
+          m.classList.remove('open');
+          m.setAttribute('aria-hidden', 'true');
+        }
+        document.documentElement.classList.remove('drawer-scroll-locked');
+      }
+
+      function openConfirmModal(payload, totals) {
+        pendingPayload = payload;
+        pendingTotals = totals;
+        const esc = window.ClinicDB.escapeHtml;
+        const fmtRs = window.ClinicDB.formatCurrency;
+
+        let modal = document.getElementById('checkoutConfirmModal');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.className = 'co-confirm-modal';
+          modal.id = 'checkoutConfirmModal';
+          modal.setAttribute('aria-hidden', 'true');
+          modal.innerHTML = `
+            <div class="co-confirm-backdrop" id="coConfirmBackdrop"></div>
+            <div class="co-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="coConfirmTitle">
+              <div class="co-confirm-head">
+                <h2 id="coConfirmTitle">Confirm Your Order</h2>
+                <button type="button" class="cart-close-btn" id="coConfirmCloseBtn" aria-label="Close confirmation">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+              <div class="co-confirm-body" id="coConfirmBody"></div>
+              <div class="co-confirm-foot">
+                <button type="button" class="btn btn-outline" id="coConfirmCancelBtn">Edit Details</button>
+                <button type="button" class="btn btn-primary" id="coConfirmProceedBtn">Confirm &amp; Place Order</button>
+              </div>
+            </div>
+          `;
+          document.body.appendChild(modal);
+
+          modal.querySelector('#coConfirmBackdrop').addEventListener('click', closeConfirmModal);
+          modal.querySelector('#coConfirmCloseBtn').addEventListener('click', closeConfirmModal);
+          modal.querySelector('#coConfirmCancelBtn').addEventListener('click', closeConfirmModal);
+          document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape' && modal.classList.contains('open')) closeConfirmModal();
+          });
+          modal.querySelector('#coConfirmProceedBtn').addEventListener('click', function () {
+            if (!pendingPayload) return;
+            const toCreate = pendingPayload;
+            closeConfirmModal();
+            try {
+              placedOrder = window.ClinicDB.createOrder(toCreate);
+              pendingPayload = null;
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              renderCheckout();
+            } catch (e) {
+              const errEl = document.getElementById('checkoutError');
+              if (errEl) errEl.textContent = e.message || 'Could not place order. Please try again.';
+            }
+          });
+        }
+
+        const body = modal.querySelector('#coConfirmBody');
+        body.innerHTML = `
+          <p class="co-confirm-lead">Please review your delivery and payment details before we confirm your order.</p>
+          <div class="co-confirm-box">
+            <div class="co-tr-row"><span>Customer</span><strong>${esc(payload.customer_name)}</strong></div>
+            <div class="co-tr-row"><span>Phone / WhatsApp</span><strong class="tabular">${esc(payload.customer_phone)}</strong></div>
+            <div class="co-tr-row"><span>Delivery Address</span><strong style="text-align:right; max-width:62%;">${esc(payload.address)}, ${esc(payload.city)}</strong></div>
+            <div class="co-tr-row"><span>Payment Method</span><strong>${payload.payment_method === 'COD' ? 'Cash on Delivery' : 'Online Transfer'}${payload.payment_ref ? ` (${esc(payload.payment_ref)})` : ''}</strong></div>
+          </div>
+          <div class="co-confirm-items">
+            ${(totals.items || []).map(function (it) {
+              return `<div class="co-tr-row"><span>${esc(it.name)}${it.size ? ` (${esc(it.size)})` : ''} &times;${it.quantity}</span><strong class="tabular">${fmtRs(it.price * it.quantity)}</strong></div>`;
+            }).join('')}
+          </div>
+          <div class="co-confirm-total">
+            <span>Total Payable</span>
+            <strong class="tabular">${fmtRs(totals.total)}</strong>
+          </div>
+        `;
+
+        document.documentElement.classList.add('drawer-scroll-locked');
+        modal.setAttribute('aria-hidden', 'false');
+        requestAnimationFrame(function () { modal.classList.add('open'); });
+      }
 
       function renderCheckout() {
         const root = document.getElementById('checkoutRoot');
@@ -52,30 +546,33 @@
         if (placedOrder) {
           const waHref = window.ClinicDB.buildOrderWhatsAppUrl(placedOrder, false);
           root.innerHTML = `
-            <div class="checkout-card" style="max-width:680px; margin:0 auto;">
-              <div class="confirm-icon" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-              </div>
-              <h2 style="font-size:28px; margin-bottom:8px;">Order Confirmed</h2>
-              <p style="color:var(--ink-body); margin-bottom:20px;">
-                Thank you, <strong>${esc(placedOrder.customer_name)}</strong>. Your skincare order has been received by our Wah Cantt clinic dispatch desk.
-              </p>
-
-              <div class="confirm-details">
-                <div class="confirm-row"><span>Order Number</span><strong class="tabular">${esc(placedOrder.order_number)}</strong></div>
-                <div class="confirm-row"><span>Customer</span><strong>${esc(placedOrder.customer_name)} · ${esc(placedOrder.customer_phone)}</strong></div>
-                <div class="confirm-row"><span>Delivery Address</span><strong>${esc(placedOrder.address)}, ${esc(placedOrder.city)}</strong></div>
-                <div class="confirm-row"><span>Payment Method</span><strong>${esc(placedOrder.payment_method)}${placedOrder.payment_ref ? ' (' + esc(placedOrder.payment_ref) + ')' : ''}</strong></div>
-                <div class="confirm-row"><span>Items</span><strong>${placedOrder.items.map(function (i) { return `${esc(i.name)} ×${i.quantity}`; }).join(', ')}</strong></div>
-                <div class="confirm-row"><span>Total Amount</span><strong class="tabular" style="font-size:17px;">${fmtRs(placedOrder.total)}</strong></div>
+            <div class="co-confirmed-wrap">
+              <div class="co-confirmed-banner">
+                <div class="confirm-icon" style="margin:0 auto 14px;" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <h2>Order Confirmed!</h2>
+                <p>Thank you, <strong>${esc(placedOrder.customer_name)}</strong>. Your order <strong class="tabular">${esc(placedOrder.order_number)}</strong> has been received by our Wah Cantt clinic dispatch desk.</p>
               </div>
 
-              <div style="display:flex; flex-wrap:wrap; gap:12px;">
-                <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-primary">Send Order on WhatsApp</a>
+              ${buildOrderReceiptHtml(placedOrder)}
+
+              <div class="co-confirmed-actions">
+                <button type="button" class="btn btn-primary" id="downloadReceiptBtn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span>Download Receipt (HD Image)</span>
+                </button>
+                <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-outline">Send Order on WhatsApp</a>
                 <a href="shop.html" class="btn btn-outline">Continue Shopping</a>
               </div>
             </div>
           `;
+          const dlBtn = document.getElementById('downloadReceiptBtn');
+          if (dlBtn) {
+            dlBtn.addEventListener('click', function () {
+              downloadReceiptImage(placedOrder);
+            });
+          }
           return;
         }
 
@@ -221,22 +718,17 @@
           if (city.length < 2) { errEl.textContent = 'Please enter your delivery city.'; return; }
           if (address.length < 6) { errEl.textContent = 'Please enter your complete street address.'; return; }
 
-          try {
-            placedOrder = window.ClinicDB.createOrder({
-              customer_name: name,
-              customer_phone: phone,
-              email: fd.get('email'),
-              city: city,
-              address: address,
-              notes: fd.get('notes'),
-              payment_method: fd.get('payment_method'),
-              payment_ref: fd.get('payment_ref'),
-            });
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            renderCheckout();
-          } catch (e) {
-            errEl.textContent = e.message || 'Could not place order. Please try again.';
-          }
+          const payload = {
+            customer_name: name,
+            customer_phone: phone,
+            email: fd.get('email'),
+            city: city,
+            address: address,
+            notes: fd.get('notes'),
+            payment_method: fd.get('payment_method'),
+            payment_ref: fd.get('payment_ref'),
+          };
+          openConfirmModal(payload, totals);
         });
       }
 
