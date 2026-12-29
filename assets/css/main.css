@@ -3596,16 +3596,27 @@ p:last-child {
 }
 
 /* ── PRODUCT DETAIL PAGE (product.html) — Hussnain Hover-to-Zoom & Gallery ── */
+.pdp-section {
+  padding-top: 108px;
+}
+.pdp-breadcrumb {
+  margin-bottom: 20px;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .pdp-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 52px;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+  gap: 46px;
   align-items: start;
 }
 .pdp-gallery {
   background: var(--bg-white);
   border: 1px solid var(--border-hairline);
-  padding: 14px;
+  padding: 10px;
   box-shadow: var(--shadow-soft);
 }
 .pdp-main-image {
@@ -3813,6 +3824,20 @@ p:last-child {
   .shop-sidebar,
   .summary-card {
     position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .pdp-section {
+    padding-top: 78px;
+  }
+  .pdp-breadcrumb {
+    margin-bottom: 12px;
+    font-size: 12.5px;
+    gap: 6px;
+  }
+  .pdp-gallery {
+    padding: 8px;
   }
 }
 

@@ -16,7 +16,7 @@
   <div id="siteHeader"></div>
 
   <main id="mainContent">
-    <section class="section" style="padding-top:128px;">
+    <section class="section pdp-section">
       <div class="site-container" id="productDetailRoot"></div>
     </section>
 
@@ -73,7 +73,7 @@
         const gallery = Array.from(new Set([prod.image || rawGallery[0]].concat(rawGallery).filter(Boolean)));
 
         root.innerHTML = `
-          <div style="margin-bottom:24px; font-size:13.5px; color:var(--ink-muted); display:flex; gap:8px; flex-wrap:wrap;">
+          <div class="pdp-breadcrumb">
             <a href="index.html">Home</a> <span>/</span>
             <a href="shop.html">Shop</a> <span>/</span>
             <a href="shop.html?category=${encodeURIComponent(prod.category || 'Skincare')}">${esc(prod.category || 'Skincare')}</a> <span>/</span>
@@ -121,9 +121,7 @@
 
               <p style="font-size:15.5px; line-height:1.72; color:var(--ink-body);">${esc(prod.description || prod.short_desc || '')}</p>
 
-              <div style="font-size:13.5px; font-weight:600; color:${inStock ? '#166534' : '#991B1B'};">
-                ${inStock ? `In Stock (${prod.stock} units ready to dispatch from Wah Cantt)` : 'Currently Out of Stock'}
-              </div>
+              ${!inStock ? '<div style="font-size:13.5px; font-weight:600; color:#991B1B;">Currently Out of Stock</div>' : ''}
 
               <div class="pdp-buy-row">
                 <div class="qty-stepper" aria-label="Quantity selector">
