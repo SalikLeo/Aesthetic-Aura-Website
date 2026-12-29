@@ -40,6 +40,13 @@
 
       <div class="site-container ms-hero-inner">
         <div class="ms-hero-copy">
+          <!-- Hero Mode Switch: Treatments vs Products -->
+          <div class="ms-mode-switch" id="msHeroModeSwitch" role="tablist" aria-label="Hero showcase mode">
+            <span class="ms-mode-thumb" id="msModeThumb" aria-hidden="true"></span>
+            <button type="button" class="ms-mode-btn active" data-mode="treatments" role="tab" aria-selected="true">Treatments</button>
+            <button type="button" class="ms-mode-btn" data-mode="products" role="tab" aria-selected="false">Products</button>
+          </div>
+
           <h1 class="ms-hero-title" aria-label="Aesthetic Aura Skin &amp; Laser Clinic">
             <span class="rb-blur-line ms-hero-line-top">
               <span class="rb-blur-word" style="--rb-delay: 0.06s">AESTHETIC</span>
@@ -58,10 +65,10 @@
           </div>
 
           <div class="ms-hero-actions">
-            <a href="book.html" class="btn btn-primary btn-hero-lux rb-magnet" data-magnet-strength="0.2">
+            <a href="book.html" id="msHeroPrimaryBtn" class="btn btn-primary btn-hero-lux rb-magnet" data-magnet-strength="0.2">
               Book Appointment
             </a>
-            <a href="treatments.html" class="btn btn-outline ms-hero-secondary-btn">
+            <a href="treatments.html" id="msHeroSecondaryBtn" class="btn btn-outline ms-hero-secondary-btn">
               Explore Treatments
             </a>
           </div>
@@ -658,36 +665,106 @@
         const counterEl = document.getElementById('msSlideCounter');
         const prevBtn = document.getElementById('msHeroPrev');
         const nextBtn = document.getElementById('msHeroNext');
+        const modeSwitch = document.getElementById('msHeroModeSwitch');
+        const modeThumb = document.getElementById('msModeThumb');
+        const primaryBtn = document.getElementById('msHeroPrimaryBtn');
+        const secondaryBtn = document.getElementById('msHeroSecondaryBtn');
 
         if (!heroEl || !circleEl || !imgA || !imgB) return;
 
         const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
 
-        const slides = [
+        const treatmentSlides = [
           {
+            tab: 'Facials',
             word: 'FACIALS',
             bg: 'linear-gradient(125deg, #F6F1E7 0%, #DFD0B5 54%, #BFA47A 100%)',
-            service: 'Signature Hydrafacial',
-            duration: '45 min',
+            label: 'Signature Hydrafacial',
+            meta: '45 min',
+            href: 'book.html?service=Signature%20Hydrafacial',
+            aria: 'Book Signature Hydrafacial',
             img: 'assets/images/clinic-hero.jpg',
           },
           {
+            tab: 'Laser',
             word: 'LASER',
             bg: 'linear-gradient(125deg, #EAEFF5 0%, #BCC9DC 54%, #8DA3C0 100%)',
-            service: 'Q-Switch Laser Toning',
-            duration: '35 min',
+            label: 'Q-Switch Laser Toning',
+            meta: '35 min',
+            href: 'book.html?service=Q-Switch%20Laser%20Toning',
+            aria: 'Book Q-Switch Laser Toning',
             img: 'assets/images/clinic-suite.jpg',
           },
           {
+            tab: 'Dermatology',
             word: 'SKIN',
             bg: 'linear-gradient(125deg, #F6ECEA 0%, #DEC3BE 54%, #B9928B 100%)',
-            service: 'PRP Face with Microneedling',
-            duration: '60 min',
+            label: 'PRP Face with Microneedling',
+            meta: '60 min',
+            href: 'book.html?service=PRP%20Face%20with%20Microneedling',
+            aria: 'Book PRP Face with Microneedling',
             img: 'assets/images/clinic-care.jpg',
           },
         ];
 
+        function buildProductSlides() {
+          const fmtRs = window.ClinicDB && window.ClinicDB.formatCurrency
+            ? window.ClinicDB.formatCurrency
+            : function (v) { return `Rs. ${Number(v || 0).toLocaleString('en-PK')}`; };
+          const catalog = window.ClinicDB && window.ClinicDB.getProducts ? window.ClinicDB.getProducts(true) : [];
+          function findBySlug(slug, fallback) {
+            const match = catalog.find(function (p) { return p.slug === slug; });
+            if (!match) return fallback;
+            const isVar = match.product_type === 'variable' && Array.isArray(match.variants) && match.variants.length > 0;
+            const price = isVar ? Math.min.apply(null, match.variants.map(function (v) { return Number(v.price || 0); })) : Number(match.price || 0);
+            return {
+              tab: fallback.tab,
+              word: fallback.word,
+              bg: fallback.bg,
+              label: fallback.label || (match.name.length > 26 ? match.name.slice(0, 24).trim() + '…' : match.name),
+              meta: (isVar ? 'From ' : '') + fmtRs(price),
+              href: `product.html?slug=${encodeURIComponent(match.slug)}`,
+              aria: `View ${match.name}`,
+              img: match.image || fallback.img,
+            };
+          }
+          return [
+            findBySlug('vitamin-c-ferulic-radiance-serum', {
+              tab: 'Serums',
+              word: 'SERUMS',
+              bg: 'linear-gradient(125deg, #F6F0E6 0%, #E1CEA9 54%, #C2A06E 100%)',
+              label: 'Vitamin C Radiance Serum',
+              meta: 'Rs. 3,200',
+              href: 'product.html?slug=vitamin-c-ferulic-radiance-serum',
+              aria: 'View Vitamin C 15% + Ferulic Radiance Serum',
+              img: 'assets/images/shop/prod-serum-amber.jpg',
+            }),
+            findBySlug('skintuition-soleil-defense-spf-50', {
+              tab: 'SPF Care',
+              word: 'SPF 50+',
+              bg: 'linear-gradient(125deg, #EAF1F6 0%, #C0D0E0 54%, #8DA8C4 100%)',
+              label: 'Soleil Defense SPF 50+',
+              meta: 'Rs. 2,450',
+              href: 'product.html?slug=skintuition-soleil-defense-spf-50',
+              aria: 'View Skintuition Soleil Defense SPF 50+ PA+++',
+              img: 'assets/images/shop/prod-bottle-set.jpg',
+            }),
+            findBySlug('barrier-repair-ceramide-moisturizer', {
+              tab: 'Barrier',
+              word: 'BARRIER',
+              bg: 'linear-gradient(125deg, #F6EDE8 0%, #DFC5BC 54%, #BC9589 100%)',
+              label: 'Ceramide Barrier Cream',
+              meta: 'Rs. 2,800',
+              href: 'product.html?slug=barrier-repair-ceramide-moisturizer',
+              aria: 'View Barrier Repair Ceramide Moisturizer',
+              img: 'assets/images/shop/prod-cream-gold.jpg',
+            }),
+          ];
+        }
+
+        let heroMode = 'treatments';
+        let slides = treatmentSlides;
         const heroShapes = [
           '50% 50% 18% 18% / 44% 44% 12% 12%',
           '58% 42% 46% 54% / 44% 52% 48% 56%',
@@ -704,11 +781,39 @@
         let touchStartX = 0;
         let touchStartY = 0;
 
-        // Preload all hero images immediately so transitions never stall
-        slides.forEach(function (s) {
+        // Preload treatment + product hero images immediately so transitions never stall
+        treatmentSlides.concat(buildProductSlides()).forEach(function (s) {
           const im = new Image();
           im.src = s.img;
         });
+
+        function positionModeThumb() {
+          if (!modeSwitch || !modeThumb) return;
+          const actBtn = modeSwitch.querySelector(`.ms-mode-btn[data-mode="${heroMode}"]`);
+          if (!actBtn) return;
+          modeThumb.style.width = `${actBtn.offsetWidth}px`;
+          modeThumb.style.transform = `translate3d(${actBtn.offsetLeft}px, 0, 0)`;
+        }
+
+        function syncTabLabels() {
+          if (!tabsWrap) return;
+          const tabBtns = tabsWrap.querySelectorAll('.ms-tab');
+          slides.forEach(function (s, i) {
+            if (tabBtns[i]) tabBtns[i].textContent = s.tab;
+          });
+          tabsWrap.setAttribute('aria-label', heroMode === 'products' ? 'Featured skincare products' : 'Featured clinic specialties');
+        }
+
+        function syncHeroCtas(idx) {
+          const s = slides[idx];
+          if (heroMode === 'products') {
+            if (primaryBtn) { primaryBtn.textContent = 'Shop Skincare'; primaryBtn.href = 'shop.html'; }
+            if (secondaryBtn) { secondaryBtn.textContent = 'View Product'; secondaryBtn.href = s.href; }
+          } else {
+            if (primaryBtn) { primaryBtn.textContent = 'Book Appointment'; primaryBtn.href = 'book.html'; }
+            if (secondaryBtn) { secondaryBtn.textContent = 'Explore Treatments'; secondaryBtn.href = 'treatments.html'; }
+          }
+        }
 
         function applyRandomShape() {
           const candidates = heroShapes.map(function (_, i) { return i; }).filter(function (i) { return i !== lastShapeIdx; });
@@ -755,19 +860,19 @@
 
         function applyMeta(idx, animate) {
           const s = slides[idx];
-          const url = `book.html?service=${encodeURIComponent(s.service)}`;
-          circleEl.href = url;
-          circleEl.setAttribute('aria-label', `Book ${s.service}`);
+          circleEl.href = s.href;
+          circleEl.setAttribute('aria-label', s.aria);
           if (piecePill) {
-            piecePill.href = url;
+            piecePill.href = s.href;
             if (animate && !reducedMotion) {
               piecePill.classList.remove('ms-pill-pop');
               void piecePill.offsetWidth;
               piecePill.classList.add('ms-pill-pop');
             }
           }
-          if (pieceName) pieceName.textContent = s.service;
-          if (pieceMeta) pieceMeta.textContent = s.duration;
+          if (pieceName) pieceName.textContent = s.label;
+          if (pieceMeta) pieceMeta.textContent = s.meta;
+          syncHeroCtas(idx);
           if (counterEl) {
             counterEl.textContent = `0${idx + 1} / 0${slides.length}`;
             if (animate && !reducedMotion) {
@@ -843,9 +948,9 @@
           }, 210);
         }
 
-        function goToSlide(targetIdx, direction) {
+        function goToSlide(targetIdx, direction, forceRun) {
           const nextIdx = (targetIdx + slides.length) % slides.length;
-          if (nextIdx === currentIdx || isAnimating) return;
+          if ((!forceRun && nextIdx === currentIdx) || isAnimating) return;
           const nextSlide = slides[nextIdx];
           isAnimating = true;
           clearTimeout(autoTimer);
@@ -871,7 +976,7 @@
             const incoming = activeSlot === 'A' ? imgB : imgA;
             const outgoing = activeSlot === 'A' ? imgA : imgB;
             incoming.src = nextSlide.img;
-            incoming.alt = nextSlide.service;
+            incoming.alt = nextSlide.label;
             incoming.removeAttribute('aria-hidden');
             outgoing.setAttribute('aria-hidden', 'true');
             incoming.classList.add('is-active');
@@ -921,14 +1026,49 @@
           btn.classList.add(cls);
         }
 
+        function setHeroMode(nextMode) {
+          if (nextMode === heroMode) return;
+          isAnimating = false;
+          heroMode = nextMode === 'products' ? 'products' : 'treatments';
+          heroEl.dataset.mode = heroMode;
+          slides = heroMode === 'products' ? buildProductSlides() : treatmentSlides;
+
+          if (modeSwitch) {
+            modeSwitch.querySelectorAll('.ms-mode-btn').forEach(function (b) {
+              const act = b.dataset.mode === heroMode;
+              b.classList.toggle('active', act);
+              b.setAttribute('aria-selected', act ? 'true' : 'false');
+            });
+            positionModeThumb();
+          }
+          syncTabLabels();
+          goToSlide(0, heroMode === 'products' ? 1 : -1, true);
+        }
+
         if (bgBase) bgBase.style.background = slides[0].bg;
+        heroEl.dataset.mode = heroMode;
+        syncTabLabels();
         applyMeta(0, false);
-        setTimeout(function () { positionIndicator(currentIdx); }, 120);
-        window.addEventListener('resize', function () { positionIndicator(currentIdx); }, { passive: true });
+        setTimeout(function () {
+          positionIndicator(currentIdx);
+          positionModeThumb();
+        }, 120);
+        window.addEventListener('resize', function () {
+          positionIndicator(currentIdx);
+          positionModeThumb();
+        }, { passive: true });
         document.addEventListener('visibilitychange', function () {
           if (!document.hidden && !isAnimating) scheduleNextSlide();
         });
         scheduleNextSlide();
+
+        if (modeSwitch) {
+          modeSwitch.addEventListener('click', function (e) {
+            const btn = e.target.closest('.ms-mode-btn');
+            if (!btn) return;
+            setHeroMode(btn.dataset.mode);
+          });
+        }
 
         if (tabsWrap) {
           tabsWrap.addEventListener('click', function (e) {

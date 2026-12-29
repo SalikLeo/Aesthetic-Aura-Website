@@ -1499,6 +1499,56 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   border-left: 1px solid rgba(15, 32, 60, 0.15);
 }
 
+/* Hero Mode Switch (Treatments / Products) */
+.ms-mode-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(15, 32, 60, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  margin-bottom: 18px;
+  width: fit-content;
+  box-shadow: 0 4px 16px rgba(15, 32, 60, 0.05);
+}
+.ms-mode-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 999px;
+  background: var(--ink-navy);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+.ms-mode-btn {
+  position: relative;
+  z-index: 1;
+  border: none;
+  background: transparent;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-family: var(--font-btn);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(15, 32, 60, 0.68);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.25s ease;
+}
+.ms-mode-btn:hover {
+  color: var(--ink-navy);
+}
+.ms-mode-btn.active {
+  color: #FAF8F5;
+}
+
 /* Bottom Slider Navigation Bar */
 .ms-hero-controls {
   position: relative;
@@ -2836,14 +2886,28 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   .ms-hero-media {
     width: 100%;
   }
+  .ms-mode-switch {
+    margin: 0 auto 10px;
+    padding: 2px;
+  }
+  .ms-mode-thumb {
+    top: 2px;
+    bottom: 2px;
+    left: 0;
+  }
+  .ms-mode-btn {
+    padding: 5px 13px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
   .ms-mobile-word {
-    font-size: clamp(1.95rem, 9vw, 2.75rem);
+    font-size: clamp(1.85rem, 8.6vw, 2.55rem);
     margin-bottom: 6px;
     height: 1.04em;
     line-height: 1.04;
   }
   .ms-hero-stage {
-    width: min(334px, 84vw, 41dvh);
+    width: min(312px, 80vw, 38dvh);
   }
   .ms-piece-pill {
     bottom: -12px;
