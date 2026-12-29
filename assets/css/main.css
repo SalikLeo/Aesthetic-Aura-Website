@@ -970,6 +970,17 @@ p:last-child {
   display: block;
 }
 
+.ms-hero-line-top {
+  font-size: 1.24em;
+  line-height: 1.0;
+  margin-bottom: 0.06em;
+  white-space: nowrap;
+}
+
+.ms-hero-line-sub {
+  white-space: nowrap;
+}
+
 @media (min-width: 981px) {
   .rb-blur-line {
     white-space: nowrap;
