@@ -4245,10 +4245,10 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 
 /* ── PRODUCT DETAIL PAGE (product.html) — Hussnain Hover-to-Zoom & Gallery ── */
 .pdp-section {
-  padding-top: 108px;
+  padding-top: 98px;
 }
 .pdp-breadcrumb {
-  margin-bottom: 20px;
+  margin-bottom: 14px;
   font-size: 13.5px;
   color: var(--ink-muted);
   display: flex;
@@ -4257,8 +4257,8 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 }
 .pdp-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
-  gap: 46px;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 44px;
   align-items: start;
 }
 .pdp-gallery {
@@ -4270,6 +4270,8 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 .pdp-main-image {
   position: relative;
   aspect-ratio: 1 / 1;
+  max-height: clamp(350px, calc(100dvh - 300px), 500px);
+  width: 100%;
   overflow: hidden;
   background: var(--bg-stone);
 }
@@ -4319,10 +4321,10 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 .pdp-thumb {
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 4 / 3;
   padding: 0;
   border: 1.5px solid var(--border-hairline);
   background: var(--bg-stone);
