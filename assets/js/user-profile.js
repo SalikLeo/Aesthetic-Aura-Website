@@ -12,8 +12,14 @@
 
   let activeTab = 'profile';
   let draftRating = 5;
-  let draftTarget = '';
-  let draftType = 'service';
+  let draftOrderNumber = '';
+  let draftOrderLabel = '';
+  let draftComment = '';
+  let pendingConfirmReview = null;
+
+  function isGoogleUser(user) {
+    return Boolean(user && user.provider === 'google' && user.email);
+  }
 
   function esc(str) {
     if (window.ClinicDB && window.ClinicDB.escapeHtml) return window.ClinicDB.escapeHtml(str);
@@ -240,7 +246,11 @@
     div.querySelectorAll('.aa-ptab').forEach(function (btn) {
       btn.addEventListener('click', function () {
         activeTab = btn.getAttribute('data-ptab') || 'profile';
-        draftTarget = '';
+        if (activeTab !== 'reviews') {
+          draftOrderNumber = '';
+          draftOrderLabel = '';
+          pendingConfirmReview = null;
+        }
         renderModalBody();
       });
     });
@@ -310,14 +320,8 @@
         ` : `
           <div class="aa-google-box">
             <div class="aa-google-title">Sign In With Google</div>
-            <p class="aa-google-desc">Sync your profile to auto-fill bookings &amp; skincare orders, view recent orders, and share verified reviews.</p>
+            <p class="aa-google-desc">Sign in with your Google account to save delivery details for fast checkout, track orders, and submit private reviews.</p>
             <div id="aaGoogleSignInSlot" class="aa-google-slot"></div>
-            <div class="aa-or-rule"><span>OR QUICK SIGN-IN</span></div>
-            <form id="aaQuickAuthForm" class="aa-quick-auth">
-              <input name="name" class="form-input" placeholder="Your Full Name" required>
-              <input name="email" type="email" class="form-input" placeholder="Email Address" required>
-              <button type="submit" class="btn btn-primary btn-sm">Continue</button>
-            </form>
           </div>
         `}
 
@@ -345,23 +349,10 @@
       if (outBtn) {
         outBtn.addEventListener('click', function () {
           setStoredUser(null);
+          draftOrderNumber = '';
+          draftOrderLabel = '';
+          pendingConfirmReview = null;
           if (window.SiteUI && window.SiteUI.showToast) window.SiteUI.showToast('Signed out');
-          renderModalBody();
-        });
-      }
-
-      const quickForm = body.querySelector('#aaQuickAuthForm');
-      if (quickForm) {
-        quickForm.addEventListener('submit', function (ev) {
-          ev.preventDefault();
-          const fd = new FormData(quickForm);
-          const name = String(fd.get('name') || '').trim();
-          const email = String(fd.get('email') || '').trim();
-          if (!name || !email) return;
-          setStoredUser({ name: name, email: email, picture: '', provider: 'email' });
-          const cur = getStoredProfile();
-          saveStoredProfile(Object.assign({}, cur, { name: cur.name || name, email: cur.email || email }));
-          if (window.SiteUI && window.SiteUI.showToast) window.SiteUI.showToast(`Welcome, ${name}`);
           renderModalBody();
         });
       }
@@ -388,33 +379,48 @@
       return;
     }
 
+    const googleSignedIn = isGoogleUser(user);
+    const currentEmail = googleSignedIn ? String(user.email || '').trim().toLowerCase() : '';
+    const myReviews = (googleSignedIn && window.ClinicDB && window.ClinicDB.getReviews)
+      ? window.ClinicDB.getReviews(false).filter(function (r) { return String(r.email || '').trim().toLowerCase() === currentEmail; })
+      : [];
+
     if (activeTab === 'orders') {
       const hist = getMatchingHistory();
-      const hasProfileHint = Boolean(prof.phone || prof.email || (user && user.email));
+      const hasProfileHint = Boolean(prof.phone || (user && user.email));
       body.innerHTML = `
         ${!hasProfileHint ? `
           <div class="aa-empty-note">
-            <strong>Add your phone or email in Profile</strong> to link your recent skincare orders and clinic appointments automatically.
+            <strong>Sign in with Google or add your phone in Profile</strong> to view your recent skincare orders and clinic appointments.
           </div>
         ` : ''}
 
         <h3 class="aa-pf-heading" style="margin-top:0;">Recent Skincare Orders (${hist.orders.length})</h3>
         ${hist.orders.length ? hist.orders.map(function (o) {
-          const firstItem = (o.items && o.items[0] && o.items[0].name) || 'Skincare Order';
+          const itemSummary = (o.items || []).map(function (i) { return `${i.name} ×${i.quantity}`; }).join(', ');
+          const reviewedOrder = myReviews.find(function (r) {
+            return r.order_number && String(r.order_number).toLowerCase() === String(o.order_number || '').toLowerCase();
+          });
+          const safeOrdNum = esc(o.order_number || '').replace(/'/g, '');
+          const safeOrdLabel = esc((o.items && o.items[0] && o.items[0].name) || 'Skincare Order').replace(/'/g, '');
           return `
             <div class="aa-history-card">
               <div class="aa-history-top">
                 <strong class="tabular">${esc(o.order_number)}</strong>
                 <span class="aa-status-pill">${esc(String(o.status || 'pending').toUpperCase())}</span>
               </div>
-              <div class="aa-history-meta">${fmtDate(o.date)} &middot; ${esc((o.items || []).map(function (i) { return `${i.name} ×${i.quantity}`; }).join(', '))}</div>
+              <div class="aa-history-meta">${fmtDate(o.date)} &middot; ${esc(itemSummary)}</div>
               <div class="aa-history-foot">
                 <strong class="tabular">${fmtRs(o.total)}</strong>
-                <button type="button" class="btn btn-outline btn-sm" onclick="AAUserProfile.startReview('product', '${esc(firstItem).replace(/'/g, '')}')">Write Review</button>
+                ${googleSignedIn
+                  ? (reviewedOrder
+                      ? `<span class="aa-submitted-tag">&#10003; Review Submitted</span>`
+                      : `<button type="button" class="btn btn-outline btn-sm" onclick="AAUserProfile.startOrderReview('${safeOrdNum}', '${safeOrdLabel}')">Write Review</button>`)
+                  : `<span style="font-size:11.5px; color:var(--ink-muted);">Sign in with Google to review</span>`}
               </div>
             </div>
           `;
-        }).join('') : `<p class="aa-muted-line">No skincare orders matched your saved phone/email yet.</p>`}
+        }).join('') : `<p class="aa-muted-line">No skincare orders matched your saved phone or Google email yet.</p>`}
 
         <h3 class="aa-pf-heading" style="margin-top:22px;">Clinic Appointments (${hist.apps.length})</h3>
         ${hist.apps.length ? hist.apps.map(function (a) {
@@ -427,7 +433,6 @@
               <div class="aa-history-meta tabular">${fmtDate(a.date)} &middot; ${window.ClinicDB ? window.ClinicDB.formatTime12h(a.time) : a.time}</div>
               <div class="aa-history-foot">
                 <span class="tabular" style="font-size:12.5px; color:var(--ink-muted);">Ref: ${esc(a.booking_ref || '—')}</span>
-                <button type="button" class="btn btn-outline btn-sm" onclick="AAUserProfile.startReview('service', '${esc(a.service_name || 'Clinic Visit').replace(/'/g, '')}')">Leave Review</button>
               </div>
             </div>
           `;
@@ -436,62 +441,122 @@
       return;
     }
 
-    // Reviews Tab — private feedback submitted directly to clinic admin (never exposes all customers' reviews)
-    const currentEmail = String(prof.email || (user && user.email) || '').trim().toLowerCase();
-    const myReviews = (currentEmail && window.ClinicDB && window.ClinicDB.getReviews)
-      ? window.ClinicDB.getReviews(false).filter(function (r) { return String(r.email || '').trim().toLowerCase() === currentEmail; })
-      : [];
-    const products = window.ClinicDB && window.ClinicDB.getProducts ? window.ClinicDB.getProducts(true) : [];
-    const services = window.ClinicDB && window.ClinicDB.getServices ? window.ClinicDB.getServices(true) : [];
+    // Reviews Tab — ONLY signed-in Google users can review (once per order + once for general clinic)
+    if (!googleSignedIn) {
+      body.innerHTML = `
+        <div class="aa-review-gate">
+          <div class="aa-google-title" style="margin-bottom:8px;">Google Sign-In Required</div>
+          <p class="aa-google-desc" style="margin-bottom:18px;">
+            Only verified customers signed in with Google can submit a general clinic review or review their skincare orders.
+          </p>
+          <button type="button" class="btn btn-primary btn-sm" id="aaGoGoogleSignInBtn">Sign In With Google</button>
+        </div>
+      `;
+      const goBtn = body.querySelector('#aaGoGoogleSignInBtn');
+      if (goBtn) {
+        goBtn.addEventListener('click', function () {
+          activeTab = 'profile';
+          renderModalBody();
+        });
+      }
+      return;
+    }
+
+    const existingOrderRev = draftOrderNumber
+      ? myReviews.find(function (r) { return String(r.order_number || '').toLowerCase() === draftOrderNumber.toLowerCase(); })
+      : null;
+    if (draftOrderNumber && existingOrderRev) {
+      draftOrderNumber = '';
+      draftOrderLabel = '';
+    }
+
+    const existingClinicRev = myReviews.find(function (r) {
+      return r.scope === 'clinic' || (!r.order_number && r.target === 'Aesthetic Aura Clinic');
+    });
+
+    const isOrderMode = Boolean(draftOrderNumber);
+    const canShowForm = isOrderMode ? !existingOrderRev : !existingClinicRev;
+
+    let topBlockHtml = '';
+    if (pendingConfirmReview) {
+      topBlockHtml = `
+        <div class="aa-review-confirm-box">
+          <h3 class="aa-pf-heading" style="margin-top:0;">Confirm Your Review</h3>
+          <p style="font-size:13px; color:var(--ink-muted); margin:0 0 12px;">
+            Please confirm your review before submitting. Once submitted, it cannot be changed.
+          </p>
+          <div class="aa-review-confirm-summary">
+            <div class="aa-history-top">
+              <strong>${esc(pendingConfirmReview.order_number ? `Order ${pendingConfirmReview.order_number}` : 'General Clinic Review')}</strong>
+              <span class="aa-stars-gold">${starsHtml(pendingConfirmReview.rating)}</span>
+            </div>
+            ${pendingConfirmReview.order_number ? `<div class="aa-review-tag">${esc(pendingConfirmReview.target)}</div>` : ''}
+            <p class="aa-review-text" style="margin-top:6px;">${esc(pendingConfirmReview.comment)}</p>
+          </div>
+          <div class="aa-review-confirm-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="aaCancelConfirmRevBtn">Edit Review</button>
+            <button type="button" class="btn btn-primary btn-sm" id="aaProceedConfirmRevBtn">Confirm &amp; Submit</button>
+          </div>
+        </div>
+      `;
+    } else if (canShowForm) {
+      topBlockHtml = `
+        <form id="aaReviewForm" class="aa-review-form">
+          ${isOrderMode ? `
+            <div class="aa-order-review-banner">
+              <div>
+                <strong>Reviewing Order ${esc(draftOrderNumber)}</strong>
+                <span>${esc(draftOrderLabel || 'Skincare Order')}</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="aaClearOrderRevBtn" style="min-height:30px; padding:0 10px; font-size:10.5px;">Cancel</button>
+            </div>
+          ` : `
+            <h3 class="aa-pf-heading" style="margin-top:0;">General Clinic Review</h3>
+            <p style="font-size:13px; color:var(--ink-muted); margin:-4px 0 12px;">Share your overall experience with Aesthetic Aura Clinic by Dr. Maryum Qazi.</p>
+          `}
+
+          <div class="aa-star-picker" role="radiogroup" aria-label="Star rating">
+            ${[1, 2, 3, 4, 5].map(function (n) {
+              return `<button type="button" class="aa-star-btn ${n <= draftRating ? 'active' : ''}" data-star="${n}" aria-label="${n} star">★</button>`;
+            }).join('')}
+            <span style="font-size:12.5px; color:var(--ink-muted); margin-left:6px;">${draftRating} / 5</span>
+          </div>
+
+          <div class="form-group" style="margin-top:12px;">
+            <label class="form-label" for="aaRevComment">Your Review *</label>
+            <textarea id="aaRevComment" name="comment" class="form-textarea" style="min-height:82px;" placeholder="${isOrderMode ? 'How was your skincare order and delivery experience?' : 'Share how your visit or clinic experience felt...'}" required>${esc(draftComment)}</textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" style="margin-top:12px;">Submit Review</button>
+        </form>
+      `;
+    } else {
+      topBlockHtml = `
+        <div class="aa-review-done-box">
+          <span class="aa-submitted-tag">&#10003; Clinic Review Submitted</span>
+          <p style="margin:8px 0 0; font-size:13px; color:var(--ink-body); line-height:1.5;">
+            Thank you for sharing your clinic feedback. To review a skincare purchase, open the <strong>Orders &amp; Visits</strong> tab and click <strong>Write Review</strong> next to your order.
+          </p>
+        </div>
+      `;
+    }
 
     body.innerHTML = `
-      <form id="aaReviewForm" class="aa-review-form">
-        <h3 class="aa-pf-heading" style="margin-top:0;">Share Your Experience</h3>
-        <div class="aa-star-picker" role="radiogroup" aria-label="Star rating">
-          ${[1, 2, 3, 4, 5].map(function (n) {
-            return `<button type="button" class="aa-star-btn ${n <= draftRating ? 'active' : ''}" data-star="${n}" aria-label="${n} star">★</button>`;
-          }).join('')}
-          <span style="font-size:12.5px; color:var(--ink-muted); margin-left:6px;">${draftRating} / 5</span>
-        </div>
-
-        <div class="form-grid" style="margin-top:10px;">
-          <div class="form-group">
-            <label class="form-label">Your Name *</label>
-            <input name="name" class="form-input" placeholder="e.g. Sara Khan" value="${esc(prof.name || (user && user.name) || '')}" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Reviewing</label>
-            <select name="target" class="form-select">
-              <optgroup label="Clinic Treatments">
-                ${services.map(function (s) {
-                  return `<option value="service::${esc(s.name)}" ${(draftType === 'service' && draftTarget === s.name) ? 'selected' : ''}>${esc(s.name)}</option>`;
-                }).join('')}
-              </optgroup>
-              <optgroup label="Skincare Products">
-                ${products.map(function (p) {
-                  return `<option value="product::${esc(p.name)}" ${(draftType === 'product' && draftTarget === p.name) ? 'selected' : ''}>${esc(p.name)}</option>`;
-                }).join('')}
-              </optgroup>
-            </select>
-          </div>
-          <div class="form-group full">
-            <label class="form-label">Your Review *</label>
-            <textarea name="comment" class="form-textarea" style="min-height:70px;" placeholder="Share how your skin treatment or product experience felt..." required></textarea>
-          </div>
-        </div>
-        <button type="submit" class="btn btn-primary btn-sm" style="margin-top:10px;">Submit Review</button>
-      </form>
+      ${topBlockHtml}
 
       <div style="margin-top:22px;">
         <h3 class="aa-pf-heading">Your Submitted Reviews (${myReviews.length})</h3>
         ${myReviews.length ? myReviews.map(function (r) {
+          const isOrd = Boolean(r.order_number);
           return `
             <div class="aa-review-card">
               <div class="aa-history-top">
-                <strong>${esc(r.target)}</strong>
+                <strong>${esc(isOrd ? `Order ${r.order_number}` : 'General Clinic Review')}</strong>
+                <span class="aa-submitted-tag">Submitted</span>
+              </div>
+              <div class="aa-review-tag" style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px;">
+                <span>${esc(isOrd ? r.target : 'Aesthetic Aura Clinic')} &middot; ${fmtDate(r.date)}</span>
                 <span class="aa-stars-gold">${starsHtml(r.rating)}</span>
               </div>
-              <div class="aa-review-tag">${fmtDate(r.date)}</div>
               <p class="aa-review-text">${esc(r.comment)}</p>
             </div>
           `;
@@ -499,8 +564,20 @@
       </div>
     `;
 
+    const clearOrdBtn = body.querySelector('#aaClearOrderRevBtn');
+    if (clearOrdBtn) {
+      clearOrdBtn.addEventListener('click', function () {
+        draftOrderNumber = '';
+        draftOrderLabel = '';
+        draftComment = '';
+        renderModalBody();
+      });
+    }
+
     body.querySelectorAll('.aa-star-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        const ta = body.querySelector('#aaRevComment');
+        if (ta) draftComment = ta.value;
         draftRating = Number(btn.getAttribute('data-star') || 5);
         renderModalBody();
       });
@@ -511,32 +588,59 @@
       revForm.addEventListener('submit', function (ev) {
         ev.preventDefault();
         const fd = new FormData(revForm);
-        const name = String(fd.get('name') || '').trim();
         const comment = String(fd.get('comment') || '').trim();
-        const rawTarget = String(fd.get('target') || 'service::Aesthetic Aura Clinic');
-        const parts = rawTarget.split('::');
-        if (!name || !comment) return;
-        window.ClinicDB.addReview({
-          name: name,
-          email: prof.email || (user && user.email) || '',
-          type: parts[0] === 'product' ? 'product' : 'service',
-          target: parts[1] || rawTarget,
+        if (!comment) return;
+        draftComment = comment;
+        pendingConfirmReview = {
+          name: String(prof.name || user.name || 'Verified Customer').trim(),
+          email: currentEmail,
+          type: isOrderMode ? 'product' : 'service',
+          scope: isOrderMode ? 'order' : 'clinic',
+          order_number: isOrderMode ? draftOrderNumber : '',
+          target: isOrderMode ? (draftOrderLabel || `Order ${draftOrderNumber}`) : 'Aesthetic Aura Clinic',
           rating: draftRating,
           comment: comment,
           status: 'approved',
-        });
+        };
+        renderModalBody();
+      });
+    }
+
+    const cancelConfirmBtn = body.querySelector('#aaCancelConfirmRevBtn');
+    if (cancelConfirmBtn) {
+      cancelConfirmBtn.addEventListener('click', function () {
+        pendingConfirmReview = null;
+        renderModalBody();
+      });
+    }
+
+    const proceedConfirmBtn = body.querySelector('#aaProceedConfirmRevBtn');
+    if (proceedConfirmBtn) {
+      proceedConfirmBtn.addEventListener('click', function () {
+        if (!pendingConfirmReview) return;
+        window.ClinicDB.addReview(pendingConfirmReview);
+        pendingConfirmReview = null;
+        draftOrderNumber = '';
+        draftOrderLabel = '';
+        draftComment = '';
         draftRating = 5;
-        if (window.SiteUI && window.SiteUI.showToast) window.SiteUI.showToast('Thank you! Your review has been posted.');
+        if (window.SiteUI && window.SiteUI.showToast) window.SiteUI.showToast('Thank you! Your review has been submitted.');
         renderModalBody();
       });
     }
   }
 
-  function openProfileModal(tab, targetType, targetName) {
+  function openProfileModal(tab, orderNumber, orderLabel) {
     ensureModalExists();
     if (tab) activeTab = tab;
-    if (targetType) draftType = targetType;
-    if (targetName) draftTarget = targetName;
+    if (orderNumber) {
+      draftOrderNumber = String(orderNumber).trim();
+      draftOrderLabel = String(orderLabel || '').trim();
+    } else if (tab !== 'reviews') {
+      draftOrderNumber = '';
+      draftOrderLabel = '';
+    }
+    pendingConfirmReview = null;
     renderModalBody();
     const modal = document.getElementById('aaProfileModal');
     if (!modal) return;
@@ -564,8 +668,8 @@
   window.AAUserProfile = {
     open: openProfileModal,
     close: closeProfileModal,
-    startReview: function (type, target) {
-      openProfileModal('reviews', type, target);
+    startOrderReview: function (orderNumber, orderLabel) {
+      openProfileModal('reviews', orderNumber, orderLabel);
     },
     getStoredUser: getStoredUser,
     getStoredProfile: getStoredProfile,

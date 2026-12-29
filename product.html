@@ -165,13 +165,6 @@
                   <h3>Clinic Dispatch &amp; Authenticity</h3>
                   <p>100% genuine clinic-dispensed stock sealed at Aesthetic Aura Clinic, New City Phase 2, Wah Cantt. Nationwide Pakistan delivery (Free above Rs. 5,000) or clinic pickup available.</p>
                 </div>
-                <div class="pdp-spec-block" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-                  <div>
-                    <h3 style="margin-bottom:2px;">Share Your Feedback</h3>
-                    <p style="margin:0; font-size:13px;">Reviews are shared privately with Dr. Maryum Qazi&rsquo;s clinic team.</p>
-                  </div>
-                  <button type="button" class="btn btn-outline btn-sm" id="pdpWriteReviewBtn">Write a Review</button>
-                </div>
               </div>
             </div>
           </div>
@@ -233,13 +226,6 @@
         if (buyBtn) buyBtn.addEventListener('click', function () {
           window.ClinicDB.addToCart(prod.id, selectedQty, selectedVarSize);
           window.location.href = 'checkout.html';
-        });
-
-        const pdpRevBtn = document.getElementById('pdpWriteReviewBtn');
-        if (pdpRevBtn) pdpRevBtn.addEventListener('click', function () {
-          if (window.AAUserProfile && window.AAUserProfile.startReview) {
-            window.AAUserProfile.startReview('product', prod.name);
-          }
         });
 
         // Hussnain-style Thumbnail Switching + Desktop 2.1x Hover-to-Zoom

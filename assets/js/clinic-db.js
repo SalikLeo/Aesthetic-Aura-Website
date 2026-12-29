@@ -2925,6 +2925,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         name: String(data.name || 'Verified Patient').trim(),
         email: String(data.email || '').trim().toLowerCase(),
         type: data.type === 'product' ? 'product' : 'service',
+        scope: data.scope === 'order' ? 'order' : 'clinic',
+        order_number: String(data.order_number || '').trim(),
         target: String(data.target || 'Aesthetic Aura Clinic').trim(),
         rating: rating,
         comment: String(data.comment || '').trim(),
