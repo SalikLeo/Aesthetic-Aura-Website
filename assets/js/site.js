@@ -263,24 +263,75 @@
           <div class="mobile-drawer-backdrop" id="closeMobileBackdrop"></div>
           <div class="mobile-drawer-panel" role="dialog" aria-modal="true" aria-label="Navigation Menu">
             <div class="mobile-drawer-top">
-              <span class="brand-name">${esc(cfg.clinicName)}</span>
-              <button type="button" class="mobile-menu-btn" style="display:inline-flex" id="closeMobileNav" aria-label="Close menu">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              <a href="index.html" class="mobile-drawer-brand" aria-label="${esc(cfg.clinicName)} Home">
+                <img src="assets/images/logo.jpeg" alt="${esc(cfg.clinicName)}" class="mobile-drawer-logo" width="38" height="38">
+                <span class="mobile-drawer-brand-words">
+                  <span class="mobile-drawer-brand-name">${esc(cfg.clinicName)}</span>
+                  <span class="mobile-drawer-brand-sub">${esc(cfg.subtitle)}</span>
+                </span>
+              </a>
+              <button type="button" class="cart-close-btn" id="closeMobileNav" aria-label="Close menu">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </button>
             </div>
-            <nav class="mobile-drawer-links" aria-label="Mobile Navigation">
-              <a href="index.html" class="${active === 'index.html' ? 'active' : ''}">Home</a>
-              <a href="treatments.html" class="${active === 'treatments.html' ? 'active' : ''}">Treatments</a>
-              <a href="shop.html" class="${active === 'shop.html' ? 'active' : ''}">Skincare Shop</a>
-              <a href="cart.html">Shopping Bag</a>
-              <a href="blog.html" class="${active === 'blog.html' ? 'active' : ''}">Blog</a>
-              <a href="about.html" class="${active === 'about.html' ? 'active' : ''}">About Dr. Maryum</a>
-              <a href="contact.html" class="${active === 'contact.html' ? 'active' : ''}">Contact</a>
-              <button type="button" class="mobile-drawer-profile-btn" onclick="document.getElementById('closeMobileNav').click(); window.AAUserProfile && window.AAUserProfile.open('profile');">My Account &amp; Orders</button>
-            </nav>
+
+            <div class="mobile-drawer-scroll">
+              <div class="mobile-drawer-label">Explore Clinic</div>
+              <nav class="mobile-drawer-links" aria-label="Mobile Navigation">
+                <a href="index.html" class="${active === 'index.html' ? 'active' : ''}">
+                  <svg class="md-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                  <span class="md-text">Home</span>
+                  <svg class="md-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </a>
+                <a href="treatments.html" class="${active === 'treatments.html' ? 'active' : ''}">
+                  <svg class="md-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                  <span class="md-text">Treatments</span>
+                  <svg class="md-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </a>
+                <a href="shop.html" class="${active === 'shop.html' ? 'active' : ''}">
+                  <svg class="md-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                  <span class="md-text">Skincare Shop</span>
+                  <svg class="md-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </a>
+                <a href="cart.html" class="${active === 'cart.html' ? 'active' : ''}">
+                  <svg class="md-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                  <span class="md-text">Shopping Bag</span>
+                  <span class="md-bag-badge tabular" id="mobileDrawerBagCount" style="display:none;">0</span>
+                  <svg class="md-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </a>
+                <a href="blog.html" class="${active === 'blog.html' ? 'active' : ''}">
+                  <svg class="md-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                  <span class="md-text">Skin &amp; Laser Blog</span>
+                  <svg class="md-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </a>
+                <a href="about.html" class="${active === 'about.html' ? 'active' : ''}">
+                  <svg class="md-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  <span class="md-text">About Dr. Maryum</span>
+                  <svg class="md-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </a>
+                <a href="contact.html" class="${active === 'contact.html' ? 'active' : ''}">
+                  <svg class="md-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  <span class="md-text">Contact &amp; Location</span>
+                  <svg class="md-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </a>
+              </nav>
+
+              <button type="button" class="mobile-drawer-profile-btn" onclick="document.getElementById('closeMobileNav').click(); window.AAUserProfile && window.AAUserProfile.open('profile');">
+                <span class="md-account-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </span>
+                <span class="md-account-copy">
+                  <strong>My Account &amp; Orders</strong>
+                  <small>Profile, visits &amp; reviews</small>
+                </span>
+                <svg class="md-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+
             <div class="mobile-drawer-footer">
               <a href="book.html" class="btn btn-primary btn-block">Book Appointment</a>
-              <a href="https://wa.me/${esc(cfg.whatsapp)}" target="_blank" rel="noopener" class="btn btn-outline btn-block">WhatsApp ${esc(cfg.phone)}</a>
+              <a href="https://wa.me/${esc(cfg.whatsapp)}" target="_blank" rel="noopener" class="btn btn-outline btn-block md-wa-btn">${waSvg}<span>WhatsApp ${esc(cfg.phone)}</span></a>
+              <div class="mobile-drawer-meta">Mon &ndash; Sat &middot; 11:00 AM &ndash; 8:00 PM &middot; Wah Cantt</div>
             </div>
           </div>
         </div>
@@ -519,6 +570,11 @@
     if (badge) {
       badge.textContent = String(totals.count);
       badge.style.display = totals.count > 0 ? 'inline-flex' : 'none';
+    }
+    const mobileBagBadge = document.getElementById('mobileDrawerBagCount');
+    if (mobileBagBadge) {
+      mobileBagBadge.textContent = String(totals.count);
+      mobileBagBadge.style.display = totals.count > 0 ? 'inline-flex' : 'none';
     }
 
     const subEl = document.getElementById('drawerCartSubtitle');
