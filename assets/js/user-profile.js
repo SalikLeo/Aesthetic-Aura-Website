@@ -334,7 +334,7 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="upPhone">WhatsApp / Mobile</label>
-              <input id="upPhone" name="phone" class="form-input tabular" placeholder="0300 0140566" value="${esc(prof.phone || '')}">
+              <input id="upPhone" name="phone" class="form-input tabular" placeholder="Your phone" value="${esc(prof.phone || '')}">
             </div>
             <div class="form-group full">
               <label class="form-label" for="upAddress">Delivery Address</label>
