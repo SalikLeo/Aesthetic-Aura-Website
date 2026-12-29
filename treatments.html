@@ -16,17 +16,19 @@
   <div id="siteHeader"></div>
 
   <main id="mainContent">
-    <section class="page-banner">
+    <section class="page-banner shop-page-banner">
       <div class="site-container">
         <h1>Clinic Treatments</h1>
         <p>Doctor-led dermatology, laser therapy, and skin rejuvenation tailored to South Asian skin. Select any procedure below to request an appointment.</p>
       </div>
     </section>
 
-    <section class="section section-porcelain">
+    <section class="section section-porcelain shop-catalog-section">
       <div class="site-container">
         <div class="filter-bar">
-          <div class="filter-pills" id="departmentFilters" role="tablist" aria-label="Filter treatments by department"></div>
+          <div class="filter-pills-wrap">
+            <div class="filter-pills" id="departmentFilters" role="tablist" aria-label="Filter treatments by department" data-scroll-rail></div>
+          </div>
           <div class="search-box">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="search" id="treatmentSearch" class="form-input" placeholder="Search treatments..." aria-label="Search treatments">

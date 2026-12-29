@@ -831,10 +831,62 @@
     });
   }
 
+  // ── 5. Subtle Mobile Horizontal Category Scroll Slider Indicator ──
+  function initScrollRailHints() {
+    const lists = document.querySelectorAll('[data-scroll-rail]');
+    if (!lists.length) return;
+
+    lists.forEach(function (list) {
+      if (list.dataset.railBound === '1') {
+        if (list._syncRail) list._syncRail();
+        return;
+      }
+      list.dataset.railBound = '1';
+
+      const rail = document.createElement('div');
+      rail.className = 'mobile-cat-rail';
+      rail.setAttribute('aria-hidden', 'true');
+      const thumb = document.createElement('span');
+      thumb.className = 'mobile-cat-rail-thumb';
+      rail.appendChild(thumb);
+      list.insertAdjacentElement('afterend', rail);
+
+      function syncRail() {
+        const scrollW = list.scrollWidth;
+        const clientW = list.clientWidth;
+        const maxScroll = scrollW - clientW;
+        if (window.innerWidth > 960 || maxScroll <= 6) {
+          rail.classList.remove('is-visible');
+          return;
+        }
+        rail.classList.add('is-visible');
+        const ratio = Math.max(0.24, Math.min(0.75, clientW / scrollW));
+        const pct = Math.max(0, Math.min(1, list.scrollLeft / maxScroll));
+        const thumbW = ratio * 100;
+        const travelPct = pct * (100 - thumbW);
+        thumb.style.width = thumbW.toFixed(2) + '%';
+        thumb.style.left = travelPct.toFixed(2) + '%';
+      }
+
+      list._syncRail = syncRail;
+      list.addEventListener('scroll', syncRail, { passive: true });
+      window.addEventListener('resize', syncRail, { passive: true });
+
+      if (typeof MutationObserver !== 'undefined') {
+        const obs = new MutationObserver(function () {
+          requestAnimationFrame(syncRail);
+        });
+        obs.observe(list, { childList: true });
+      }
+      requestAnimationFrame(syncRail);
+    });
+  }
+
   window.SiteUI = {
     renderHeaderFooter: renderHeaderFooter,
     initLuxuryMotion: initLuxuryMotion,
     initBookingForm: initBookingForm,
+    initScrollRailHints: initScrollRailHints,
     openCartDrawer: openCartDrawer,
     closeCartDrawer: closeCartDrawer,
     refreshCartUI: refreshCartUI,
@@ -846,11 +898,18 @@
   document.addEventListener('DOMContentLoaded', function () {
     renderHeaderFooter();
     initLuxuryMotion();
-    setTimeout(initLuxuryMotion, 180);
+    initScrollRailHints();
+    setTimeout(function () {
+      initLuxuryMotion();
+      initScrollRailHints();
+    }, 180);
   });
   window.addEventListener('aa-db-update', function () {
     renderHeaderFooter();
-    setTimeout(initLuxuryMotion, 100);
+    setTimeout(function () {
+      initLuxuryMotion();
+      initScrollRailHints();
+    }, 100);
   });
   window.addEventListener('aa-cart-update', refreshCartUI);
 })();

@@ -1918,10 +1918,83 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   margin-bottom: 32px;
 }
 
+.filter-pills-wrap {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 auto;
+}
+
 .filter-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* Slim Architectural Scroll Slider Hint under Mobile Category Strips */
+.mobile-cat-rail {
+  display: none;
+  position: relative;
+  width: 100%;
+  height: 3px;
+  margin-top: 7px;
+  background: rgba(15, 32, 60, 0.12);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.mobile-cat-rail.is-visible {
+  display: block;
+}
+.mobile-cat-rail-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 38%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #0F203C 0%, #B88A2E 100%);
+  transition: left 0.06s linear;
+}
+
+@media (max-width: 960px) {
+  .filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .filter-pills-wrap {
+    width: 100%;
+    overflow: hidden;
+  }
+  .filter-pills {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 7px;
+    padding: 2px 0 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .filter-pills::-webkit-scrollbar {
+    display: none;
+  }
+  .filter-pill {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 11.5px;
+    letter-spacing: 0.05em;
+  }
+  .search-box {
+    width: 100%;
+    min-width: 0;
+  }
+  .search-box .form-input {
+    min-height: 38px;
+    font-size: 13.5px;
+  }
 }
 
 .filter-pill {
