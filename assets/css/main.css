@@ -3222,18 +3222,44 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 .blog-meta-line {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  font-size: 12.5px;
-  font-weight: 600;
+}
+.blog-card-body .blog-meta-line {
+  justify-content: space-between;
+  gap: 6px;
+}
+.blog-meta-line > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FBF7EE 0%, #F2E8D2 100%);
+  border: 1px solid rgba(154, 123, 62, 0.36);
   color: var(--gold-text);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 .blog-meta-sep {
-  color: var(--border-strong);
+  display: none;
 }
 .blog-meta-muted {
-  color: var(--ink-muted);
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #F7F9FC 0%, #EDF2F8 100%);
+  border: 1px solid rgba(15, 32, 60, 0.16);
+  color: var(--ink-navy);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 .blog-featured-title {
   font-family: var(--font-display);
