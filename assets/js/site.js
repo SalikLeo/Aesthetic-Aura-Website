@@ -501,7 +501,10 @@
 
           <div class="site-container footer-bottom-wrap">
             <div class="footer-bottom">
-              <span>&copy; ${new Date().getFullYear()} ${esc(cfg.clinicName)} ${esc(cfg.subtitle)}. All rights reserved.</span>
+              <div class="footer-bottom-copy">
+                <span>&copy; ${new Date().getFullYear()} ${esc(cfg.clinicName)} ${esc(cfg.subtitle)}. All rights reserved.</span>
+                <span class="footer-credit">Designed by PrimeSoft: <a href="https://wa.me/923095369472" target="_blank" rel="noopener">0309-5369472</a></span>
+              </div>
               <div class="footer-bottom-links">
                 <a href="privacy.html">Privacy Policy</a>
                 <span class="footer-dot" aria-hidden="true">&middot;</span>
