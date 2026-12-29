@@ -1033,6 +1033,10 @@ p:last-child {
   animation: rbFadeUp 0.6s var(--ease-out) 0.44s both;
 }
 
+.ms-hero-secondary-btn {
+  min-height: 52px;
+}
+
 .ms-hero .btn-primary::after {
   animation: rbPeriodicSheen 6.5s var(--ease-out) infinite 2s;
 }
@@ -2217,24 +2221,105 @@ p:last-child {
     display: none;
   }
   .ms-hero {
-    padding: 84px 0 28px;
+    min-height: 100svh;
+    min-height: 100dvh;
+    padding: 72px 0 16px;
+    justify-content: space-between;
+  }
+  .ms-hero-inner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(14px, 2.8dvh, 26px);
+  }
+  .ms-hero-copy {
+    gap: 10px;
+    width: 100%;
   }
   .ms-hero-title {
-    font-size: clamp(1.95rem, 8.4vw, 2.65rem);
+    font-size: clamp(1.7rem, 7.6vw, 2.25rem);
+    line-height: 1.08;
   }
   .ms-hero-credentials {
-    font-size: 0.78rem;
-    line-height: 1.5;
+    font-size: 0.72rem;
+    line-height: 1.42;
+    letter-spacing: 0.05em;
+  }
+  .ms-hero-actions {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+    width: 100%;
+  }
+  .ms-hero-actions .btn,
+  .ms-hero-secondary-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+  }
+  .ms-hero-actions .btn-hero-lux {
+    padding: 0 0 0 12px;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .ms-hero-actions .btn-hero-lux .btn-arrow-chip {
+    width: 36px;
+  }
+  .ms-hero-media {
+    width: 100%;
+  }
+  .ms-mobile-word {
+    font-size: clamp(1.45rem, 6.2vw, 2rem);
+    margin-bottom: 6px;
+    height: 1.05em;
+    line-height: 1.05;
   }
   .ms-hero-stage {
-    width: min(300px, 82vw);
+    width: min(252px, 66vw, 33dvh);
   }
-  .ms-hero-controls {
-    margin-top: 24px;
-    padding-top: 14px;
+  .ms-piece-pill {
+    bottom: -10px;
+    padding: 7px 12px;
+    gap: 8px;
+  }
+  .ms-piece-name {
+    font-size: 0.75rem;
+    max-width: 140px;
+  }
+  .ms-piece-meta {
+    font-size: 0.7rem;
+    padding-left: 8px;
+  }
+  .site-container.ms-hero-controls {
+    margin-top: 14px;
+    padding-top: 10px;
+    padding-right: 68px;
+    gap: 8px;
+    flex-wrap: nowrap;
   }
   .ms-tabs-wrap {
-    gap: 16px;
+    gap: 11px;
+    min-width: 0;
+  }
+  .ms-tab {
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    padding: 6px 0;
+  }
+  .ms-arrows-wrap {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .ms-slide-counter {
+    display: none;
+  }
+  .ms-arrow-btn {
+    width: 32px;
+    height: 32px;
   }
   .section {
     padding: 52px 0;
@@ -2262,17 +2347,12 @@ p:last-child {
   .time-slots-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .ms-hero-actions,
   .doctor-actions {
     width: 100%;
   }
-  .ms-hero-actions .btn,
   .doctor-actions .btn,
   #skin-transformation .btn {
     width: 100%;
-  }
-  .btn-hero-lux {
-    justify-content: space-between;
   }
   .skin-compare-col {
     width: min(350px, 100%);
