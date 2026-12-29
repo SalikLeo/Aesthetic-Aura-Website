@@ -152,6 +152,164 @@
     }
     backdrop.classList.add('open');
     backdrop.setAttribute('aria-hidden', 'false');
+    enhanceSearchableSelects(bodyEl);
+  }
+
+  // ── Searchable Read-Only Dropdown Enhancer ──
+  let ssDocListenerBound = false;
+  function closeAllSearchSelects(exceptWrap) {
+    document.querySelectorAll('.ss-wrap.open').forEach(function (w) {
+      if (w !== exceptWrap) {
+        w.classList.remove('open', 'ss-up');
+        const tr = w.querySelector('.ss-trigger');
+        if (tr) tr.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  function enhanceSearchableSelects(root) {
+    if (!root) return;
+    if (!ssDocListenerBound) {
+      ssDocListenerBound = true;
+      document.addEventListener('click', function (ev) {
+        if (!ev.target.closest('.ss-wrap')) closeAllSearchSelects(null);
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') closeAllSearchSelects(null);
+      });
+    }
+
+    const selects = root.querySelectorAll('select.select');
+    selects.forEach(function (sel) {
+      if (sel.dataset.ssEnhanced === '1') return;
+      if (sel.closest('td')) return; // keep tiny inline table-cell status selects compact
+      sel.dataset.ssEnhanced = '1';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'ss-wrap';
+      sel.parentNode.insertBefore(wrap, sel);
+      wrap.appendChild(sel);
+      sel.classList.add('ss-native-hidden');
+      sel.tabIndex = -1;
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'ss-trigger';
+      trigger.setAttribute('aria-haspopup', 'listbox');
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.innerHTML = `<span class="ss-trigger-text"></span><svg class="ss-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`;
+
+      const menu = document.createElement('div');
+      menu.className = 'ss-menu';
+      menu.innerHTML = `
+        <div class="ss-search-box">
+          <input type="search" class="ss-search-input" placeholder="Search options..." autocomplete="off">
+        </div>
+        <div class="ss-options" role="listbox"></div>
+      `;
+
+      wrap.appendChild(trigger);
+      wrap.appendChild(menu);
+
+      const triggerText = trigger.querySelector('.ss-trigger-text');
+      const searchInput = menu.querySelector('.ss-search-input');
+      const listEl = menu.querySelector('.ss-options');
+      let focusIdx = -1;
+
+      function syncTrigger() {
+        const opt = sel.options[sel.selectedIndex] || sel.options[0];
+        triggerText.textContent = opt ? opt.textContent : 'Select...';
+        triggerText.classList.toggle('is-placeholder', Boolean(opt && opt.value === ''));
+      }
+
+      function renderOptions(query) {
+        const q = String(query || '').trim().toLowerCase();
+        listEl.innerHTML = '';
+        focusIdx = -1;
+        let visibleCount = 0;
+
+        function appendOption(opt) {
+          const text = opt.textContent || '';
+          if (q && !text.toLowerCase().includes(q)) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ss-option' + (opt.value === sel.value ? ' selected' : '');
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', opt.value === sel.value ? 'true' : 'false');
+          btn.dataset.value = opt.value;
+          btn.textContent = text;
+          btn.addEventListener('click', function () {
+            sel.value = opt.value;
+            syncTrigger();
+            closeAllSearchSelects(null);
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+          listEl.appendChild(btn);
+          visibleCount++;
+        }
+
+        Array.from(sel.children).forEach(function (child) {
+          if (child.tagName === 'OPTGROUP') {
+            const matching = Array.from(child.children).filter(function (o) {
+              return !q || (o.textContent || '').toLowerCase().includes(q);
+            });
+            if (matching.length) {
+              const gl = document.createElement('div');
+              gl.className = 'ss-group-label';
+              gl.textContent = child.label || '';
+              listEl.appendChild(gl);
+              matching.forEach(appendOption);
+            }
+          } else if (child.tagName === 'OPTION') {
+            appendOption(child);
+          }
+        });
+
+        if (!visibleCount) {
+          listEl.innerHTML = `<div class="ss-empty">No matching options</div>`;
+        }
+      }
+
+      function openMenu() {
+        const wasOpen = wrap.classList.contains('open');
+        closeAllSearchSelects(wasOpen ? null : wrap);
+        if (wasOpen) return;
+        const rect = trigger.getBoundingClientRect();
+        const spaceBelow = (window.innerHeight || 800) - rect.bottom;
+        wrap.classList.toggle('ss-up', spaceBelow < 260 && rect.top > 260);
+        wrap.classList.add('open');
+        trigger.setAttribute('aria-expanded', 'true');
+        searchInput.value = '';
+        renderOptions('');
+        setTimeout(function () { searchInput.focus(); }, 10);
+      }
+
+      trigger.addEventListener('click', openMenu);
+      searchInput.addEventListener('input', function () { renderOptions(searchInput.value); });
+      searchInput.addEventListener('keydown', function (ev) {
+        const opts = Array.from(listEl.querySelectorAll('.ss-option'));
+        if (!opts.length) return;
+        if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          focusIdx = (focusIdx + 1) % opts.length;
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          focusIdx = (focusIdx - 1 + opts.length) % opts.length;
+        } else if (ev.key === 'Enter') {
+          ev.preventDefault();
+          const target = opts[focusIdx >= 0 ? focusIdx : 0];
+          if (target) target.click();
+          return;
+        } else {
+          return;
+        }
+        opts.forEach(function (o, i) { o.classList.toggle('focused', i === focusIdx); });
+        if (opts[focusIdx]) opts[focusIdx].scrollIntoView({ block: 'nearest' });
+      });
+
+      sel.addEventListener('change', syncTrigger);
+      syncTrigger();
+    });
   }
 
   function closeModal() {
@@ -1195,15 +1353,15 @@
       <form id="patientModalForm">
         <input type="hidden" name="id" value="${p ? p.id : ''}">
         <div class="field-grid">
-          <div class="field"><label>Full Name *</label><input name="name" class="input" value="${esc(p ? p.name : '')}" required></div>
-          <div class="field"><label>Phone Number *</label><input name="phone" class="input tabular" value="${esc(p ? p.phone : '')}" required></div>
-          <div class="field"><label>Age</label><input name="age" type="number" class="input tabular" value="${esc(p ? p.age : '')}"></div>
+          <div class="field"><label>Full Name *</label><input name="name" class="input" placeholder="e.g. Ayesha Khan" value="${esc(p ? p.name : '')}" required></div>
+          <div class="field"><label>Phone Number *</label><input name="phone" class="input tabular" placeholder="0300 0140566" value="${esc(p ? p.phone : '')}" required></div>
+          <div class="field"><label>Age</label><input name="age" type="number" class="input tabular" placeholder="0" value="${p && Number(p.age || 0) > 0 ? esc(p.age) : ''}"></div>
           <div class="field"><label>Blood Group</label><input name="blood_group" class="input" placeholder="e.g. B+" value="${esc(p ? p.blood_group : '')}"></div>
-          <div class="field"><label>Weight (kg)</label><input name="weight" type="number" step="0.1" class="input tabular" value="${esc(p ? p.weight : '')}"></div>
+          <div class="field"><label>Weight (kg)</label><input name="weight" type="number" step="0.1" class="input tabular" placeholder="0" value="${p && Number(p.weight || 0) > 0 ? esc(p.weight) : ''}"></div>
           <div class="field"><label>Email (Optional)</label><input name="email" type="email" class="input" placeholder="patient@email.com" value="${esc(p ? p.email : '')}"></div>
-          <div class="field full"><label>Address</label><input name="address" class="input" value="${esc(p ? p.address : '')}"></div>
-          <div class="field"><label>Allergies</label><input name="allergies" class="input" value="${esc(p ? p.allergies : '')}"></div>
-          <div class="field"><label>Chronic Diseases</label><input name="chronic_diseases" class="input" value="${esc(p ? p.chronic_diseases : '')}"></div>
+          <div class="field full"><label>Address</label><input name="address" class="input" placeholder="House #, Street, Sector / Phase..." value="${esc(p ? p.address : '')}"></div>
+          <div class="field"><label>Allergies</label><input name="allergies" class="input" placeholder="e.g. None or Penicillin" value="${esc(p ? p.allergies : '')}"></div>
+          <div class="field"><label>Chronic Diseases</label><input name="chronic_diseases" class="input" placeholder="e.g. None, Diabetes, PCOS" value="${esc(p ? p.chronic_diseases : '')}"></div>
           <div class="field"><label>Laser Protocol</label><input name="laser" class="input" placeholder="e.g. Diode / Q-Switch" value="${esc(p ? p.laser : '')}"></div>
           <div class="field"><label>Session Progress</label><input name="session" class="input" placeholder="e.g. Session 2 of 6" value="${esc(p ? p.session : '')}"></div>
           <div class="field full"><label>Medical History / Skin Notes</label><textarea name="medical_history" class="textarea">${esc(p ? p.medical_history : '')}</textarea></div>
@@ -1859,9 +2017,9 @@
                     <div class="cell-primary">${esc(it.name)}</div>
                     <div class="cell-sub" style="text-transform:capitalize;">${esc(it.type)}</div>
                   </td>
-                  <td><input type="number" min="1" class="input tabular" style="width:74px; min-height:32px;" value="${it.quantity}" onchange="AAAdmin.invUpdateItem(${idx},'quantity',this.value)"></td>
+                  <td><input type="number" min="1" class="input tabular" style="width:74px; min-height:32px;" placeholder="1" value="${it.quantity}" onchange="AAAdmin.invUpdateItem(${idx},'quantity',this.value)"></td>
                   <td class="tabular">${fmtRs(it.price)}</td>
-                  <td><input type="number" min="0" class="input tabular" style="width:92px; min-height:32px;" value="${it.discount}" onchange="AAAdmin.invUpdateItem(${idx},'discount',this.value)"></td>
+                  <td><input type="number" min="0" class="input tabular" style="width:92px; min-height:32px;" placeholder="0" value="${Number(it.discount || 0) > 0 ? it.discount : ''}" onchange="AAAdmin.invUpdateItem(${idx},'discount',this.value)"></td>
                   <td style="text-align:right;" class="cell-primary tabular">${fmtRs(lineNet)}</td>
                   <td><button type="button" class="btn-icon danger" onclick="AAAdmin.invRemoveItem(${idx})">&times;</button></td>
                 </tr>
@@ -1888,8 +2046,8 @@
           </select>
         </div>
         ${d.payment_method === 'Mixed' ? `
-          <div class="field"><label>Cash Portion (Rs.)</label><input type="number" min="0" class="input tabular" value="${d.cash_amount}" oninput="AAAdmin.invSetSilent('cash_amount', Number(this.value)||0)"></div>
-          <div class="field"><label>Online Portion (Rs.)</label><input type="number" min="0" class="input tabular" value="${d.online_amount}" oninput="AAAdmin.invSetSilent('online_amount', Number(this.value)||0)"></div>
+          <div class="field"><label>Cash Portion (Rs.)</label><input type="number" min="0" class="input tabular" placeholder="0" value="${Number(d.cash_amount || 0) > 0 ? d.cash_amount : ''}" oninput="AAAdmin.invSetSilent('cash_amount', Number(this.value)||0)"></div>
+          <div class="field"><label>Online Portion (Rs.)</label><input type="number" min="0" class="input tabular" placeholder="0" value="${Number(d.online_amount || 0) > 0 ? d.online_amount : ''}" oninput="AAAdmin.invSetSilent('online_amount', Number(this.value)||0)"></div>
         ` : ''}
         <div class="field">
           <label>Invoice Date</label>
@@ -1897,7 +2055,7 @@
         </div>
         <div class="field">
           <label>Extra Bill Discount (Rs.)</label>
-          <input type="number" min="0" class="input tabular" value="${d.discount}" onchange="AAAdmin.invSet('discount', Number(this.value)||0)">
+          <input type="number" min="0" class="input tabular" placeholder="0" value="${Number(d.discount || 0) > 0 ? d.discount : ''}" onchange="AAAdmin.invSet('discount', Number(this.value)||0)">
         </div>
       </div>
 
@@ -2195,7 +2353,7 @@
       <form id="serviceModalForm">
         <input type="hidden" name="id" value="${s ? s.id : ''}">
         <div class="field-grid">
-          <div class="field full"><label>Service / Treatment Name *</label><input name="name" class="input" value="${esc(s ? s.name : '')}" required></div>
+          <div class="field full"><label>Service / Treatment Name *</label><input name="name" class="input" placeholder="e.g. Signature HydraFacial" value="${esc(s ? s.name : '')}" required></div>
           <div class="field"><label>Department / Category</label>
             <select name="department" class="select">
               ${(DB.getCategories ? DB.getCategories('service') : ['Clinical Dermatology', 'Laser Treatments', 'Facials & Glow', 'Skin Rejuvenation', 'Hair Restoration', 'Injectables']).map(function (dep) {
@@ -2203,8 +2361,8 @@
               }).join('')}
             </select>
           </div>
-          <div class="field"><label>Clinic Fee (Rs.) *</label><input name="cost" type="number" min="0" class="input tabular" value="${s ? s.cost : ''}" required></div>
-          <div class="field"><label>Session Duration</label><input name="duration" class="input" placeholder="e.g. 45 min" value="${esc(s ? s.duration : '45 min')}"></div>
+          <div class="field"><label>Clinic Fee (Rs.) *</label><input name="cost" type="number" min="0" class="input tabular" placeholder="0" value="${s && Number(s.cost || 0) > 0 ? s.cost : ''}" required></div>
+          <div class="field"><label>Session Duration</label><input name="duration" class="input" placeholder="e.g. 45 min" value="${esc(s ? (s.duration || '') : '')}"></div>
           <div class="field" style="justify-content:flex-end;">
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-top:8px;">
               <input type="checkbox" name="showOnWeb" ${(!s || s.showOnWeb !== false) ? 'checked' : ''}> Show on Public Website
@@ -2413,9 +2571,9 @@
     return `
       <div class="prod-variant-row">
         <input class="input var-size" placeholder="e.g. 30 ml" value="${esc(v && v.size ? v.size : '')}">
-        <input class="input tabular var-price" type="number" min="0" placeholder="Price Rs." value="${v && v.price !== undefined && v.price !== '' ? v.price : ''}">
-        <input class="input tabular var-compare" type="number" min="0" placeholder="Old Price" value="${v && Number(v.compare_price || 0) > 0 ? v.compare_price : ''}">
-        <input class="input tabular var-stock" type="number" min="0" placeholder="Qty" value="${v && v.stock !== undefined && v.stock !== '' ? v.stock : 15}">
+        <input class="input tabular var-price" type="number" min="0" placeholder="0" value="${v && Number(v.price || 0) > 0 ? v.price : ''}">
+        <input class="input tabular var-compare" type="number" min="0" placeholder="0" value="${v && Number(v.compare_price || 0) > 0 ? v.compare_price : ''}">
+        <input class="input tabular var-stock" type="number" min="0" placeholder="0" value="${v && Number(v.stock || 0) > 0 ? v.stock : ''}">
         <button type="button" class="btn-icon danger" title="Remove size" onclick="AAAdmin.removeVariantRow(this)">&times;</button>
       </div>
     `;
@@ -2489,11 +2647,12 @@
             <input name="name" class="input" placeholder="e.g. Post-Laser Centella Soothing Gel" value="${esc(p ? p.name : '')}" required>
           </div>
           <div class="field full">
-            <label>Category (Pick or Type Custom)</label>
-            <input name="category" list="aaProdCatList" class="input" placeholder="e.g. Serums, Aftercare, Cleanser" value="${esc(curCat)}">
-            <datalist id="aaProdCatList">
-              ${categories.map(function (c) { return `<option value="${esc(c)}"></option>`; }).join('')}
-            </datalist>
+            <label>Category</label>
+            <select name="category" class="select">
+              ${categories.map(function (c) {
+                return `<option value="${esc(c)}" ${c === curCat ? 'selected' : ''}>${esc(c)}</option>`;
+              }).join('')}
+            </select>
           </div>
 
           <div class="field full">
@@ -2518,19 +2677,19 @@
           <div id="prodSimplePricing" style="display:${isVar ? 'none' : 'contents'};">
             <div class="field">
               <label>Volume / Size</label>
-              <input name="size" class="input" placeholder="e.g. 30 ml, 50 ml, 100 ml" value="${esc(p && !isVar ? (p.size || '30 ml') : '30 ml')}">
+              <input name="size" class="input" placeholder="e.g. 30 ml, 50 ml, 100 ml" value="${esc(p && !isVar ? (p.size || '') : '')}">
             </div>
             <div class="field">
               <label>Stock Quantity *</label>
-              <input name="stock" type="number" min="0" class="input tabular" value="${p ? p.stock : 15}">
+              <input name="stock" type="number" min="0" class="input tabular" placeholder="0" value="${p && Number(p.stock || 0) > 0 ? p.stock : ''}">
             </div>
             <div class="field">
               <label>Price (Rs.) *</label>
-              <input name="price" type="number" min="0" class="input tabular" placeholder="e.g. 1950" value="${p ? p.price : ''}">
+              <input name="price" type="number" min="0" class="input tabular" placeholder="0" value="${p && Number(p.price || 0) > 0 ? p.price : ''}">
             </div>
             <div class="field">
               <label>Old / Compare Price (Rs., Optional)</label>
-              <input name="compare_price" type="number" min="0" class="input tabular" placeholder="e.g. 2300 (shows strikethrough)" value="${p && p.compare_price ? p.compare_price : ''}">
+              <input name="compare_price" type="number" min="0" class="input tabular" placeholder="0" value="${p && Number(p.compare_price || 0) > 0 ? p.compare_price : ''}">
             </div>
           </div>
 
@@ -2589,7 +2748,7 @@
           </div>
           <div class="field">
             <label>Recommended Skin Type</label>
-            <input name="skin_type" class="input" placeholder="e.g. All Skin Types · Acne-Prone Safe" value="${esc(p ? p.skin_type : 'All Skin Types')}">
+            <input name="skin_type" class="input" placeholder="e.g. All Skin Types · Acne-Prone Safe" value="${esc(p ? (p.skin_type || '') : '')}">
           </div>
           <div class="field">
             <label>Key Ingredients</label>
@@ -2953,11 +3112,11 @@
       <form id="doctorModalForm">
         <input type="hidden" name="id" value="${d ? d.id : ''}">
         <div class="field-grid">
-          <div class="field full"><label>Doctor Name *</label><input name="name" class="input" value="${esc(d ? d.name : '')}" required></div>
-          <div class="field"><label>Department</label><input name="department" class="input" value="${esc(d ? d.department : 'Dermatology & Aesthetics')}"></div>
-          <div class="field"><label>Consultation Fee (Rs.)</label><input name="visit_fee" type="number" min="0" class="input tabular" value="${d ? d.visit_fee : 2000}"></div>
-          <div class="field full"><label>Specialization / Credentials</label><input name="specialization" class="input" value="${esc(d ? d.specialization : '')}"></div>
-          <div class="field"><label>Mobile</label><input name="mobile" class="input tabular" value="${esc(d ? d.mobile : '')}"></div>
+          <div class="field full"><label>Doctor Name *</label><input name="name" class="input" placeholder="e.g. Dr. Maryum Qazi" value="${esc(d ? d.name : '')}" required></div>
+          <div class="field"><label>Department</label><input name="department" class="input" placeholder="e.g. Dermatology &amp; Aesthetics" value="${esc(d ? (d.department || '') : '')}"></div>
+          <div class="field"><label>Consultation Fee (Rs.)</label><input name="visit_fee" type="number" min="0" class="input tabular" placeholder="0" value="${d && Number(d.visit_fee || 0) > 0 ? d.visit_fee : ''}"></div>
+          <div class="field full"><label>Specialization / Credentials</label><input name="specialization" class="input" placeholder="e.g. MBBS, PGDIP Clinical Dermatology" value="${esc(d ? d.specialization : '')}"></div>
+          <div class="field"><label>Mobile</label><input name="mobile" class="input tabular" placeholder="0300 0140566" value="${esc(d ? d.mobile : '')}"></div>
           <div class="field"><label>Status</label>
             <select name="status" class="select">
               <option value="active" ${(!d || d.status === 'active') ? 'selected' : ''}>Active</option>
@@ -3117,14 +3276,14 @@
       <form id="employeeModalForm">
         <input type="hidden" name="id" value="${e ? e.id : ''}">
         <div class="field-grid">
-          <div class="field full"><label>Employee Name *</label><input name="name" class="input" value="${esc(e ? e.name : '')}" required></div>
+          <div class="field full"><label>Employee Name *</label><input name="name" class="input" placeholder="e.g. Sana Malik" value="${esc(e ? e.name : '')}" required></div>
           <div class="field"><label>Role</label>
             <select name="role" class="select">
               ${roles.map(function (r) { return `<option value="${esc(r)}" ${(e && e.role === r) ? 'selected' : ''}>${esc(r)}</option>`; }).join('')}
             </select>
           </div>
-          <div class="field"><label>Phone</label><input name="phone" class="input tabular" value="${esc(e ? e.phone : '')}"></div>
-          <div class="field"><label>Monthly Salary (Rs.) *</label><input name="salary" type="number" min="0" class="input tabular" value="${e ? e.salary : ''}" required></div>
+          <div class="field"><label>Phone</label><input name="phone" class="input tabular" placeholder="0300 0140566" value="${esc(e ? e.phone : '')}"></div>
+          <div class="field"><label>Monthly Salary (Rs.) *</label><input name="salary" type="number" min="0" class="input tabular" placeholder="0" value="${e && Number(e.salary || 0) > 0 ? e.salary : ''}" required></div>
           <div class="field"><label>Status</label>
             <select name="status" class="select">
               <option value="active" ${(!e || e.status === 'active') ? 'selected' : ''}>Active</option>
@@ -3305,8 +3464,8 @@
       <form id="expenseModalForm">
         <input type="hidden" name="id" value="${e ? e.id : ''}">
         <div class="field-grid">
-          <div class="field full"><label>Expense Title *</label><input name="title" class="input" value="${esc(e ? e.title : '')}" required></div>
-          <div class="field"><label>Amount (Rs.) *</label><input name="amount" type="number" min="0" class="input tabular" value="${e ? e.amount : ''}" required></div>
+          <div class="field full"><label>Expense Title *</label><input name="title" class="input" placeholder="e.g. Electricity Bill, Laser Consumables" value="${esc(e ? e.title : '')}" required></div>
+          <div class="field"><label>Amount (Rs.) *</label><input name="amount" type="number" min="0" class="input tabular" placeholder="0" value="${e && Number(e.amount || 0) > 0 ? e.amount : ''}" required></div>
           <div class="field"><label>Category</label>
             <select name="category" class="select">
               ${cats.map(function (c) { return `<option value="${esc(c)}" ${(e && e.category === c) ? 'selected' : ''}>${esc(c)}</option>`; }).join('')}
@@ -3663,7 +3822,7 @@
           </div>
           <div class="field">
             <label>Author</label>
-            <input name="author" class="input" value="${esc(p ? p.author : 'Dr. Maryum Qazi')}">
+            <input name="author" class="input" placeholder="e.g. Dr. Maryum Qazi" value="${esc(p ? (p.author || '') : '')}">
           </div>
           <div class="field">
             <label>Publish Date</label>
@@ -3919,11 +4078,15 @@
           </div>
           <div class="field full">
             <label>Treatment or Product Name *</label>
-            <input name="target" list="revTargetList" class="input" placeholder="e.g. Signature HydraFacial or Vitamin C Serum" required>
-            <datalist id="revTargetList">
-              ${services.map(function (s) { return `<option value="${esc(s.name)}">`; }).join('')}
-              ${products.map(function (p) { return `<option value="${esc(p.name)}">`; }).join('')}
-            </datalist>
+            <select name="target" class="select" required>
+              <option value="">Select treatment or product...</option>
+              <optgroup label="Clinic Treatments">
+                ${services.map(function (s) { return `<option value="${esc(s.name)}">${esc(s.name)}</option>`; }).join('')}
+              </optgroup>
+              <optgroup label="Skincare Products">
+                ${products.map(function (p) { return `<option value="${esc(p.name)}">${esc(p.name)}</option>`; }).join('')}
+              </optgroup>
+            </select>
           </div>
           <div class="field">
             <label>Status</label>
@@ -3993,11 +4156,11 @@
               <div class="field-grid">
                 <div class="field">
                   <label>Standard Delivery Fee (Rs.)</label>
-                  <input name="shipping_fee" type="number" min="0" class="input tabular" value="${Number(s.shipping_fee !== undefined ? s.shipping_fee : 250)}">
+                  <input name="shipping_fee" type="number" min="0" class="input tabular" placeholder="0" value="${Number(s.shipping_fee || 0) > 0 ? Number(s.shipping_fee) : ''}">
                 </div>
                 <div class="field">
                   <label>Free Delivery Above (Rs.)</label>
-                  <input name="free_shipping_threshold" type="number" min="0" class="input tabular" value="${Number(s.free_shipping_threshold !== undefined ? s.free_shipping_threshold : 5000)}">
+                  <input name="free_shipping_threshold" type="number" min="0" class="input tabular" placeholder="0" value="${Number(s.free_shipping_threshold || 0) > 0 ? Number(s.free_shipping_threshold) : ''}">
                 </div>
                 <div class="field full">
                   <label>Bank / Transfer Account Title</label>
@@ -4104,6 +4267,7 @@
 
     const fn = views[state.view] || renderDashboard;
     ws.innerHTML = fn();
+    enhanceSearchableSelects(ws);
   }
 
   // =========================================================================
