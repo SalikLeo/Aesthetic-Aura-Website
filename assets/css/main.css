@@ -3229,11 +3229,12 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   flex: 1;
 }
 
-/* Single Article Reader */
+/* Single Article Reader — matched pixel-for-pixel to .site-container */
 .article-wrap {
-  max-width: 780px;
+  width: 100%;
+  max-width: var(--container);
   margin: 0 auto;
-  padding: 132px 24px 84px;
+  padding: 108px 24px 72px;
 }
 .article-back {
   display: inline-flex;
@@ -3273,7 +3274,9 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--border-hairline);
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 21 / 9;
+  max-height: 520px;
+  width: 100%;
   margin-bottom: 36px;
   background: var(--bg-stone);
 }
@@ -3336,7 +3339,12 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
     grid-template-columns: 1fr;
   }
   .article-wrap {
-    padding: 112px 18px 64px;
+    padding: 86px 16px 56px;
+  }
+  .article-cover {
+    aspect-ratio: 16 / 10;
+    max-height: none;
+    margin-bottom: 24px;
   }
   .article-cta-box {
     padding: 24px 20px;
