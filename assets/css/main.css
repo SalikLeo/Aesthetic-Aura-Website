@@ -2342,12 +2342,12 @@ p:last-child {
   .doctor-actions {
     width: 100%;
   }
-  .doctor-actions .btn,
-  #skin-transformation .btn {
+  .doctor-actions .btn {
     width: 100%;
   }
   .skin-compare-col {
-    width: min(350px, 100%);
+    width: 100%;
+    max-width: 420px;
   }
   .skin-compare-caption {
     font-size: 11px;
@@ -4045,6 +4045,12 @@ p:last-child {
   color: var(--ink-muted);
 }
 
+.skin-compare-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .skin-compare-note {
   margin-top: 16px;
   font-size: 12.5px;
@@ -4055,12 +4061,62 @@ p:last-child {
 @media (max-width: 960px) {
   .skin-compare-grid {
     grid-template-columns: 1fr;
-    gap: 32px;
+    gap: 28px;
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
+  .skin-compare-grid {
+    gap: 20px;
+  }
+  #skin-transformation .section-title {
+    font-size: 1.55rem;
+    margin-bottom: 6px;
+  }
+  #skin-transformation .section-sub {
+    margin-top: 4px !important;
+    font-size: 14px;
+    line-height: 1.5;
+  }
   .skin-compare-points {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    margin: 16px 0 18px;
+    padding-top: 14px;
+  }
+  .skin-compare-points li span {
+    display: none;
+  }
+  .skin-compare-points strong {
+    font-size: 14px;
+    line-height: 1.32;
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+  }
+  .skin-compare-points strong::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    margin-top: 0.48em;
+    flex-shrink: 0;
+    background: var(--gold-accent);
+  }
+  .skin-compare-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .skin-compare-actions .btn {
+    width: 100%;
+    min-height: 42px;
+    padding: 0 8px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .skin-compare-note {
+    margin-top: 10px;
+    font-size: 11px;
+    line-height: 1.45;
   }
 }
