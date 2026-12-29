@@ -319,53 +319,117 @@
 
     const footerTarget = document.getElementById('siteFooter');
     if (footerTarget) {
+      const waFooterUrl = `https://wa.me/${esc(cfg.whatsapp)}?text=${encodeURIComponent('Assalam-o-Alaikum Aesthetic Aura Clinic! I would like to book an appointment or ask about skincare.')}`;
       footerTarget.innerHTML = `
         <footer class="site-footer">
-          <div class="site-container">
+          <div class="footer-glow" aria-hidden="true"></div>
+          <div class="site-container footer-inner">
+            <!-- Top Editorial Statement Bar (Hussnain-Inspired) -->
+            <div class="footer-top-bar">
+              <div>
+                <div class="footer-eyebrow">WAH CANTT CLINIC &middot; LED BY DR. MARYUM QAZI</div>
+                <div class="footer-statement">Clinical Dermatology, Naturally Refined.</div>
+              </div>
+              <a href="treatments.html" class="footer-pill-cta">
+                <span>Explore Treatments</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </a>
+            </div>
+
+            <!-- Main 4-Column Architectural Grid -->
             <div class="footer-grid">
+              <!-- Col 1: Brand Identity, Contact & Social Icons -->
               <div>
                 <div class="footer-brand">
-                  <img src="assets/images/logo.jpeg" alt="${esc(cfg.clinicName)} logo" width="48" height="48">
+                  <img src="assets/images/logo.jpeg" alt="${esc(cfg.clinicName)} logo" width="46" height="46">
                   <div>
                     <div class="footer-brand-name">${esc(cfg.clinicName)}</div>
                     <div class="footer-brand-sub">${esc(cfg.subtitle)}</div>
                   </div>
                 </div>
-                <p style="font-size:14.5px; color:#CBD5E4; max-width:38ch;">
-                  Advanced dermatology, laser medicine, and personalized skin care led by Dr. Maryum Qazi in New City Phase 2, Wah Cantt.
+                <p class="footer-bio">
+                  Evidence-based dermatology, South Asian–calibrated laser medicine, and clinical skincare in New City Phase 2, Wah Cantt.
                 </p>
+
+                <ul class="footer-contact-icons">
+                  <li>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span>${esc(cfg.shortAddress || cfg.address)}</span>
+                  </li>
+                  <li>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    <a href="tel:${esc(cfg.phone.replace(/\s+/g, ''))}" class="tabular">${esc(cfg.phone)}</a>
+                  </li>
+                  <li>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    <a href="mailto:${esc(cfg.email || 'appointments@aestheticauraclinic.pk')}">${esc(cfg.email || 'appointments@aestheticauraclinic.pk')}</a>
+                  </li>
+                </ul>
+
+                <div class="footer-social-row">
+                  <a href="${esc(cfg.instagram)}" target="_blank" rel="noopener" class="footer-social-btn" aria-label="Instagram ${esc(cfg.instagramHandle)}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                  </a>
+                  <a href="${waFooterUrl}" target="_blank" rel="noopener" class="footer-social-btn" aria-label="WhatsApp Clinic">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                  </a>
+                  <a href="mailto:${esc(cfg.email || 'appointments@aestheticauraclinic.pk')}" class="footer-social-btn" aria-label="Email Clinic">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  </a>
+                </div>
               </div>
 
+              <!-- Col 2: Treatments -->
               <div class="footer-col">
-                <h3>Clinic &amp; Shop</h3>
+                <h3>Our Treatments</h3>
                 <ul class="footer-links">
-                  <li><a href="treatments.html">All Treatments</a></li>
-                  <li><a href="shop.html">Skincare Shop</a></li>
-                  <li><a href="cart.html">Shopping Bag</a></li>
-                  <li><a href="blog.html">Skin &amp; Laser Blog</a></li>
-                  <li><a href="book.html">Book Appointment</a></li>
+                  <li><a href="treatments.html?dept=Facials%20%26%20Glow">Signature HydraFacial</a></li>
+                  <li><a href="treatments.html?dept=Laser%20Treatments">Q-Switch Laser Toning</a></li>
+                  <li><a href="treatments.html?dept=Skin%20Rejuvenation">PRP Face &amp; Hair</a></li>
+                  <li><a href="treatments.html?dept=Clinical%20Dermatology">Acne &amp; Melasma Care</a></li>
+                  <li><a href="treatments.html">View All Treatments</a></li>
+                </ul>
+              </div>
+
+              <!-- Col 3: Useful Links -->
+              <div class="footer-col">
+                <h3>Useful Links</h3>
+                <ul class="footer-links">
+                  <li><a href="shop.html">Skincare &amp; Beauty Shop</a></li>
+                  <li><a href="blog.html">Skin &amp; Laser Journal</a></li>
                   <li><a href="about.html">About Dr. Maryum Qazi</a></li>
+                  <li><a href="book.html">Book Appointment</a></li>
                   <li><a href="contact.html">Contact &amp; Location</a></li>
                 </ul>
               </div>
 
-              <div class="footer-col">
-                <h3>Visit &amp; Contact</h3>
-                <div class="footer-contact-list">
-                  <div>${esc(cfg.address)}</div>
-                  <div><strong>Phone / WhatsApp:</strong> <a href="tel:${esc(cfg.phone.replace(/\s+/g, ''))}" class="tabular">${esc(cfg.phone)}</a></div>
-                  <div><strong>Hours:</strong> ${esc(cfg.hours)}</div>
-                  <div><strong>Instagram:</strong> <a href="${esc(cfg.instagram)}" target="_blank" rel="noopener">${esc(cfg.instagramHandle)}</a></div>
-                </div>
+              <!-- Col 4: Direct Clinic Concierge Card -->
+              <div class="footer-concierge-card">
+                <span class="footer-concierge-eyebrow">Direct Clinic Concierge</span>
+                <h3 class="footer-concierge-title">Visit or Book Direct</h3>
+                <p class="footer-concierge-desc">
+                  Open ${esc(cfg.hours)} at New City Phase 2, Wah Cantt. Free skincare delivery across Pakistan above Rs. 5,000.
+                </p>
+                <a href="${waFooterUrl}" target="_blank" rel="noopener" class="footer-wa-pill-btn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                  <span>Book on WhatsApp</span>
+                </a>
               </div>
             </div>
+          </div>
 
+          <!-- Monumental Translucent Watermark Word -->
+          <div class="footer-watermark" aria-hidden="true">AESTHETIC AURA</div>
+
+          <div class="site-container footer-bottom-wrap">
             <div class="footer-bottom">
               <span>&copy; ${new Date().getFullYear()} ${esc(cfg.clinicName)} ${esc(cfg.subtitle)}. All rights reserved.</span>
               <div class="footer-bottom-links">
                 <a href="privacy.html">Privacy Policy</a>
+                <span class="footer-dot" aria-hidden="true">&middot;</span>
                 <a href="terms.html">Clinic Terms</a>
-                <a href="admin/" style="color:#DFBE74; font-weight:600;">Clinic Admin Portal</a>
+                <span class="footer-dot" aria-hidden="true">&middot;</span>
+                <a href="admin/" class="footer-admin-link">Clinic Admin Portal</a>
               </div>
             </div>
           </div>
