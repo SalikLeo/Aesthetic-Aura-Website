@@ -168,8 +168,31 @@
     </div>
   </div>
 
+  <!-- Action Confirmation Modal (stacks above form modals) -->
+  <div class="modal-backdrop confirm-backdrop" id="confirmActionModal" aria-hidden="true">
+    <div class="modal-box modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="confirmActionTitle" aria-describedby="confirmActionMessage">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="confirm-badge-icon" id="confirmActionIcon" aria-hidden="true"></span>
+          <h2 id="confirmActionTitle">Confirm Action</h2>
+        </div>
+        <button type="button" class="btn-icon" id="closeConfirmModalBtn" aria-label="Cancel">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmActionMessage" class="confirm-modal-msg"></p>
+        <p id="confirmActionDetail" class="confirm-modal-detail" style="display:none;"></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" id="cancelConfirmActionBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="proceedConfirmActionBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Action Password Modal -->
-  <div class="modal-backdrop" id="actionPassModal" aria-hidden="true">
+  <div class="modal-backdrop action-pass-backdrop" id="actionPassModal" aria-hidden="true">
     <div class="modal-box modal-sm" role="dialog" aria-modal="true" aria-labelledby="actionPassTitle">
       <div class="modal-head">
         <h2 id="actionPassTitle">Confirm Security Password</h2>

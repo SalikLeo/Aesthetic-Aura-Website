@@ -69,6 +69,7 @@
     repPeriod: 'Monthly',
     repCustom: { start: DB.todayISO(), end: DB.todayISO() },
     pendingActionCb: null,
+    confirmState: null,
     invoiceDraft: {
       mode: 'existing',
       patient_id: '',
@@ -143,6 +144,62 @@
     if (!backdrop) return;
     backdrop.classList.remove('open');
     backdrop.setAttribute('aria-hidden', 'true');
+  }
+
+  // ── Styled In-App Confirmation Popup (Guards Every Admin Mutation) ──
+  function confirmAction(opts, onConfirm, onCancel) {
+    const modal = document.getElementById('confirmActionModal');
+    const titleEl = document.getElementById('confirmActionTitle');
+    const msgEl = document.getElementById('confirmActionMessage');
+    const detailEl = document.getElementById('confirmActionDetail');
+    const iconEl = document.getElementById('confirmActionIcon');
+    const proceedBtn = document.getElementById('proceedConfirmActionBtn');
+    if (!modal || !titleEl || !msgEl || !proceedBtn) {
+      if (typeof onConfirm === 'function') onConfirm();
+      return;
+    }
+
+    const isDanger = Boolean(opts && opts.danger);
+    titleEl.textContent = (opts && opts.title) || 'Confirm Action';
+    msgEl.textContent = (opts && opts.message) || 'Are you sure you want to proceed with this change?';
+
+    if (detailEl) {
+      if (opts && opts.detail) {
+        detailEl.textContent = opts.detail;
+        detailEl.style.display = 'block';
+      } else {
+        detailEl.textContent = '';
+        detailEl.style.display = 'none';
+      }
+    }
+
+    if (iconEl) {
+      iconEl.className = 'confirm-badge-icon' + (isDanger ? ' is-danger' : '');
+      iconEl.innerHTML = isDanger
+        ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+        : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>';
+    }
+
+    proceedBtn.textContent = (opts && opts.confirmText) || (isDanger ? 'Yes, Proceed' : 'Yes, Confirm');
+    proceedBtn.className = 'btn ' + (isDanger ? 'btn-danger' : 'btn-primary');
+
+    state.confirmState = { onConfirm: onConfirm, onCancel: onCancel };
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { proceedBtn.focus(); }, 30);
+  }
+
+  function closeConfirmModal(runCancel) {
+    const modal = document.getElementById('confirmActionModal');
+    const st = state.confirmState;
+    state.confirmState = null;
+    if (modal) {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+    if (runCancel && st && typeof st.onCancel === 'function') {
+      st.onCancel();
+    }
   }
 
   // ── Action Password Gate (ports Electron PasswordModal.jsx) ──
@@ -715,47 +772,61 @@
     if (!f) return;
     const fd = new FormData(f);
     const quickWrap = document.getElementById('quickNewPatWrap');
+    const isCreatingPat = Boolean(quickWrap && quickWrap.style.display !== 'none');
     let patientId = fd.get('patient_id');
+    const nName = String(fd.get('new_pat_name') || '').trim();
+    const nPhone = String(fd.get('new_pat_phone') || '').trim();
 
-    if (quickWrap && quickWrap.style.display !== 'none') {
-      const nName = String(fd.get('new_pat_name') || '').trim();
-      const nPhone = String(fd.get('new_pat_phone') || '').trim();
+    if (isCreatingPat) {
       if (!nName) { toast('Enter new patient name', 'error'); return; }
-      const p = DB.savePatient({ name: nName, phone: nPhone, gender: 'Female' });
-      patientId = p.id;
+    } else if (!patientId) {
+      toast('Please select or create a patient', 'error');
+      return;
     }
 
-    if (!patientId) { toast('Please select or create a patient', 'error'); return; }
     const id = fd.get('id') ? Number(fd.get('id')) : null;
-    const payload = {
-      id: id,
-      patient_id: Number(patientId),
-      doctor_id: Number(fd.get('doctor_id')),
-      service_name: fd.get('service_name'),
-      date: fd.get('date'),
-      time: fd.get('time'),
-      reminder_date: fd.get('reminder_date'),
-      reminder_time: fd.get('reminder_time'),
-      status: fd.get('status'),
-      reason: fd.get('reason') || fd.get('service_name'),
-      source: id ? undefined : 'clinic',
-    };
-    if (!payload.source) delete payload.source;
+    const dateVal = fd.get('date');
+    const timeVal = fd.get('time');
+    const docId = Number(fd.get('doctor_id'));
+    const serviceName = String(fd.get('service_name') || 'Consultation');
+    const hasConflict = DB.hasSlotConflict(dateVal, timeVal, docId, id);
+    const displayPat = isCreatingPat ? nName : patientName(patientId);
 
-    if (DB.hasSlotConflict(payload.date, payload.time, payload.doctor_id, id)) {
-      if (!confirm(`Note: Another appointment already exists on ${fmtDate(payload.date)} at ${fmtTime(payload.time)} for this doctor. Book anyway?`)) {
-        return;
-      }
-    }
-
-    const doSave = function () {
-      DB.saveAppointment(payload);
-      closeModal();
-      toast(id ? 'Appointment updated' : 'Appointment booked', 'success');
-      render();
-    };
-    if (id) requireActionPassword('Edit Appointment', doSave);
-    else doSave();
+    confirmAction({
+      title: id ? 'Confirm Appointment Update' : 'Confirm New Appointment',
+      message: `${id ? 'Update' : 'Book'} appointment for ${displayPat} — ${serviceName} on ${fmtDate(dateVal)} at ${fmtTime(timeVal)}?`,
+      detail: hasConflict ? 'Warning: Another appointment already exists in this time slot for the selected doctor.' : '',
+      confirmText: id ? 'Save Changes' : 'Confirm Booking',
+      danger: hasConflict,
+    }, function () {
+      const doSave = function () {
+        let finalPatId = Number(patientId);
+        if (isCreatingPat) {
+          const p = DB.savePatient({ name: nName, phone: nPhone, gender: 'Female' });
+          finalPatId = p.id;
+        }
+        const payload = {
+          id: id,
+          patient_id: finalPatId,
+          doctor_id: docId,
+          service_name: fd.get('service_name'),
+          date: dateVal,
+          time: timeVal,
+          reminder_date: fd.get('reminder_date'),
+          reminder_time: fd.get('reminder_time'),
+          status: fd.get('status'),
+          reason: fd.get('reason') || fd.get('service_name'),
+          source: id ? undefined : 'clinic',
+        };
+        if (!payload.source) delete payload.source;
+        DB.saveAppointment(payload);
+        closeModal();
+        toast(id ? 'Appointment updated' : 'Appointment booked', 'success');
+        render();
+      };
+      if (id) requireActionPassword('Edit Appointment', doSave);
+      else doSave();
+    });
   }
 
   // =========================================================================
@@ -1046,14 +1117,20 @@
       session: fd.get('session'),
       medical_history: fd.get('medical_history'),
     };
-    const doSave = function () {
-      DB.savePatient(payload);
-      closeModal();
-      toast(id ? 'Patient updated' : 'Patient added', 'success');
-      render();
-    };
-    if (id) requireActionPassword('Edit Patient', doSave);
-    else doSave();
+    confirmAction({
+      title: id ? 'Confirm Patient Update' : 'Confirm New Patient',
+      message: `${id ? 'Save updates to' : 'Register new'} patient record for "${name}"?`,
+      confirmText: id ? 'Save Changes' : 'Add Patient',
+    }, function () {
+      const doSave = function () {
+        DB.savePatient(payload);
+        closeModal();
+        toast(id ? 'Patient updated' : 'Patient added', 'success');
+        render();
+      };
+      if (id) requireActionPassword('Edit Patient', doSave);
+      else doSave();
+    });
   }
 
   // =========================================================================
@@ -1211,14 +1288,21 @@
       products: fd.get('products'),
       advices: fd.get('advices'),
     };
-    const doSave = function () {
-      DB.saveSession(payload);
-      closeModal();
-      toast(id ? 'Session updated' : 'Session logged', 'success');
-      render();
-    };
-    if (id) requireActionPassword('Edit Session', doSave);
-    else doSave();
+    confirmAction({
+      title: id ? 'Confirm Session Update' : 'Confirm Log Clinical Session',
+      message: `${id ? 'Update' : 'Save'} clinical session for ${patientName(payload.patient_id)} on ${fmtDate(payload.date)}?`,
+      detail: payload.laser ? `Device / Protocol: ${payload.laser}${payload.energy ? ' · ' + payload.energy + ' J/cm²' : ''}` : '',
+      confirmText: id ? 'Save Changes' : 'Log Session',
+    }, function () {
+      const doSave = function () {
+        DB.saveSession(payload);
+        closeModal();
+        toast(id ? 'Session updated' : 'Session logged', 'success');
+        render();
+      };
+      if (id) requireActionPassword('Edit Session', doSave);
+      else doSave();
+    });
   }
 
   function viewSessionSheet(id) {
@@ -1551,37 +1635,56 @@
     const d = state.invoiceDraft;
     if (!d.items.length) { toast('Add at least one item to the invoice', 'error'); return; }
 
-    let patientId = null;
-    let patientNameVal = 'Walking Customer';
-    let addressVal = '';
-
-    if (d.mode === 'existing') {
-      if (!d.patient_id) { toast('Select a patient or switch to Walking Customer', 'error'); return; }
-      patientId = Number(d.patient_id);
-    } else if (d.mode === 'new') {
-      if (!d.newName.trim()) { toast('Enter new patient name', 'error'); return; }
-      const p = DB.savePatient({ name: d.newName.trim(), phone: d.newPhone.trim(), address: d.newAddress.trim() });
-      patientId = p.id;
-      patientNameVal = p.name;
-      addressVal = p.address;
+    if (d.mode === 'existing' && !d.patient_id) {
+      toast('Select a patient or switch to Walking Customer', 'error');
+      return;
+    }
+    if (d.mode === 'new' && !d.newName.trim()) {
+      toast('Enter new patient name', 'error');
+      return;
     }
 
-    const inv = DB.createInvoice({
-      patient_id: patientId,
-      patient_name: patientNameVal,
-      address: addressVal,
-      date: d.date,
-      items: d.items,
-      discount: Number(d.discount || 0),
-      payment_method: d.payment_method,
-      cash_amount: Number(d.cash_amount || 0),
-      online_amount: Number(d.online_amount || 0),
-      status: d.status,
-    });
+    const subtotal = d.items.reduce(function (s, i) { return s + (i.price * i.quantity); }, 0);
+    const itemDisc = d.items.reduce(function (s, i) { return s + Number(i.discount || 0); }, 0);
+    const total = Math.max(0, subtotal - itemDisc - Number(d.discount || 0));
+    const displayPat = d.mode === 'existing' ? patientName(d.patient_id) : (d.mode === 'new' ? d.newName.trim() : 'Walking Customer');
 
-    toast(`Invoice ${inv.invoice_number} saved`, 'success');
-    render();
-    openThermalReceipt(inv.id);
+    confirmAction({
+      title: 'Confirm Create Invoice',
+      message: `Issue ${d.status === 'paid' ? 'paid' : 'unpaid'} invoice for ${displayPat} totaling ${fmtRs(total)} (${d.payment_method})?`,
+      detail: `${d.items.length} line item${d.items.length === 1 ? '' : 's'} — any billed skincare products will automatically deduct from inventory.`,
+      confirmText: 'Issue Invoice',
+    }, function () {
+      let patientId = null;
+      let patientNameVal = 'Walking Customer';
+      let addressVal = '';
+
+      if (d.mode === 'existing') {
+        patientId = Number(d.patient_id);
+      } else if (d.mode === 'new') {
+        const p = DB.savePatient({ name: d.newName.trim(), phone: d.newPhone.trim(), address: d.newAddress.trim() });
+        patientId = p.id;
+        patientNameVal = p.name;
+        addressVal = p.address;
+      }
+
+      const inv = DB.createInvoice({
+        patient_id: patientId,
+        patient_name: patientNameVal,
+        address: addressVal,
+        date: d.date,
+        items: d.items,
+        discount: Number(d.discount || 0),
+        payment_method: d.payment_method,
+        cash_amount: Number(d.cash_amount || 0),
+        online_amount: Number(d.online_amount || 0),
+        status: d.status,
+      });
+
+      toast(`Invoice ${inv.invoice_number} saved`, 'success');
+      render();
+      openThermalReceipt(inv.id);
+    });
   }
 
   function openThermalReceipt(invId) {
@@ -1785,14 +1888,20 @@
       showOnWeb: f.querySelector('[name="showOnWeb"]').checked,
       featured: f.querySelector('[name="featured"]').checked,
     };
-    const doSave = function () {
-      DB.saveService(payload);
-      closeModal();
-      toast('Service saved & synced with website', 'success');
-      render();
-    };
-    if (id) requireActionPassword('Edit Service', doSave);
-    else doSave();
+    confirmAction({
+      title: id ? 'Confirm Service Update' : 'Confirm Add Service',
+      message: `${id ? 'Save updates to' : 'Add'} clinic service "${payload.name}" (${fmtRs(payload.cost)})?`,
+      confirmText: id ? 'Save Changes' : 'Add Service',
+    }, function () {
+      const doSave = function () {
+        DB.saveService(payload);
+        closeModal();
+        toast('Service saved & synced with website', 'success');
+        render();
+      };
+      if (id) requireActionPassword('Edit Service', doSave);
+      else doSave();
+    });
   }
 
   // =========================================================================
@@ -2094,14 +2203,21 @@
       showOnWeb: f.querySelector('[name="showOnWeb"]').checked,
       featured: f.querySelector('[name="featured"]').checked,
     };
-    const doSave = function () {
-      DB.saveProduct(payload);
-      closeModal();
-      toast(id ? 'Product updated & synced with shop' : 'Product published to skincare shop', 'success');
-      render();
-    };
-    if (id) requireActionPassword('Edit Product', doSave);
-    else doSave();
+    confirmAction({
+      title: id ? 'Confirm Product Update' : 'Confirm Publish Product',
+      message: `${id ? 'Save changes to' : 'Publish'} "${payload.name}" (${fmtRs(payload.price)}, Stock: ${payload.stock})?`,
+      detail: payload.showOnWeb ? 'This product will be visible on the public Skincare Shop.' : 'This product will be saved as hidden from the public shop.',
+      confirmText: id ? 'Save Product' : 'Publish Product',
+    }, function () {
+      const doSave = function () {
+        DB.saveProduct(payload);
+        closeModal();
+        toast(id ? 'Product updated & synced with shop' : 'Product published to skincare shop', 'success');
+        render();
+      };
+      if (id) requireActionPassword('Edit Product', doSave);
+      else doSave();
+    });
   }
 
   // =========================================================================
@@ -2391,14 +2507,20 @@
       visit_fee: Number(fd.get('visit_fee') || 0),
       status: fd.get('status'),
     };
-    const doSave = function () {
-      DB.saveDoctor(payload);
-      closeModal();
-      toast('Doctor saved', 'success');
-      render();
-    };
-    if (id) requireActionPassword('Edit Doctor', doSave);
-    else doSave();
+    confirmAction({
+      title: id ? 'Confirm Doctor Update' : 'Confirm Add Doctor',
+      message: `${id ? 'Update' : 'Add'} doctor profile for "${payload.name}" (Consultation: ${fmtRs(payload.visit_fee)})?`,
+      confirmText: id ? 'Save Changes' : 'Add Doctor',
+    }, function () {
+      const doSave = function () {
+        DB.saveDoctor(payload);
+        closeModal();
+        toast('Doctor saved', 'success');
+        render();
+      };
+      if (id) requireActionPassword('Edit Doctor', doSave);
+      else doSave();
+    });
   }
 
   // =========================================================================
@@ -2551,14 +2673,20 @@
       salary: Number(fd.get('salary') || 0),
       status: fd.get('status'),
     };
-    const doSave = function () {
-      DB.saveEmployee(payload);
-      closeModal();
-      toast('Employee saved', 'success');
-      render();
-    };
-    if (id) requireActionPassword('Edit Employee', doSave);
-    else doSave();
+    confirmAction({
+      title: id ? 'Confirm Employee Update' : 'Confirm Add Employee',
+      message: `${id ? 'Save updates to' : 'Add'} staff member "${payload.name}" (${payload.role}, ${fmtRs(payload.salary)}/mo)?`,
+      confirmText: id ? 'Save Changes' : 'Add Employee',
+    }, function () {
+      const doSave = function () {
+        DB.saveEmployee(payload);
+        closeModal();
+        toast('Employee saved', 'success');
+        render();
+      };
+      if (id) requireActionPassword('Edit Employee', doSave);
+      else doSave();
+    });
   }
 
   function openRolesModal() {
@@ -2726,14 +2854,20 @@
       category: fd.get('category'),
       date: fd.get('date') || DB.todayISO(),
     };
-    const doSave = function () {
-      DB.saveExpense(payload);
-      closeModal();
-      toast('Expense saved', 'success');
-      render();
-    };
-    if (id) requireActionPassword('Edit Expense', doSave);
-    else doSave();
+    confirmAction({
+      title: id ? 'Confirm Expense Update' : 'Confirm Record Expense',
+      message: `${id ? 'Update' : 'Record'} expense "${payload.title}" for ${fmtRs(payload.amount)} (${payload.category})?`,
+      confirmText: id ? 'Save Changes' : 'Save Expense',
+    }, function () {
+      const doSave = function () {
+        DB.saveExpense(payload);
+        closeModal();
+        toast('Expense saved', 'success');
+        render();
+      };
+      if (id) requireActionPassword('Edit Expense', doSave);
+      else doSave();
+    });
   }
 
   function openExpCatsModal() {
@@ -3104,14 +3238,20 @@
       content: content,
     };
 
-    const doSave = function () {
-      DB.saveBlog(payload);
-      closeModal();
-      toast(id ? 'Blog post updated' : 'Blog post published to website', 'success');
-      render();
-    };
-    if (id) requireActionPassword('Edit Blog Post', doSave);
-    else doSave();
+    confirmAction({
+      title: id ? 'Confirm Blog Update' : 'Confirm Publish Blog Post',
+      message: `${id ? 'Save changes to' : 'Publish'} blog article "${payload.title}" (${payload.status})?`,
+      confirmText: id ? 'Save Article' : 'Publish Article',
+    }, function () {
+      const doSave = function () {
+        DB.saveBlog(payload);
+        closeModal();
+        toast(id ? 'Blog post updated' : 'Blog post published to website', 'success');
+        render();
+      };
+      if (id) requireActionPassword('Edit Blog Post', doSave);
+      else doSave();
+    });
   }
 
   // =========================================================================
@@ -3283,23 +3423,47 @@
     sendWhatsAppReminder: function (id) {
       const app = DB.getAppointments().find(function (a) { return Number(a.id) === Number(id); });
       if (!app) return;
-      const url = DB.buildReminderWhatsAppUrl(app);
-      DB.markAppointmentReminded(id);
-      window.open(url, '_blank', 'noopener');
-      toast(`WhatsApp visit reminder opened for ${app.patient_name}`, 'success');
-      render();
+      confirmAction({
+        title: 'Confirm WhatsApp Reminder',
+        message: `Send visit reminder via WhatsApp to ${app.patient_name} (${app.patient_phone})?`,
+        detail: `${app.service_name || app.reason || 'Consultation'} on ${fmtDate(app.date)} at ${fmtTime(app.time)}`,
+        confirmText: 'Open WhatsApp',
+      }, function () {
+        const url = DB.buildReminderWhatsAppUrl(app);
+        DB.markAppointmentReminded(id);
+        window.open(url, '_blank', 'noopener');
+        toast(`WhatsApp visit reminder opened for ${app.patient_name}`, 'success');
+        render();
+      });
     },
     setAppStatus: function (id, status) {
-      DB.updateAppointmentStatus(id, status);
-      toast(`Appointment marked ${status}`, 'success');
-      render();
+      const app = DB.getAppointments().find(function (a) { return Number(a.id) === Number(id); });
+      const label = app ? `${app.patient_name}'s appointment` : `Appointment #${id}`;
+      confirmAction({
+        title: 'Confirm Status Change',
+        message: `Change ${label} status to "${status}"?`,
+        confirmText: 'Update Status',
+        danger: status === 'cancelled',
+      }, function () {
+        DB.updateAppointmentStatus(id, status);
+        toast(`Appointment marked ${status}`, 'success');
+        render();
+      }, function () { render(); });
     },
     deleteAppointment: function (id) {
-      requireActionPassword('Delete Appointment', function () {
-        if (!confirm('Delete this appointment permanently?')) return;
-        DB.deleteAppointment(id);
-        toast('Appointment deleted');
-        render();
+      const app = DB.getAppointments().find(function (a) { return Number(a.id) === Number(id); });
+      confirmAction({
+        title: 'Confirm Delete Appointment',
+        message: `Permanently delete ${app ? app.patient_name + "'s" : 'this'} appointment?`,
+        detail: 'This record cannot be recovered once deleted.',
+        confirmText: 'Delete Permanently',
+        danger: true,
+      }, function () {
+        requireActionPassword('Delete Appointment', function () {
+          DB.deleteAppointment(id);
+          toast('Appointment deleted');
+          render();
+        });
       });
     },
     billFromAppointment: function (id) {
@@ -3318,11 +3482,19 @@
     openPatientModal: openPatientModal,
     submitPatientForm: submitPatientForm,
     deletePatient: function (id) {
-      requireActionPassword('Delete Patient', function () {
-        if (!confirm('Delete this patient record?')) return;
-        DB.deletePatient(id);
-        toast('Patient deleted');
-        render();
+      const p = DB.getPatientById(id);
+      confirmAction({
+        title: 'Confirm Delete Patient',
+        message: `Permanently delete patient record for "${p ? p.name : 'Patient #' + id}"?`,
+        detail: 'This removes the patient from the clinic directory.',
+        confirmText: 'Delete Patient',
+        danger: true,
+      }, function () {
+        requireActionPassword('Delete Patient', function () {
+          DB.deletePatient(id);
+          toast('Patient deleted');
+          render();
+        });
       });
     },
 
@@ -3330,11 +3502,18 @@
     submitSessionForm: submitSessionForm,
     viewSessionSheet: viewSessionSheet,
     deleteSession: function (id) {
-      requireActionPassword('Delete Session', function () {
-        if (!confirm('Delete this session log?')) return;
-        DB.deleteSession(id);
-        toast('Session deleted');
-        render();
+      confirmAction({
+        title: 'Confirm Delete Session',
+        message: 'Permanently delete this clinical / laser session log?',
+        detail: 'Logged energy settings and procedure notes will be removed.',
+        confirmText: 'Delete Session',
+        danger: true,
+      }, function () {
+        requireActionPassword('Delete Session', function () {
+          DB.deleteSession(id);
+          toast('Session deleted');
+          render();
+        });
       });
     },
 
@@ -3376,27 +3555,51 @@
     submitInvoice: submitInvoice,
     openThermalReceipt: openThermalReceipt,
     toggleInvoicePaid: function (id) {
-      DB.toggleInvoiceStatus(id);
-      toast('Invoice status updated', 'success');
-      render();
+      const inv = DB.getInvoices().find(function (i) { return Number(i.id) === Number(id); });
+      const next = inv && inv.status === 'paid' ? 'unpaid' : 'paid';
+      confirmAction({
+        title: 'Confirm Invoice Payment Status',
+        message: `Mark invoice ${inv ? inv.invoice_number : '#' + id} as ${next.toUpperCase()}?`,
+        confirmText: next === 'paid' ? 'Mark Paid' : 'Mark Unpaid',
+        danger: next === 'unpaid',
+      }, function () {
+        DB.toggleInvoiceStatus(id);
+        toast('Invoice status updated', 'success');
+        render();
+      });
     },
     deleteInvoice: function (id) {
-      requireActionPassword('Delete Invoice', function () {
-        if (!confirm('Delete this invoice?')) return;
-        DB.deleteInvoice(id);
-        toast('Invoice deleted');
-        render();
+      const inv = DB.getInvoices().find(function (i) { return Number(i.id) === Number(id); });
+      confirmAction({
+        title: 'Confirm Delete Invoice',
+        message: `Permanently delete invoice ${inv ? inv.invoice_number : '#' + id}?`,
+        detail: 'Any skincare products billed on this invoice will be restored to stock.',
+        confirmText: 'Delete Invoice',
+        danger: true,
+      }, function () {
+        requireActionPassword('Delete Invoice', function () {
+          DB.deleteInvoice(id);
+          toast('Invoice deleted');
+          render();
+        });
       });
     },
 
     openServiceModal: openServiceModal,
     submitServiceForm: submitServiceForm,
     deleteService: function (id) {
-      requireActionPassword('Delete Service', function () {
-        if (!confirm('Remove this clinic service?')) return;
-        DB.deleteService(id);
-        toast('Service removed');
-        render();
+      const s = DB.getServices(false).find(function (x) { return Number(x.id) === Number(id); });
+      confirmAction({
+        title: 'Confirm Remove Service',
+        message: `Remove "${s ? s.name : 'this clinic service'}" from the services catalog?`,
+        confirmText: 'Remove Service',
+        danger: true,
+      }, function () {
+        requireActionPassword('Delete Service', function () {
+          DB.deleteService(id);
+          toast('Service removed');
+          render();
+        });
       });
     },
 
@@ -3419,124 +3622,248 @@
       const p = DB.getProducts(false).find(function (x) { return Number(x.id) === Number(id); });
       if (!p) return;
       const next = p.showOnWeb === false ? true : false;
-      DB.saveProduct(Object.assign({}, p, { showOnWeb: next }));
-      toast(next ? `${p.name} is now live in shop` : `${p.name} hidden from public shop`, 'success');
-      render();
+      confirmAction({
+        title: next ? 'Confirm Publish to Shop' : 'Confirm Hide from Shop',
+        message: next
+          ? `Make "${p.name}" live on the public Skincare Shop?`
+          : `Hide "${p.name}" from the public Skincare Shop?`,
+        confirmText: next ? 'Make Live' : 'Hide Product',
+        danger: !next,
+      }, function () {
+        DB.saveProduct(Object.assign({}, p, { showOnWeb: next }));
+        toast(next ? `${p.name} is now live in shop` : `${p.name} hidden from public shop`, 'success');
+        render();
+      });
     },
     quickRestock: function (id) {
       const p = DB.getProducts(false).find(function (x) { return Number(x.id) === Number(id); });
       if (!p) return;
-      DB.saveProduct(Object.assign({}, p, { stock: Number(p.stock || 0) + 10 }));
-      toast(`Added +10 stock to ${p.name}`, 'success');
-      render();
+      const newStock = Number(p.stock || 0) + 10;
+      confirmAction({
+        title: 'Confirm Inventory Restock',
+        message: `Add +10 units to "${p.name}"?`,
+        detail: `Stock will increase from ${p.stock} to ${newStock} units.`,
+        confirmText: 'Add +10 Stock',
+      }, function () {
+        DB.saveProduct(Object.assign({}, p, { stock: newStock }));
+        toast(`Added +10 stock to ${p.name}`, 'success');
+        render();
+      });
     },
     deleteProduct: function (id) {
-      requireActionPassword('Delete Product', function () {
-        if (!confirm('Delete this product?')) return;
-        DB.deleteProduct(id);
-        toast('Product deleted');
-        render();
+      const p = DB.getProducts(false).find(function (x) { return Number(x.id) === Number(id); });
+      confirmAction({
+        title: 'Confirm Delete Product',
+        message: `Permanently delete "${p ? p.name : 'this product'}" from inventory and public shop?`,
+        confirmText: 'Delete Product',
+        danger: true,
+      }, function () {
+        requireActionPassword('Delete Product', function () {
+          DB.deleteProduct(id);
+          toast('Product deleted');
+          render();
+        });
       });
     },
 
     setOrderStatus: function (id, status) {
-      const ord = DB.updateOrderStatus(id, status);
-      if (ord) toast(`Order ${ord.order_number} marked ${status}`, 'success');
-      render();
+      const ord = DB.getOrderById(id);
+      if (!ord) return;
+      confirmAction({
+        title: 'Confirm Order Status Change',
+        message: `Change order ${ord.order_number} (${ord.customer_name}) from "${ord.status}" to "${status}"?`,
+        detail: status === 'cancelled'
+          ? 'Cancelling this order will automatically restore its items back into product stock.'
+          : (status === 'delivered' ? 'Marking delivered will also record payment as paid.' : ''),
+        confirmText: 'Update Order',
+        danger: status === 'cancelled',
+      }, function () {
+        const updated = DB.updateOrderStatus(id, status);
+        if (updated) toast(`Order ${updated.order_number} marked ${status}`, 'success');
+        render();
+      }, function () { render(); });
     },
     toggleOrderPayment: function (id) {
-      const ord = DB.toggleOrderPayment(id);
-      if (ord) toast(`Order ${ord.order_number} payment: ${ord.payment_status}`, 'success');
-      render();
+      const ord = DB.getOrderById(id);
+      if (!ord) return;
+      const next = ord.payment_status === 'paid' ? 'pending' : 'paid';
+      confirmAction({
+        title: 'Confirm Order Payment Update',
+        message: `Mark order ${ord.order_number} (${fmtRs(ord.total)}) payment as ${next.toUpperCase()}?`,
+        confirmText: next === 'paid' ? 'Mark Paid' : 'Mark Pending',
+        danger: next === 'pending',
+      }, function () {
+        const updated = DB.toggleOrderPayment(id);
+        if (updated) toast(`Order ${updated.order_number} payment: ${updated.payment_status}`, 'success');
+        render();
+      });
     },
     sendOrderWhatsApp: function (id) {
       const ord = DB.getOrderById(id);
       if (!ord) return;
-      window.open(DB.buildOrderWhatsAppUrl(ord, true), '_blank', 'noopener');
-      toast(`WhatsApp order update opened for ${ord.customer_name}`, 'success');
+      confirmAction({
+        title: 'Confirm Customer WhatsApp Update',
+        message: `Open WhatsApp to send order ${ord.order_number} (${ord.status}) update to ${ord.customer_name} (${ord.customer_phone})?`,
+        confirmText: 'Open WhatsApp',
+      }, function () {
+        window.open(DB.buildOrderWhatsAppUrl(ord, true), '_blank', 'noopener');
+        toast(`WhatsApp order update opened for ${ord.customer_name}`, 'success');
+      });
     },
     viewOrderSlip: viewOrderSlip,
     deleteOrder: function (id) {
-      requireActionPassword('Delete Shop Order', function () {
-        if (!confirm('Delete this shop order and restore product stock?')) return;
-        DB.deleteOrder(id);
-        toast('Shop order deleted');
-        render();
+      const ord = DB.getOrderById(id);
+      confirmAction({
+        title: 'Confirm Delete Shop Order',
+        message: `Permanently delete order ${ord ? ord.order_number : '#' + id}?`,
+        detail: 'Product stock deducted by this order will be restored automatically.',
+        confirmText: 'Delete Order',
+        danger: true,
+      }, function () {
+        requireActionPassword('Delete Shop Order', function () {
+          DB.deleteOrder(id);
+          toast('Shop order deleted');
+          render();
+        });
       });
     },
 
     openDoctorModal: openDoctorModal,
     submitDoctorForm: submitDoctorForm,
     deleteDoctor: function (id) {
-      requireActionPassword('Delete Doctor', function () {
-        if (!confirm('Remove this doctor?')) return;
-        DB.deleteDoctor(id);
-        toast('Doctor removed');
-        render();
+      const d = DB.getDoctors().find(function (x) { return Number(x.id) === Number(id); });
+      confirmAction({
+        title: 'Confirm Remove Doctor',
+        message: `Remove "${d ? d.name : 'this doctor'}" from the clinic staff list?`,
+        confirmText: 'Remove Doctor',
+        danger: true,
+      }, function () {
+        requireActionPassword('Delete Doctor', function () {
+          DB.deleteDoctor(id);
+          toast('Doctor removed');
+          render();
+        });
       });
     },
 
     openEmployeeModal: openEmployeeModal,
     submitEmployeeForm: submitEmployeeForm,
     deleteEmployee: function (id) {
-      requireActionPassword('Delete Employee', function () {
-        if (!confirm('Delete this employee?')) return;
-        DB.deleteEmployee(id);
-        toast('Employee deleted');
-        render();
+      const e = DB.getEmployees().find(function (x) { return Number(x.id) === Number(id); });
+      confirmAction({
+        title: 'Confirm Delete Employee',
+        message: `Permanently delete employee "${e ? e.name : 'this staff member'}" and their attendance history?`,
+        confirmText: 'Delete Employee',
+        danger: true,
+      }, function () {
+        requireActionPassword('Delete Employee', function () {
+          DB.deleteEmployee(id);
+          toast('Employee deleted');
+          render();
+        });
       });
     },
     markAttendance: function (empId, status) {
       if (!status) return;
-      DB.markAttendance(empId, DB.todayISO(), status);
-      toast(`Attendance marked: ${status}`, 'success');
-      render();
+      const e = DB.getEmployees().find(function (x) { return Number(x.id) === Number(empId); });
+      confirmAction({
+        title: 'Confirm Attendance Mark',
+        message: `Mark ${e ? e.name : 'employee'} as "${status}" for today (${fmtDate(DB.todayISO())})?`,
+        confirmText: 'Save Attendance',
+      }, function () {
+        DB.markAttendance(empId, DB.todayISO(), status);
+        toast(`Attendance marked: ${status}`, 'success');
+        render();
+      }, function () { render(); });
     },
     paySalary: function (empId) {
-      requireActionPassword('Pay Monthly Salary', function () {
-        const res = DB.payEmployeeSalary(empId, state.empMonth);
-        if (res) toast(`Salary paid & logged to Expenses (${fmtRs(res.amount)})`, 'success');
-        else toast('Salary already paid for this month', 'error');
-        render();
+      const e = DB.getEmployees().find(function (x) { return Number(x.id) === Number(empId); });
+      confirmAction({
+        title: 'Confirm Salary Payout',
+        message: `Record monthly salary payment of ${e ? fmtRs(e.salary) : ''} to ${e ? e.name : 'employee'} for ${state.empMonth}?`,
+        detail: 'This will automatically log a Salary expense entry in Clinic Expenses.',
+        confirmText: 'Pay Salary',
+      }, function () {
+        requireActionPassword('Pay Monthly Salary', function () {
+          const res = DB.payEmployeeSalary(empId, state.empMonth);
+          if (res) toast(`Salary paid & logged to Expenses (${fmtRs(res.amount)})`, 'success');
+          else toast('Salary already paid for this month', 'error');
+          render();
+        });
       });
     },
     openRolesModal: openRolesModal,
     addRole: function () {
       const inp = document.getElementById('newRoleInput');
       if (!inp || !inp.value.trim()) return;
-      DB.addEmployeeRole(inp.value.trim());
-      openRolesModal();
-      render();
+      const roleName = inp.value.trim();
+      confirmAction({
+        title: 'Confirm Add Staff Role',
+        message: `Add "${roleName}" to the clinic staff roles list?`,
+        confirmText: 'Add Role',
+      }, function () {
+        DB.addEmployeeRole(roleName);
+        openRolesModal();
+        render();
+      });
     },
     removeRole: function (name) {
-      DB.deleteEmployeeRole(name);
-      openRolesModal();
-      render();
+      confirmAction({
+        title: 'Confirm Remove Role',
+        message: `Remove staff role "${name}"?`,
+        confirmText: 'Remove Role',
+        danger: true,
+      }, function () {
+        DB.deleteEmployeeRole(name);
+        openRolesModal();
+        render();
+      });
     },
     openAttendanceSheet: openAttendanceSheet,
 
     openExpenseModal: openExpenseModal,
     submitExpenseForm: submitExpenseForm,
     deleteExpense: function (id) {
-      requireActionPassword('Delete Expense', function () {
-        if (!confirm('Delete this expense?')) return;
-        DB.deleteExpense(id);
-        toast('Expense deleted');
-        render();
+      const ex = DB.getExpenses().find(function (x) { return Number(x.id) === Number(id); });
+      confirmAction({
+        title: 'Confirm Delete Expense',
+        message: `Delete expense "${ex ? ex.title : 'this record'}" (${ex ? fmtRs(ex.amount) : ''})?`,
+        confirmText: 'Delete Expense',
+        danger: true,
+      }, function () {
+        requireActionPassword('Delete Expense', function () {
+          DB.deleteExpense(id);
+          toast('Expense deleted');
+          render();
+        });
       });
     },
     openExpCatsModal: openExpCatsModal,
     addExpCat: function () {
       const inp = document.getElementById('newCatInput');
       if (!inp || !inp.value.trim()) return;
-      DB.addExpenseCategory(inp.value.trim());
-      openExpCatsModal();
-      render();
+      const catName = inp.value.trim();
+      confirmAction({
+        title: 'Confirm Add Expense Category',
+        message: `Add "${catName}" to expense categories?`,
+        confirmText: 'Add Category',
+      }, function () {
+        DB.addExpenseCategory(catName);
+        openExpCatsModal();
+        render();
+      });
     },
     removeExpCat: function (name) {
-      DB.deleteExpenseCategory(name);
-      openExpCatsModal();
-      render();
+      confirmAction({
+        title: 'Confirm Remove Category',
+        message: `Remove expense category "${name}"?`,
+        confirmText: 'Remove Category',
+        danger: true,
+      }, function () {
+        DB.deleteExpenseCategory(name);
+        openExpCatsModal();
+        render();
+      });
     },
 
     openBlogModal: openBlogModal,
@@ -3564,16 +3891,32 @@
       const p = DB.getBlogs(false).find(function (x) { return Number(x.id) === Number(id); });
       if (!p) return;
       const next = p.status === 'draft' ? 'published' : 'draft';
-      DB.saveBlog(Object.assign({}, p, { status: next }));
-      toast(next === 'published' ? 'Article published to website' : 'Article moved to drafts', 'success');
-      render();
+      confirmAction({
+        title: next === 'published' ? 'Confirm Publish Article' : 'Confirm Move to Drafts',
+        message: next === 'published'
+          ? `Publish "${p.title}" live on the clinic blog?`
+          : `Unpublish "${p.title}" and hide it from the public blog?`,
+        confirmText: next === 'published' ? 'Publish' : 'Unpublish',
+        danger: next === 'draft',
+      }, function () {
+        DB.saveBlog(Object.assign({}, p, { status: next }));
+        toast(next === 'published' ? 'Article published to website' : 'Article moved to drafts', 'success');
+        render();
+      });
     },
     deleteBlog: function (id) {
-      requireActionPassword('Delete Blog Post', function () {
-        if (!confirm('Delete this blog post permanently?')) return;
-        DB.deleteBlog(id);
-        toast('Blog post deleted');
-        render();
+      const p = DB.getBlogs(false).find(function (x) { return Number(x.id) === Number(id); });
+      confirmAction({
+        title: 'Confirm Delete Blog Post',
+        message: `Permanently delete blog article "${p ? p.title : 'this post'}"?`,
+        confirmText: 'Delete Post',
+        danger: true,
+      }, function () {
+        requireActionPassword('Delete Blog Post', function () {
+          DB.deleteBlog(id);
+          toast('Blog post deleted');
+          render();
+        });
       });
     },
 
@@ -3581,7 +3924,7 @@
       ev.preventDefault();
       const f = ev.target;
       const fd = new FormData(f);
-      DB.updateSettings({
+      const settingsPayload = {
         clinicName: String(fd.get('clinicName') || 'Aesthetic Aura').trim(),
         subtitle: String(fd.get('subtitle') || 'By Dr. Maryum Qazi').trim(),
         phone: String(fd.get('phone') || '0300 0140566').trim(),
@@ -3590,17 +3933,33 @@
         address: String(fd.get('address') || '').trim(),
         reminder_template: String(fd.get('reminder_template') || '').trim(),
         booking_enabled: f.querySelector('[name="booking_enabled"]').checked,
+      };
+      confirmAction({
+        title: 'Confirm Save Clinic Profile',
+        message: 'Save updated clinic contact details, hours, and WhatsApp reminder template?',
+        detail: 'Changes immediately reflect on the public website and WhatsApp reminder links.',
+        confirmText: 'Save Profile',
+      }, function () {
+        DB.updateSettings(settingsPayload);
+        toast('Clinic profile & reminder template saved', 'success');
+        render();
       });
-      toast('Clinic profile & reminder template saved', 'success');
-      render();
     },
     updateAdminPassword: function (ev) {
       ev.preventDefault();
       const val = (document.getElementById('newAdminLoginPass') || {}).value || '';
       if (val.trim().length < 4) { toast('Password must be at least 4 characters', 'error'); return; }
-      DB.updateSettings({ admin_password: val.trim() });
-      document.getElementById('newAdminLoginPass').value = '';
-      toast('Admin login password updated', 'success');
+      confirmAction({
+        title: 'Confirm Admin Password Change',
+        message: 'Update the Admin Portal staff login password?',
+        detail: 'Make sure you note down the new password before signing out.',
+        confirmText: 'Update Password',
+        danger: true,
+      }, function () {
+        DB.updateSettings({ admin_password: val.trim() });
+        document.getElementById('newAdminLoginPass').value = '';
+        toast('Admin login password updated', 'success');
+      });
     },
     updateActionPassword: function (ev) {
       ev.preventDefault();
@@ -3608,38 +3967,71 @@
       const p2 = (document.getElementById('actPass2') || {}).value || '';
       if (!p1.trim()) { toast('Enter a security password', 'error'); return; }
       if (p1 !== p2) { toast('Passwords do not match', 'error'); return; }
-      DB.updateSettings({ action_password: p1.trim() });
-      toast('Action security password enabled', 'success');
-      render();
+      confirmAction({
+        title: 'Confirm Enable Action Password',
+        message: 'Enable the secondary Action Security Password for sensitive edits and deletes?',
+        confirmText: 'Enable Security Password',
+      }, function () {
+        DB.updateSettings({ action_password: p1.trim() });
+        toast('Action security password enabled', 'success');
+        render();
+      });
     },
     removeActionPassword: function () {
-      requireActionPassword('Remove Action Password', function () {
-        DB.updateSettings({ action_password: '' });
-        toast('Action security password removed');
-        render();
+      confirmAction({
+        title: 'Confirm Remove Action Password',
+        message: 'Disable the secondary Action Security Password?',
+        confirmText: 'Disable Password',
+        danger: true,
+      }, function () {
+        requireActionPassword('Remove Action Password', function () {
+          DB.updateSettings({ action_password: '' });
+          toast('Action security password removed');
+          render();
+        });
       });
     },
     saveSupabaseConfig: function (ev) {
       ev.preventDefault();
-      DB.updateSettings({
-        supabase_url: (document.getElementById('sbUrlInput') || {}).value.trim(),
-        supabase_key: (document.getElementById('sbKeyInput') || {}).value.trim(),
+      const urlVal = (document.getElementById('sbUrlInput') || {}).value.trim();
+      const keyVal = (document.getElementById('sbKeyInput') || {}).value.trim();
+      confirmAction({
+        title: 'Confirm Cloud Sync Config',
+        message: 'Save Supabase cloud synchronization URL and key?',
+        confirmText: 'Save Config',
+      }, function () {
+        DB.updateSettings({ supabase_url: urlVal, supabase_key: keyVal });
+        toast('Supabase configuration saved', 'success');
       });
-      toast('Supabase configuration saved', 'success');
     },
-    pushCloud: async function () {
-      const res = await DB.pushToSupabase();
-      if (res.ok) toast('Clinic data pushed to cloud', 'success');
-      else toast(`Cloud push failed: ${res.error}`, 'error');
+    pushCloud: function () {
+      confirmAction({
+        title: 'Confirm Cloud Push',
+        message: 'Push your local clinic database to Supabase cloud?',
+        detail: 'This overwrites the remote cloud snapshot with your current browser records.',
+        confirmText: 'Push to Cloud',
+      }, async function () {
+        const res = await DB.pushToSupabase();
+        if (res.ok) toast('Clinic data pushed to cloud', 'success');
+        else toast(`Cloud push failed: ${res.error}`, 'error');
+      });
     },
-    pullCloud: async function () {
-      const res = await DB.pullFromSupabase();
-      if (res.ok) {
-        toast('Clinic data restored from cloud', 'success');
-        render();
-      } else {
-        toast(`Cloud pull failed: ${res.error}`, 'error');
-      }
+    pullCloud: function () {
+      confirmAction({
+        title: 'Confirm Cloud Pull',
+        message: 'Pull and restore clinic records from Supabase cloud?',
+        detail: 'Your current local browser records will be replaced by the cloud snapshot.',
+        confirmText: 'Pull from Cloud',
+        danger: true,
+      }, async function () {
+        const res = await DB.pullFromSupabase();
+        if (res.ok) {
+          toast('Clinic data restored from cloud', 'success');
+          render();
+        } else {
+          toast(`Cloud pull failed: ${res.error}`, 'error');
+        }
+      });
     },
     downloadBackup: function () {
       const json = DB.exportBackupJSON();
@@ -3657,28 +4049,52 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function () {
-        try {
-          DB.importBackupJSON(reader.result);
-          toast('Clinic backup restored', 'success');
-          render();
-        } catch (err) {
-          toast(err.message || 'Invalid backup file', 'error');
-        }
+        const raw = reader.result;
+        confirmAction({
+          title: 'Confirm Restore Backup',
+          message: `Restore clinic database from "${file.name}"?`,
+          detail: 'All current local records will be replaced with the contents of this backup file.',
+          confirmText: 'Restore Backup',
+          danger: true,
+        }, function () {
+          try {
+            DB.importBackupJSON(raw);
+            toast('Clinic backup restored', 'success');
+            render();
+          } catch (err) {
+            toast(err.message || 'Invalid backup file', 'error');
+          }
+        });
       };
       reader.readAsText(file);
+      ev.target.value = '';
     },
     restoreDemo: function () {
-      if (!confirm('Reload sample clinic data? Current local records will be replaced.')) return;
-      DB.restoreDemoData();
-      toast('Sample clinic data loaded', 'success');
-      render();
+      confirmAction({
+        title: 'Confirm Reload Sample Data',
+        message: 'Reload sample clinic & shop demo data?',
+        detail: 'Current local records will be replaced by the default Aesthetic Aura dataset.',
+        confirmText: 'Reload Demo Data',
+        danger: true,
+      }, function () {
+        DB.restoreDemoData();
+        toast('Sample clinic data loaded', 'success');
+        render();
+      });
     },
     clearClinicData: function () {
-      requireActionPassword('Clear All Clinic Data', function () {
-        if (!confirm('Permanently delete all patients, appointments, sessions, invoices, staff, and expenses?')) return;
-        DB.resetToFreshClinic();
-        toast('All transactional records cleared');
-        render();
+      confirmAction({
+        title: 'Confirm Clear All Clinic Data',
+        message: 'Permanently delete all patients, appointments, sessions, invoices, shop orders, staff, and expenses?',
+        detail: 'Download a JSON backup first if you may need these records later.',
+        confirmText: 'Clear All Data',
+        danger: true,
+      }, function () {
+        requireActionPassword('Clear All Clinic Data', function () {
+          DB.resetToFreshClinic();
+          toast('All transactional records cleared');
+          render();
+        });
       });
     },
   };
@@ -3763,7 +4179,35 @@
     if (quickInv) quickInv.addEventListener('click', function () { openInvoiceModal(); });
 
     const lockBtn = document.getElementById('lockAdminBtn');
-    if (lockBtn) lockBtn.addEventListener('click', lockPortal);
+    if (lockBtn) {
+      lockBtn.addEventListener('click', function () {
+        confirmAction({
+          title: 'Confirm Sign Out',
+          message: 'Lock and sign out of the Aesthetic Aura Admin Portal?',
+          confirmText: 'Sign Out',
+        }, lockPortal);
+      });
+    }
+
+    // Confirmation modal bindings
+    const confirmBackdrop = document.getElementById('confirmActionModal');
+    const closeConfirmBtn = document.getElementById('closeConfirmModalBtn');
+    const cancelConfirmBtn = document.getElementById('cancelConfirmActionBtn');
+    const proceedConfirmBtn = document.getElementById('proceedConfirmActionBtn');
+    if (closeConfirmBtn) closeConfirmBtn.addEventListener('click', function () { closeConfirmModal(true); });
+    if (cancelConfirmBtn) cancelConfirmBtn.addEventListener('click', function () { closeConfirmModal(true); });
+    if (confirmBackdrop) {
+      confirmBackdrop.addEventListener('click', function (ev) {
+        if (ev.target === confirmBackdrop) closeConfirmModal(true);
+      });
+    }
+    if (proceedConfirmBtn) {
+      proceedConfirmBtn.addEventListener('click', function () {
+        const cb = state.confirmState && state.confirmState.onConfirm;
+        closeConfirmModal(false);
+        if (typeof cb === 'function') cb();
+      });
+    }
 
     // Modal close bindings
     const closeBtn = document.getElementById('closeAdminModalBtn');
@@ -3814,11 +4258,17 @@
       banner.classList.remove('show');
     });
 
-    // Escape closes modals
+    // Escape closes topmost modal first
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape') {
-        closeModal();
+      if (ev.key !== 'Escape') return;
+      const actModal = document.getElementById('actionPassModal');
+      const confModal = document.getElementById('confirmActionModal');
+      if (actModal && actModal.classList.contains('open')) {
         closeActionPassModal();
+      } else if (confModal && confModal.classList.contains('open')) {
+        closeConfirmModal(true);
+      } else {
+        closeModal();
       }
     });
 
