@@ -2270,7 +2270,7 @@
 
     const filtered = products.filter(function (p) {
       if (state.prodCat !== 'All' && (p.category || 'Skincare') !== state.prodCat) return false;
-      if (q && !p.name.toLowerCase().includes(q) && !(p.category || '').toLowerCase().includes(q) && !(p.sku || '').toLowerCase().includes(q)) return false;
+      if (q && !p.name.toLowerCase().includes(q) && !(p.category || '').toLowerCase().includes(q)) return false;
       if (state.prodStock === 'low' && (p.stock > 5 || p.stock === 0)) return false;
       if (state.prodStock === 'out' && p.stock > 0) return false;
       if (state.prodStock === 'in' && p.stock <= 5) return false;
@@ -2312,7 +2312,7 @@
 
       <div class="toolbar">
         <div class="toolbar-group">
-          <input type="search" class="input" placeholder="Search product, SKU, category..." value="${esc(state.prodSearch)}" oninput="AAAdmin.setSimpleFilter('prodSearch', this.value)">
+          <input type="search" class="input" placeholder="Search product, category..." value="${esc(state.prodSearch)}" oninput="AAAdmin.setSimpleFilter('prodSearch', this.value)">
           <select class="select" onchange="AAAdmin.setSimpleFilter('prodCat', this.value)">
             ${categories.map(function (c) {
               return `<option value="${esc(c)}" ${state.prodCat === c ? 'selected' : ''}>${esc(c === 'All' ? 'All Categories' : c)}</option>`;
@@ -2371,7 +2371,7 @@
                           <img src="${esc(resolveAdminImg(p.image))}" alt="" class="blog-list-thumb" style="width:52px; height:52px;">
                           <div>
                             <div class="cell-primary">${esc(p.name)}</div>
-                            <div class="cell-sub tabular">${esc(p.sku || 'PRD-' + p.id)}${p.size ? ' · ' + esc(p.size) : ''}${isVar ? ` · ${p.variants.length} sizes` : ''}${p.featured ? ' · Featured' : ''}</div>
+                            <div class="cell-sub tabular">${esc(p.size || (isVar ? `${p.variants.length} sizes` : ''))}${isVar && p.size ? ` · ${p.variants.length} sizes` : ''}${p.featured ? ' · Featured' : ''}</div>
                           </div>
                         </div>
                       </td>
@@ -2488,16 +2488,12 @@
             <label>Product Name *</label>
             <input name="name" class="input" placeholder="e.g. Post-Laser Centella Soothing Gel" value="${esc(p ? p.name : '')}" required>
           </div>
-          <div class="field">
+          <div class="field full">
             <label>Category (Pick or Type Custom)</label>
             <input name="category" list="aaProdCatList" class="input" placeholder="e.g. Serums, Aftercare, Cleanser" value="${esc(curCat)}">
             <datalist id="aaProdCatList">
               ${categories.map(function (c) { return `<option value="${esc(c)}"></option>`; }).join('')}
             </datalist>
-          </div>
-          <div class="field">
-            <label>SKU / Code (Optional)</label>
-            <input name="sku" class="input tabular" placeholder="e.g. AA-SER-11" value="${esc(p ? p.sku : '')}">
           </div>
 
           <div class="field full">
@@ -2687,7 +2683,6 @@
     const payload = {
       id: id,
       name: String(fd.get('name') || '').trim(),
-      sku: String(fd.get('sku') || '').trim(),
       category: String(fd.get('category') || 'Skincare').trim(),
       product_type: productType,
       variants: variants,
@@ -3834,7 +3829,7 @@
           <input type="search" class="input" placeholder="Search reviews..." value="${esc(state.revSearch)}" oninput="AAAdmin.setSimpleFilter('revSearch', this.value)">
         </div>
         <div class="toolbar-group">
-          <a href="../index.html#reviews" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">View on Site &nearr;</a>
+          <span class="cell-sub" style="margin-right:4px;">Private — Admin Only</span>
           <button type="button" class="btn btn-primary" onclick="AAAdmin.openReviewModal()">+ Add Review</button>
         </div>
       </div>

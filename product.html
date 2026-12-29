@@ -114,7 +114,6 @@
               <div class="product-meta-line" style="justify-content:flex-start; gap:12px;">
                 <span>${esc(prod.category || 'Skincare')}</span>
                 ${prod.size ? `<span class="product-size">&middot; ${esc(prod.size)}</span>` : ''}
-                ${prod.sku ? `<span class="product-size tabular">&middot; SKU ${esc(prod.sku)}</span>` : ''}
               </div>
 
               <h1 class="pdp-title">${esc(prod.name)}</h1>
@@ -168,12 +167,11 @@
                 </div>
                 <div class="pdp-spec-block" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
                   <div>
-                    <h3 style="margin-bottom:2px;">Customer Reviews</h3>
-                    <p style="margin:0; font-size:13px;" id="pdpReviewSummary">Verified ratings from clinic patients &amp; online buyers.</p>
+                    <h3 style="margin-bottom:2px;">Share Your Feedback</h3>
+                    <p style="margin:0; font-size:13px;">Reviews are shared privately with Dr. Maryum Qazi&rsquo;s clinic team.</p>
                   </div>
                   <button type="button" class="btn btn-outline btn-sm" id="pdpWriteReviewBtn">Write a Review</button>
                 </div>
-                <div id="pdpReviewList" style="display:flex; flex-direction:column; gap:10px;"></div>
               </div>
             </div>
           </div>
@@ -243,35 +241,6 @@
             window.AAUserProfile.startReview('product', prod.name);
           }
         });
-
-        const pdpRevList = document.getElementById('pdpReviewList');
-        const pdpRevSum = document.getElementById('pdpReviewSummary');
-        if (pdpRevList && window.ClinicDB.getReviews) {
-          const allRev = window.ClinicDB.getReviews(true);
-          const matched = allRev.filter(function (r) {
-            return r.type === 'product' && String(r.target || '').toLowerCase() === String(prod.name || '').toLowerCase();
-          });
-          if (pdpRevSum) {
-            if (matched.length) {
-              const avg = (matched.reduce(function (s, r) { return s + Number(r.rating || 5); }, 0) / matched.length).toFixed(1);
-              pdpRevSum.textContent = `${avg} / 5 average from ${matched.length} verified review${matched.length > 1 ? 's' : ''}.`;
-            } else {
-              pdpRevSum.textContent = 'No reviews for this product yet. Be the first to share your feedback.';
-            }
-          }
-          pdpRevList.innerHTML = matched.slice(0, 4).map(function (r) {
-            const stars = '★'.repeat(Math.max(1, Math.min(5, Number(r.rating || 5)))) + '☆'.repeat(5 - Math.max(1, Math.min(5, Number(r.rating || 5))));
-            return `
-              <div style="padding:12px 14px; background:rgba(255,255,255,0.72); border:1px solid var(--border-subtle); font-size:13.5px;">
-                <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px;">
-                  <strong style="color:var(--ink-navy);">${esc(r.name)}</strong>
-                  <span style="color:#B89242; letter-spacing:1px;">${stars}</span>
-                </div>
-                <p style="margin:0; color:var(--ink-body); line-height:1.55;">${esc(r.comment)}</p>
-              </div>
-            `;
-          }).join('');
-        }
 
         // Hussnain-style Thumbnail Switching + Desktop 2.1x Hover-to-Zoom
         const mainWrap = document.getElementById('pdpMainImageWrap');

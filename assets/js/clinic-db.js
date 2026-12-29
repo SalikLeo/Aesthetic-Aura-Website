@@ -486,7 +486,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 1,
         "slug": "soleil-defence-sunscreen",
-        "sku": "SK-SUN-01",
         "name": "Soleil De'fence Sunscreen SPF 50 PA+++",
         "category": "Sun Protection",
         "product_type": "simple",
@@ -538,7 +537,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 2,
         "slug": "spotless-glow-serum",
-        "sku": "SK-SER-02",
         "name": "Spotless Glow Serum",
         "category": "Serums",
         "product_type": "simple",
@@ -580,7 +578,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 3,
         "slug": "ceramide-peptide-barrier-repair-cream",
-        "sku": "SK-BAR-03",
         "name": "Ceramide + Peptide Barrier Repair Cream",
         "category": "Barrier Care",
         "product_type": "simple",
@@ -621,7 +618,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 4,
         "slug": "aura-clarifying-sa-cleanser",
-        "sku": "SK-CLN-04",
         "name": "Aura Clarifying SA Cleanser",
         "category": "Cleansers",
         "product_type": "simple",
@@ -658,7 +654,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 5,
         "slug": "signature-skincare-set",
-        "sku": "SK-SET-05",
         "name": "Signature Skincare Set",
         "category": "Sets & Duos",
         "product_type": "simple",
@@ -692,7 +687,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 6,
         "slug": "acne-control-trio",
-        "sku": "SK-SET-06",
         "name": "Acne Control Trio",
         "category": "Sets & Duos",
         "product_type": "simple",
@@ -725,7 +719,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 7,
         "slug": "glow-duo",
-        "sku": "SK-DUO-07",
         "name": "Glow Duo",
         "category": "Sets & Duos",
         "product_type": "simple",
@@ -766,7 +759,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 8,
         "slug": "spf-stock-up-duo",
-        "sku": "SK-DUO-08",
         "name": "SPF Stock-Up Duo",
         "category": "Sets & Duos",
         "product_type": "simple",
@@ -799,7 +791,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 9,
         "slug": "ceramide-duo-pack",
-        "sku": "SK-DUO-09",
         "name": "Ceramide Duo Pack",
         "category": "Sets & Duos",
         "product_type": "simple",
@@ -832,7 +823,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 10,
         "slug": "aura-duo-pack",
-        "sku": "SK-DUO-10",
         "name": "Aura Duo Pack",
         "category": "Sets & Duos",
         "product_type": "simple",
@@ -865,7 +855,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 11,
         "slug": "spotless-glow-bundle",
-        "sku": "SK-DUO-11",
         "name": "Spotless Glow Bundle",
         "category": "Sets & Duos",
         "product_type": "simple",
@@ -898,7 +887,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 12,
         "slug": "soleil-defence-spf-50-travel-mini-10ml",
-        "sku": "SK-MIN-12",
         "name": "Soleil Defence SPF 50 – Travel Mini",
         "category": "Minis & Travel",
         "product_type": "simple",
@@ -933,7 +921,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 13,
         "slug": "ceramide-peptide-cream-mini",
-        "sku": "SK-MIN-13",
         "name": "Ceramide + Peptide Cream Mini",
         "category": "Minis & Travel",
         "product_type": "simple",
@@ -974,7 +961,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 14,
         "slug": "spotless-glow-serum-mini",
-        "sku": "SK-MIN-14",
         "name": "Spotless Glow Serum Mini",
         "category": "Minis & Travel",
         "product_type": "simple",
@@ -1006,7 +992,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       {
         "id": 15,
         "slug": "aura-sa-cleanser-mini",
-        "sku": "500",
         "name": "Aura SA Cleanser Mini",
         "category": "Minis & Travel",
         "product_type": "simple",
@@ -1171,7 +1156,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
     const inTwoDays = offsetDateISO(2);
     const now = new Date().toISOString();
     return {
-      version: 8,
+      version: 9,
       updatedAt: now,
       nextIds: {
         patients: 4,
@@ -1502,6 +1487,12 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
               }
             });
             parsed.version = 8;
+            migrated = true;
+          }
+          // Migration v9: remove legacy SKU field from all products
+          if ((parsed.version || 1) < 9) {
+            (parsed.products || []).forEach(function (prod) { if (prod && 'sku' in prod) delete prod.sku; });
+            parsed.version = 9;
             migrated = true;
           }
           if (!Array.isArray(parsed.expense_categories) || !parsed.expense_categories.length) {
@@ -2007,7 +1998,6 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       const record = {
         id: id,
         slug: cleanSlug,
-        sku: String(data.sku || `AA-PRD-${String(id).padStart(2, '0')}`).trim(),
         name: cleanName,
         category: String(data.category || 'Skincare').trim(),
         product_type: useVariants ? 'variable' : 'simple',

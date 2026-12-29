@@ -444,8 +444,11 @@
       return;
     }
 
-    // Reviews Tab
-    const reviews = window.ClinicDB && window.ClinicDB.getReviews ? window.ClinicDB.getReviews(true) : [];
+    // Reviews Tab — private feedback submitted directly to clinic admin (never exposes all customers' reviews)
+    const currentEmail = String(prof.email || (user && user.email) || '').trim().toLowerCase();
+    const myReviews = (currentEmail && window.ClinicDB && window.ClinicDB.getReviews)
+      ? window.ClinicDB.getReviews(false).filter(function (r) { return String(r.email || '').trim().toLowerCase() === currentEmail; })
+      : [];
     const products = window.ClinicDB && window.ClinicDB.getProducts ? window.ClinicDB.getProducts(true) : [];
     const services = window.ClinicDB && window.ClinicDB.getServices ? window.ClinicDB.getServices(true) : [];
 
@@ -488,19 +491,19 @@
       </form>
 
       <div style="margin-top:22px;">
-        <h3 class="aa-pf-heading">Recent Patient &amp; Customer Reviews (${reviews.length})</h3>
-        ${reviews.slice(0, 6).map(function (r) {
+        <h3 class="aa-pf-heading">Your Submitted Reviews (${myReviews.length})</h3>
+        ${myReviews.length ? myReviews.map(function (r) {
           return `
             <div class="aa-review-card">
               <div class="aa-history-top">
-                <strong>${esc(r.name)}</strong>
+                <strong>${esc(r.target)}</strong>
                 <span class="aa-stars-gold">${starsHtml(r.rating)}</span>
               </div>
-              <div class="aa-review-tag">${esc(r.target)} &middot; ${fmtDate(r.date)}</div>
+              <div class="aa-review-tag">${fmtDate(r.date)}</div>
               <p class="aa-review-text">${esc(r.comment)}</p>
             </div>
           `;
-        }).join('')}
+        }).join('') : `<p class="aa-muted-line">Reviews are sent privately to our clinic team and are not displayed publicly.</p>`}
       </div>
     `;
 
@@ -566,24 +569,6 @@
     }
   }
 
-  function renderPublicReviewsStrip() {
-    const mount = document.getElementById('homeReviewsGrid');
-    if (!mount || !window.ClinicDB || !window.ClinicDB.getReviews) return;
-    const reviews = window.ClinicDB.getReviews(true).slice(0, 3);
-    mount.innerHTML = reviews.map(function (r) {
-      return `
-        <article class="public-review-card">
-          <div class="aa-stars-gold" aria-label="${r.rating} out of 5 stars">${starsHtml(r.rating)}</div>
-          <p class="public-review-quote">&ldquo;${esc(r.comment)}&rdquo;</p>
-          <div class="public-review-meta">
-            <strong>${esc(r.name)}</strong>
-            <span>${esc(r.target)}</span>
-          </div>
-        </article>
-      `;
-    }).join('');
-  }
-
   window.AAUserProfile = {
     open: openProfileModal,
     close: closeProfileModal,
@@ -594,13 +579,11 @@
     getStoredProfile: getStoredProfile,
     updateHeaderUserButton: updateHeaderUserButton,
     prefillSiteForms: prefillSiteForms,
-    renderPublicReviewsStrip: renderPublicReviewsStrip,
   };
 
   function initProfileOnReady() {
     updateHeaderUserButton();
     prefillSiteForms();
-    renderPublicReviewsStrip();
   }
 
   if (document.readyState === 'loading') {
@@ -609,7 +592,6 @@
     initProfileOnReady();
   }
   window.addEventListener('aa-db-update', function () {
-    renderPublicReviewsStrip();
     const modal = document.getElementById('aaProfileModal');
     if (modal && modal.classList.contains('open')) renderModalBody();
   });
