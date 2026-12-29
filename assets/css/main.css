@@ -2397,11 +2397,36 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   letter-spacing: 0.08em;
   line-height: 0.85;
   text-align: center;
-  color: rgba(255, 255, 255, 0.045);
   white-space: nowrap;
   user-select: none;
   pointer-events: none;
   margin: -12px 0 -22px;
+  color: rgba(255, 255, 255, 0.055);
+  background-image: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.045) 0%,
+    rgba(255, 255, 255, 0.05) 36%,
+    rgba(223, 190, 116, 0.24) 47%,
+    rgba(255, 248, 232, 0.34) 50%,
+    rgba(223, 190, 116, 0.22) 53%,
+    rgba(255, 255, 255, 0.05) 64%,
+    rgba(255, 255, 255, 0.045) 100%
+  );
+  background-size: 240% 100%;
+  background-position: 130% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: footerWatermarkGlow 7.5s ease-in-out infinite;
+}
+
+@keyframes footerWatermarkGlow {
+  0% {
+    background-position: 130% 0;
+  }
+  100% {
+    background-position: -130% 0;
+  }
 }
 
 .footer-bottom-wrap {
