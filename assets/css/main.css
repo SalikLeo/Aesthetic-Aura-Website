@@ -3838,20 +3838,21 @@ p:last-child {
 /* Interactive Morphic-Style Minimal Vertical Face Comparison Slider */
 .skin-compare-grid {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 64px;
+  grid-template-columns: minmax(440px, 560px) 1fr;
+  gap: 56px;
   align-items: center;
 }
 
 .skin-compare-col {
-  width: min(410px, 100%);
+  width: 100%;
+  max-width: 560px;
   margin: 0 auto;
 }
 
 .skin-compare-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 9 / 14;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
   border: 1px solid var(--border-hairline);
   box-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.22);
@@ -3868,7 +3869,7 @@ p:last-child {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center center;
+  object-position: center 26%;
   pointer-events: none;
   -webkit-user-drag: none;
 }
