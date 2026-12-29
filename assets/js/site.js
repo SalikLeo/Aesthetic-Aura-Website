@@ -329,10 +329,16 @@
                 <div class="footer-eyebrow">WAH CANTT CLINIC &middot; LED BY DR. MARYUM QAZI</div>
                 <div class="footer-statement">Clinical Dermatology, Naturally Refined.</div>
               </div>
-              <a href="treatments.html" class="footer-pill-cta">
-                <span>Explore Treatments</span>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-              </a>
+              <div class="footer-top-actions">
+                <a href="treatments.html" class="footer-pill-cta">
+                  <span>Explore Treatments</span>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </a>
+                <a href="shop.html" class="footer-pill-cta footer-pill-cta-gold">
+                  <span>Explore Products</span>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </a>
+              </div>
             </div>
 
             <!-- Main 4-Column Architectural Grid -->
