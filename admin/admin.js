@@ -23,6 +23,7 @@
     view: 'dashboard',
     showFigures: true,
     dashPeriod: 'Monthly',
+    dashCustom: { start: DB.todayISO(), end: DB.todayISO() },
     dashBookingTab: 'Today',
     appPeriod: 'Today',
     appStatus: 'all',
@@ -595,16 +596,17 @@
   // =========================================================================
   function renderDashboard() {
     const period = state.dashPeriod;
+    const customRange = state.dashCustom;
     const invoices = DB.getInvoices().filter(function (i) {
-      return i.status === 'paid' && DB.matchesPeriod(i.date, period);
+      return i.status === 'paid' && DB.matchesPeriod(i.date, period, customRange);
     });
     const allOrders = DB.getOrders ? DB.getOrders() : [];
     const periodPaidOrders = allOrders.filter(function (o) {
-      return o.status !== 'cancelled' && (o.payment_status === 'paid' || o.status === 'delivered') && DB.matchesPeriod(o.date, period);
+      return o.status !== 'cancelled' && (o.payment_status === 'paid' || o.status === 'delivered') && DB.matchesPeriod(o.date, period, customRange);
     });
     const pendingOrdersCount = allOrders.filter(function (o) { return o.status === 'pending'; }).length;
     const expenses = DB.getExpenses().filter(function (e) {
-      return DB.matchesPeriod(e.date, period);
+      return DB.matchesPeriod(e.date, period, customRange);
     });
     const allPatients = DB.getPatients();
     const allApps = DB.getAppointments();
@@ -655,9 +657,13 @@
       return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
     }).slice(0, 12);
 
-    const periodBtns = ['Daily', 'Weekly', 'Monthly', 'Annual', 'All'].map(function (p) {
+    const periodBtns = ['Daily', 'Weekly', 'Monthly', 'Annual', 'All', 'Custom'].map(function (p) {
       return `<button type="button" class="seg-btn ${period === p ? 'active' : ''}" onclick="AAAdmin.setDashPeriod('${p}')">${p}</button>`;
     }).join('');
+
+    const periodLabel = (period === 'Custom' && customRange && customRange.start && customRange.end)
+      ? `${fmtDate(customRange.start)} – ${fmtDate(customRange.end)}`
+      : period;
 
     const bookingTabs = [
       { id: 'Today', label: "Today's", count: todayCount },
@@ -672,6 +678,18 @@
       <div class="toolbar">
         <div class="toolbar-group">
           <div class="segmented">${periodBtns}</div>
+          ${period === 'Custom' ? `
+            <div class="dash-custom-range">
+              <label class="dash-date-field">
+                <span>From</span>
+                <input type="date" id="dashCustomStart" class="input tabular" value="${esc(customRange.start || '')}" onchange="AAAdmin.setDashCustom('start', this.value)">
+              </label>
+              <label class="dash-date-field">
+                <span>To</span>
+                <input type="date" id="dashCustomEnd" class="input tabular" value="${esc(customRange.end || '')}" onchange="AAAdmin.setDashCustom('end', this.value)">
+              </label>
+            </div>
+          ` : ''}
         </div>
         <div class="toolbar-group">
           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleFigures()">
@@ -686,22 +704,22 @@
 
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">Gross Sales (${period})</div>
+          <div class="kpi-label">Gross Sales (${esc(periodLabel)})</div>
           <div class="kpi-value">${maskAmt(grossSales)}</div>
           <div class="kpi-sub tabular">${invoices.length} invoices &middot; ${periodPaidOrders.length} shop orders</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Online Shop Sales (${period})</div>
+          <div class="kpi-label">Online Shop Sales (${esc(periodLabel)})</div>
           <div class="kpi-value gold">${maskAmt(shopSales)}</div>
           <div class="kpi-sub tabular">${pendingOrdersCount} pending order${pendingOrdersCount === 1 ? '' : 's'} to fulfill</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Expenses (${period})</div>
+          <div class="kpi-label">Expenses (${esc(periodLabel)})</div>
           <div class="kpi-value danger">${maskAmt(totalExpenses)}</div>
           <div class="kpi-sub tabular">${expenses.length} recorded expense${expenses.length === 1 ? '' : 's'}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Net Profit (${period})</div>
+          <div class="kpi-label">Net Profit (${esc(periodLabel)})</div>
           <div class="kpi-value ${netProfit >= 0 ? 'success' : 'danger'}">${maskAmt(netProfit)}</div>
           <div class="kpi-sub">Clinic + Shop − Discounts − Expenses</div>
         </div>
@@ -721,11 +739,11 @@
           <div class="kpi-value gold">${pendingWeb}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Top Service (${period})</div>
+          <div class="kpi-label">Top Service (${esc(periodLabel)})</div>
           <div class="kpi-value" style="font-size:14px; padding-top:4px;">${esc(topEntry(servMap))}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Items Billed (${period})</div>
+          <div class="kpi-label">Items Billed (${esc(periodLabel)})</div>
           <div class="kpi-value">${totalItemsSold}</div>
         </div>
       </div>
@@ -4052,6 +4070,15 @@
     closeModal: closeModal,
     toggleFigures: function () { state.showFigures = !state.showFigures; render(); },
     setDashPeriod: function (p) { state.dashPeriod = p; render(); },
+    setDashCustom: function (k, v) {
+      if (!v) return;
+      state.dashCustom[k] = v;
+      if (state.dashCustom.start && state.dashCustom.end && state.dashCustom.start > state.dashCustom.end) {
+        if (k === 'start') state.dashCustom.end = v;
+        else state.dashCustom.start = v;
+      }
+      render();
+    },
     setAppFilter: function (k, v) { state[k] = v; render(); },
     setPatFilter: function (k, v) { state[k] = v; render(); },
     setSessFilter: function (k, v) { state[k] = v; render(); },
