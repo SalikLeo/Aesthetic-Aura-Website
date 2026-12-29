@@ -1176,6 +1176,44 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   white-space: nowrap;
 }
 
+.ms-hero-line-top .rb-blur-word {
+  font-weight: 500;
+  -webkit-text-stroke: 0.55px rgba(15, 32, 60, 0.36);
+  color: transparent;
+  background-image: linear-gradient(
+    112deg,
+    #0F203C 0%,
+    #0F203C 34%,
+    #8C6720 45%,
+    #DFBE74 50%,
+    #8C6720 55%,
+    #0F203C 66%,
+    #0F203C 100%
+  );
+  background-size: 260% 100%;
+  background-position: 140% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation:
+    rbBlurIn 0.78s var(--ease-out) var(--rb-delay, 0s) both,
+    heroTitleShimmer 6.6s ease-in-out 1.05s infinite;
+  contain: layout style;
+}
+
+.ms-hero.is-offscreen .ms-hero-line-top .rb-blur-word {
+  animation-play-state: paused, paused;
+}
+
+@keyframes heroTitleShimmer {
+  0% {
+    background-position: 140% 0;
+  }
+  100% {
+    background-position: -140% 0;
+  }
+}
+
 .ms-hero-line-sub {
   white-space: nowrap;
 }
@@ -1190,7 +1228,7 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   display: inline-block;
   margin-right: 0.22em;
   animation: rbBlurIn 0.78s var(--ease-out) var(--rb-delay, 0s) both;
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
 }
 
 .rb-blur-word:last-child {
@@ -2344,6 +2382,7 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   padding: 64px 0 28px;
   position: relative;
   overflow: hidden;
+  contain: layout paint style;
   border-top: 1px solid rgba(223, 190, 116, 0.22);
 }
 
@@ -2356,6 +2395,7 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   background: radial-gradient(circle, rgba(223, 190, 116, 0.14) 0%, rgba(223, 190, 116, 0) 68%);
   pointer-events: none;
   z-index: 0;
+  transform: translateZ(0);
 }
 
 .footer-inner,
@@ -2618,43 +2658,55 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.45);
 }
 
+/* GPU-composited footer watermark sheen: static clipPath + transform-only rect = zero repaint lag */
 .footer-watermark {
   position: relative;
   z-index: 1;
-  font-family: var(--font-display);
-  font-size: clamp(2.8rem, 11.2vw, 9.8rem);
-  letter-spacing: 0.08em;
-  line-height: 0.85;
-  text-align: center;
-  white-space: nowrap;
+  width: 100%;
+  max-width: 1520px;
+  margin: -10px auto -18px;
+  padding: 0 12px;
   user-select: none;
   pointer-events: none;
-  margin: -12px 0 -22px;
-  color: rgba(255, 255, 255, 0.055);
-  background-image: linear-gradient(
-    110deg,
-    rgba(255, 255, 255, 0.045) 0%,
-    rgba(255, 255, 255, 0.05) 36%,
-    rgba(223, 190, 116, 0.24) 47%,
-    rgba(255, 248, 232, 0.34) 50%,
-    rgba(223, 190, 116, 0.22) 53%,
-    rgba(255, 255, 255, 0.05) 64%,
-    rgba(255, 255, 255, 0.045) 100%
-  );
-  background-size: 240% 100%;
-  background-position: 130% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: footerWatermarkGlow 7.5s ease-in-out infinite;
+  overflow: hidden;
+  contain: layout paint style;
 }
 
-@keyframes footerWatermarkGlow {
+.footer-watermark-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+
+.footer-watermark-sheen {
+  transform: translate3d(-660px, 0, 0);
+  will-change: transform;
+  animation: footerWatermarkSlide 7.2s ease-in-out infinite;
+}
+
+.site-footer.is-offscreen .footer-watermark-sheen {
+  animation-play-state: paused;
+}
+
+@keyframes footerWatermarkSlide {
   0% {
-    background-position: 130% 0;
+    transform: translate3d(-660px, 0, 0);
   }
   100% {
-    background-position: -130% 0;
+    transform: translate3d(1480px, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-hero-line-top .rb-blur-word {
+    background-image: none;
+    -webkit-text-fill-color: var(--ink-navy);
+    color: var(--ink-navy);
+    animation: none;
+  }
+  .footer-watermark-sheen {
+    display: none;
   }
 }
 
@@ -2671,6 +2723,12 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   flex-wrap: wrap;
   font-size: 13px;
   color: #94A3B8;
+}
+
+@media (min-width: 961px) {
+  .footer-bottom {
+    padding-right: 76px;
+  }
 }
 
 .footer-bottom-links {
@@ -2712,8 +2770,8 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
     padding-bottom: 34px;
   }
   .footer-watermark {
-    font-size: 10vw;
-    margin: 0 0 -10px;
+    margin: 2px auto -8px;
+    padding: 0 6px;
   }
   .footer-bottom {
     flex-direction: column;

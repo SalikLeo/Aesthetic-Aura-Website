@@ -478,8 +478,27 @@
             </div>
           </div>
 
-          <!-- Monumental Translucent Watermark Word -->
-          <div class="footer-watermark" aria-hidden="true">AESTHETIC AURA</div>
+          <!-- Monumental GPU-Composited Translucent Watermark Word -->
+          <div class="footer-watermark" aria-hidden="true">
+            <svg class="footer-watermark-svg" viewBox="0 0 1440 164" preserveAspectRatio="xMidYMid meet" role="presentation" aria-hidden="true">
+              <defs>
+                <linearGradient id="aaFooterSheenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#DFBE74" stop-opacity="0"/>
+                  <stop offset="36%" stop-color="#DFBE74" stop-opacity="0.24"/>
+                  <stop offset="50%" stop-color="#FFF8E8" stop-opacity="0.40"/>
+                  <stop offset="64%" stop-color="#DFBE74" stop-opacity="0.24"/>
+                  <stop offset="100%" stop-color="#DFBE74" stop-opacity="0"/>
+                </linearGradient>
+                <clipPath id="aaFooterTextClip">
+                  <text x="720" y="132" text-anchor="middle" font-family="Marcellus, Georgia, serif" font-size="132" letter-spacing="10">AESTHETIC AURA</text>
+                </clipPath>
+              </defs>
+              <g clip-path="url(#aaFooterTextClip)">
+                <rect x="0" y="0" width="1440" height="164" fill="rgba(255,255,255,0.068)"/>
+                <rect class="footer-watermark-sheen" x="0" y="0" width="620" height="164" fill="url(#aaFooterSheenGrad)"/>
+              </g>
+            </svg>
+          </div>
 
           <div class="site-container footer-bottom-wrap">
             <div class="footer-bottom">
@@ -493,6 +512,22 @@
           </div>
         </footer>
       `;
+    }
+
+    // Pause continuous glow animations when hero/footer are offscreen to save GPU/battery
+    if ('IntersectionObserver' in window) {
+      const sheenTargets = [
+        document.getElementById('msHero'),
+        document.querySelector('.site-footer'),
+      ].filter(Boolean);
+      if (sheenTargets.length) {
+        const io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            entry.target.classList.toggle('is-offscreen', !entry.isIntersecting);
+          });
+        }, { rootMargin: '120px 0px' });
+        sheenTargets.forEach(function (el) { io.observe(el); });
+      }
     }
   }
 
