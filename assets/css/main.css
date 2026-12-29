@@ -721,34 +721,10 @@ p:last-child {
   left: 145%;
 }
 
-/* Flush Architectural Champagne Arrow Compartment inside Hero Primary Button */
+/* Hero Primary Button Sizing */
 .btn-hero-lux {
   min-height: 52px;
-  padding: 0 0 0 28px;
-  gap: 20px;
-}
-
-.btn-arrow-chip {
-  width: 48px;
-  height: 50px;
-  border-radius: 0;
-  background: rgba(223, 190, 116, 0.12);
-  border-left: 1px solid rgba(223, 190, 116, 0.34);
-  color: #DFBE74;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: background-color 0.26s var(--ease-out), color 0.26s var(--ease-out);
-}
-
-.btn-primary:hover .btn-arrow-chip {
-  background: #DFBE74;
-  color: #0B182E;
-}
-
-.btn-primary:hover .btn-arrow-chip svg {
-  transform: translateX(3px);
+  padding: 0 28px;
 }
 
 .btn-primary svg {
@@ -2271,7 +2247,7 @@ p:last-child {
   }
   .ms-hero-actions {
     display: grid;
-    grid-template-columns: 1.25fr 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
     margin-top: 4px;
     width: 100%;
@@ -2283,14 +2259,7 @@ p:last-child {
     padding: 0 10px;
     font-size: 10.5px;
     letter-spacing: 0.08em;
-  }
-  .ms-hero-actions .btn-hero-lux {
-    padding: 0 0 0 12px;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .ms-hero-actions .btn-hero-lux .btn-arrow-chip {
-    width: 36px;
+    justify-content: center;
   }
   .ms-hero-media {
     width: 100%;
