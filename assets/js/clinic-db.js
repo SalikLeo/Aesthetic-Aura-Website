@@ -908,6 +908,9 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
       reviews: defaultReviews(),
       expense_categories: ['General', 'Rent', 'Utility', 'Salary', 'Supplies', 'Marketing'],
       employee_roles: ['Doctor', 'Receptionist', 'Nurse', 'Laser Technician', 'Manager', 'Accountant'],
+      product_categories: ['Serums', 'Sunscreen', 'Moisturizer', 'Cleansers', 'Aftercare', 'Anti-Aging', 'Treatments', 'Beauty & Care'],
+      service_departments: ['Clinical Dermatology', 'Laser Treatments', 'Facials & Glow', 'Skin Rejuvenation', 'Hair Restoration', 'Injectables'],
+      blog_categories: ['Clinical Dermatology', 'Laser Treatments', 'Facials & Glow', 'Skin & Hair Restoration', 'Barrier & Skincare', 'Injectables'],
       patients: [
         {
           id: 1,
@@ -1203,6 +1206,21 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           }
           if (!Array.isArray(parsed.employee_roles) || !parsed.employee_roles.length) {
             parsed.employee_roles = ['Doctor', 'Receptionist', 'Nurse', 'Laser Technician', 'Manager', 'Accountant'];
+          }
+          if (!Array.isArray(parsed.product_categories) || !parsed.product_categories.length) {
+            parsed.product_categories = ['Serums', 'Sunscreen', 'Moisturizer', 'Cleansers', 'Aftercare', 'Anti-Aging', 'Treatments', 'Beauty & Care'];
+            (parsed.products || []).forEach(function (p) { if (p && p.category && !parsed.product_categories.includes(p.category)) parsed.product_categories.push(p.category); });
+            migrated = true;
+          }
+          if (!Array.isArray(parsed.service_departments) || !parsed.service_departments.length) {
+            parsed.service_departments = ['Clinical Dermatology', 'Laser Treatments', 'Facials & Glow', 'Skin Rejuvenation', 'Hair Restoration', 'Injectables'];
+            (parsed.services || []).forEach(function (s) { if (s && s.department && !parsed.service_departments.includes(s.department)) parsed.service_departments.push(s.department); });
+            migrated = true;
+          }
+          if (!Array.isArray(parsed.blog_categories) || !parsed.blog_categories.length) {
+            parsed.blog_categories = ['Clinical Dermatology', 'Laser Treatments', 'Facials & Glow', 'Skin & Hair Restoration', 'Barrier & Skincare', 'Injectables'];
+            (parsed.blogs || []).forEach(function (b) { if (b && b.category && !parsed.blog_categories.includes(b.category)) parsed.blog_categories.push(b.category); });
+            migrated = true;
           }
           if (migrated) saveState(parsed, true);
           return parsed;
@@ -2514,6 +2532,84 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
     deleteExpenseCategory: function (name) {
       const state = loadState();
       state.expense_categories = state.expense_categories.filter(function (c) { return c !== name; });
+      saveState(state);
+    },
+
+    // ── Managed Categories API (Products, Services/Treatments, Blogs) ──
+    getCategories: function (kind) {
+      const state = loadState();
+      const cfg = kind === 'service'
+        ? { listKey: 'service_departments', itemKey: 'services', field: 'department', fallback: ['Clinical Dermatology', 'Laser Treatments', 'Facials & Glow', 'Skin Rejuvenation', 'Hair Restoration', 'Injectables'] }
+        : kind === 'blog'
+          ? { listKey: 'blog_categories', itemKey: 'blogs', field: 'category', fallback: ['Clinical Dermatology', 'Laser Treatments', 'Facials & Glow', 'Skin & Hair Restoration', 'Barrier & Skincare', 'Injectables'] }
+          : { listKey: 'product_categories', itemKey: 'products', field: 'category', fallback: ['Serums', 'Sunscreen', 'Moisturizer', 'Cleansers', 'Aftercare', 'Anti-Aging', 'Treatments', 'Beauty & Care'] };
+      const list = Array.isArray(state[cfg.listKey]) ? state[cfg.listKey].slice() : cfg.fallback.slice();
+      (state[cfg.itemKey] || []).forEach(function (item) {
+        const v = item && String(item[cfg.field] || '').trim();
+        if (v && !list.some(function (x) { return x.toLowerCase() === v.toLowerCase(); })) list.push(v);
+      });
+      return list;
+    },
+
+    countCategoryUsage: function (kind, name) {
+      const state = loadState();
+      const target = String(name || '').trim().toLowerCase();
+      const itemKey = kind === 'service' ? 'services' : (kind === 'blog' ? 'blogs' : 'products');
+      const field = kind === 'service' ? 'department' : 'category';
+      return (state[itemKey] || []).filter(function (item) {
+        return item && String(item[field] || '').trim().toLowerCase() === target;
+      }).length;
+    },
+
+    addCategory: function (kind, name) {
+      const clean = String(name || '').trim();
+      if (!clean) return false;
+      const state = loadState();
+      const listKey = kind === 'service' ? 'service_departments' : (kind === 'blog' ? 'blog_categories' : 'product_categories');
+      if (!Array.isArray(state[listKey])) state[listKey] = [];
+      if (state[listKey].some(function (x) { return String(x).toLowerCase() === clean.toLowerCase(); })) return false;
+      state[listKey].push(clean);
+      saveState(state);
+      return true;
+    },
+
+    renameCategory: function (kind, oldName, newName) {
+      const from = String(oldName || '').trim();
+      const to = String(newName || '').trim();
+      if (!from || !to || from === to) return 0;
+      const state = loadState();
+      const listKey = kind === 'service' ? 'service_departments' : (kind === 'blog' ? 'blog_categories' : 'product_categories');
+      const itemKey = kind === 'service' ? 'services' : (kind === 'blog' ? 'blogs' : 'products');
+      const field = kind === 'service' ? 'department' : 'category';
+      if (!Array.isArray(state[listKey])) state[listKey] = [];
+      const idx = state[listKey].findIndex(function (x) { return String(x).toLowerCase() === from.toLowerCase(); });
+      if (idx >= 0) state[listKey][idx] = to;
+      else if (!state[listKey].includes(to)) state[listKey].push(to);
+      // Remove duplicate if renaming onto an existing label
+      const seen = new Set();
+      state[listKey] = state[listKey].filter(function (x) {
+        const k = String(x).toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      let updated = 0;
+      (state[itemKey] || []).forEach(function (item) {
+        if (item && String(item[field] || '').trim().toLowerCase() === from.toLowerCase()) {
+          item[field] = to;
+          updated++;
+        }
+      });
+      saveState(state);
+      return updated;
+    },
+
+    deleteCategory: function (kind, name) {
+      const target = String(name || '').trim().toLowerCase();
+      const state = loadState();
+      const listKey = kind === 'service' ? 'service_departments' : (kind === 'blog' ? 'blog_categories' : 'product_categories');
+      if (!Array.isArray(state[listKey])) state[listKey] = [];
+      state[listKey] = state[listKey].filter(function (x) { return String(x).toLowerCase() !== target; });
       saveState(state);
     },
 

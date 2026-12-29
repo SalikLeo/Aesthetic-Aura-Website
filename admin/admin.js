@@ -31,6 +31,7 @@
     appSort: 'date-asc',
     blogSearch: '',
     blogStatus: 'all',
+    blogCat: 'All',
     blogDraftImage: 'assets/images/clinic-care.jpg',
     revStatus: 'all',
     revType: 'all',
@@ -59,6 +60,7 @@
     billSort: 'date-desc',
     billCustom: { start: DB.todayISO(), end: DB.todayISO() },
     servSearch: '',
+    servDept: 'All',
     servPrice: 'All',
     servSort: 'latest',
     prodSearch: '',
@@ -2095,6 +2097,7 @@
     });
 
     const filtered = services.filter(function (s) {
+      if (state.servDept !== 'All' && (s.department || '') !== state.servDept) return false;
       if (q && !s.name.toLowerCase().includes(q) && !(s.department || '').toLowerCase().includes(q)) return false;
       if (state.servPrice === 'under-5000' && s.cost >= 5000) return false;
       if (state.servPrice === '5000-10000' && (s.cost < 5000 || s.cost > 10000)) return false;
@@ -2109,6 +2112,7 @@
 
     const totalRev = Object.values(revMap).reduce(function (a, b) { return a + b; }, 0);
     const totalCount = Object.values(usageMap).reduce(function (a, b) { return a + b; }, 0);
+    const servCats = ['All'].concat(DB.getCategories ? DB.getCategories('service') : []);
 
     return `
       <div class="kpi-grid kpi-grid-3">
@@ -2120,6 +2124,11 @@
       <div class="toolbar">
         <div class="toolbar-group">
           <input type="search" class="input" placeholder="Search services..." value="${esc(state.servSearch)}" oninput="AAAdmin.setSimpleFilter('servSearch', this.value)">
+          <select class="select" onchange="AAAdmin.setSimpleFilter('servDept', this.value)">
+            ${servCats.map(function (c) {
+              return `<option value="${esc(c)}" ${state.servDept === c ? 'selected' : ''}>${esc(c === 'All' ? 'All Categories' : c)}</option>`;
+            }).join('')}
+          </select>
           <select class="select" onchange="AAAdmin.setSimpleFilter('servPrice', this.value)">
             <option value="All" ${state.servPrice === 'All' ? 'selected' : ''}>All Prices</option>
             <option value="under-5000" ${state.servPrice === 'under-5000' ? 'selected' : ''}>Under Rs. 5,000</option>
@@ -2133,7 +2142,10 @@
             <option value="price-desc" ${state.servSort === 'price-desc' ? 'selected' : ''}>Price High–Low</option>
           </select>
         </div>
-        <button type="button" class="btn btn-primary" onclick="AAAdmin.openServiceModal()">+ Add Service</button>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary" onclick="AAAdmin.openCategoriesModal('service')">Categories</button>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openServiceModal()">+ Add Service</button>
+        </div>
       </div>
 
       <div class="panel">
@@ -2184,10 +2196,10 @@
         <input type="hidden" name="id" value="${s ? s.id : ''}">
         <div class="field-grid">
           <div class="field full"><label>Service / Treatment Name *</label><input name="name" class="input" value="${esc(s ? s.name : '')}" required></div>
-          <div class="field"><label>Department</label>
+          <div class="field"><label>Department / Category</label>
             <select name="department" class="select">
-              ${['Clinical Dermatology', 'Laser Treatments', 'Facials & Glow', 'Skin Rejuvenation', 'Hair Restoration', 'Injectables'].map(function (dep) {
-                return `<option value="${dep}" ${(s ? s.department : 'Clinical Dermatology') === dep ? 'selected' : ''}>${dep}</option>`;
+              ${(DB.getCategories ? DB.getCategories('service') : ['Clinical Dermatology', 'Laser Treatments', 'Facials & Glow', 'Skin Rejuvenation', 'Hair Restoration', 'Injectables']).map(function (dep) {
+                return `<option value="${esc(dep)}" ${(s ? s.department : 'Clinical Dermatology') === dep ? 'selected' : ''}>${esc(dep)}</option>`;
               }).join('')}
             </select>
           </div>
@@ -2251,7 +2263,7 @@
     const sales = DB.getProductSalesSummary ? DB.getProductSalesSummary() : { byProduct: {}, posRevenue: 0, onlineRevenue: 0, totalRevenue: 0 };
     const q = state.prodSearch.trim().toLowerCase();
 
-    const categories = ['All'];
+    const categories = ['All'].concat(DB.getCategories ? DB.getCategories('product') : []);
     products.forEach(function (p) {
       if (p.category && !categories.includes(p.category)) categories.push(p.category);
     });
@@ -2322,6 +2334,7 @@
         </div>
         <div class="toolbar-group">
           <a href="../shop.html" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">View Public Shop &nearr;</a>
+          <button type="button" class="btn btn-secondary" onclick="AAAdmin.openCategoriesModal('product')">Categories</button>
           <button type="button" class="btn btn-primary" onclick="AAAdmin.openProductModal()">+ Add Product</button>
         </div>
       </div>
@@ -2460,8 +2473,8 @@
   function openProductModal(editId) {
     const p = editId ? DB.getProducts(false).find(function (x) { return Number(x.id) === Number(editId); }) : null;
     state.prodDraftImage = p ? (p.image || 'assets/images/shop/prod-serum-amber.jpg') : 'assets/images/shop/prod-serum-amber.jpg';
-    const categories = ['Serums', 'Sunscreen', 'Moisturizer', 'Cleansers', 'Aftercare', 'Anti-Aging', 'Treatments', 'Beauty & Care'];
-    const curCat = p ? (p.category || 'Serums') : 'Serums';
+    const categories = DB.getCategories ? DB.getCategories('product') : ['Serums', 'Sunscreen', 'Moisturizer', 'Cleansers', 'Aftercare', 'Anti-Aging', 'Treatments', 'Beauty & Care'];
+    const curCat = p ? (p.category || categories[0] || 'Serums') : (categories[0] || 'Serums');
     if (!categories.includes(curCat)) categories.unshift(curCat);
     const isVar = Boolean(p && p.product_type === 'variable' && Array.isArray(p.variants) && p.variants.length > 0);
     const badgePresets = ['Top Selling', 'Best Seller', 'Clinic Choice', 'Laser Safe', 'New Arrival', 'Oil Control'];
@@ -3358,6 +3371,45 @@
     `, `<button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Done</button>`, 'modal-sm');
   }
 
+  function openCategoriesModal(kind) {
+    const cfg = kind === 'service'
+      ? { title: 'Treatment / Service Categories', placeholder: 'Add category (e.g. Body Contouring)', hint: 'Used across Services & Treatments filters and the public menu.' }
+      : kind === 'blog'
+        ? { title: 'Blog Categories', placeholder: 'Add category (e.g. Acne Guides)', hint: 'Used across Blog filters and the article editor.' }
+        : { title: 'Product Categories', placeholder: 'Add category (e.g. Eye Care)', hint: 'Used across Products & Shop filters, editor dropdown, and storefront.' };
+    const cats = DB.getCategories ? DB.getCategories(kind) : [];
+
+    const rowsHtml = cats.length ? cats.map(function (c, idx) {
+      const count = DB.countCategoryUsage ? DB.countCategoryUsage(kind, c) : 0;
+      const safeC = String(c).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+      return `
+        <div style="display:flex; align-items:center; gap:8px; padding:9px 10px; border:1px solid var(--border); background:var(--bg-subtle); border-radius:6px;">
+          <input id="catRenameInp_${idx}" class="input" style="flex:1; min-width:0; height:34px; font-size:13px;" value="${esc(c)}" aria-label="Rename ${esc(c)}">
+          <span class="badge badge-neutral tabular" style="white-space:nowrap;">${count} ${count === 1 ? 'item' : 'items'}</span>
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.renameManagedCat('${kind}', '${safeC}', 'catRenameInp_${idx}')">Save</button>
+          <button type="button" class="btn-icon danger" title="Delete ${esc(c)}" onclick="AAAdmin.deleteManagedCat('${kind}', '${safeC}', ${count})">&times;</button>
+        </div>
+      `;
+    }).join('') : `<div class="cell-sub" style="padding:12px 0;">No categories yet. Add one above.</div>`;
+
+    openModal(cfg.title, `
+      <p style="margin:0 0 12px; font-size:12.5px; color:var(--ink-muted);">${cfg.hint}</p>
+      <div style="display:flex; gap:8px; margin-bottom:16px;">
+        <input id="newManagedCatInput" class="input" style="flex:1;" placeholder="${esc(cfg.placeholder)}">
+        <button type="button" class="btn btn-primary" onclick="AAAdmin.addManagedCat('${kind}')">Add</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; max-height:340px; overflow-y:auto;">
+        ${rowsHtml}
+      </div>
+    `, `<button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Done</button>`);
+    const newInp = document.getElementById('newManagedCatInput');
+    if (newInp) {
+      newInp.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); window.AAAdmin.addManagedCat(kind); }
+      });
+    }
+  }
+
   // =========================================================================
   // 11. FINANCIAL REPORTS VIEW
   // =========================================================================
@@ -3503,8 +3555,11 @@
     const publishedCount = posts.filter(function (p) { return p.status !== 'draft'; }).length;
     const draftCount = posts.length - publishedCount;
 
+    const blogCats = ['All'].concat(DB.getCategories ? DB.getCategories('blog') : []);
+
     const filtered = posts.filter(function (p) {
       if (state.blogStatus !== 'all' && (p.status || 'published') !== state.blogStatus) return false;
+      if (state.blogCat !== 'All' && (p.category || '') !== state.blogCat) return false;
       if (q && !p.title.toLowerCase().includes(q) && !(p.category || '').toLowerCase().includes(q)) return false;
       return true;
     });
@@ -3523,10 +3578,16 @@
             <button type="button" class="seg-btn ${state.blogStatus === 'published' ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('blogStatus','published')">Published (${publishedCount})</button>
             <button type="button" class="seg-btn ${state.blogStatus === 'draft' ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('blogStatus','draft')">Drafts (${draftCount})</button>
           </div>
+          <select class="select" onchange="AAAdmin.setSimpleFilter('blogCat', this.value)">
+            ${blogCats.map(function (c) {
+              return `<option value="${esc(c)}" ${state.blogCat === c ? 'selected' : ''}>${esc(c === 'All' ? 'All Categories' : c)}</option>`;
+            }).join('')}
+          </select>
           <input type="search" class="input" placeholder="Search title or category..." value="${esc(state.blogSearch)}" oninput="AAAdmin.setSimpleFilter('blogSearch', this.value)">
         </div>
         <div class="toolbar-group">
           <a href="../blog.html" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">View Public Blog &nearr;</a>
+          <button type="button" class="btn btn-secondary" onclick="AAAdmin.openCategoriesModal('blog')">Categories</button>
           <button type="button" class="btn btn-primary" onclick="AAAdmin.openBlogModal()">+ Add Blog Post</button>
         </div>
       </div>
@@ -3600,8 +3661,8 @@
           <div class="field">
             <label>Category</label>
             <select name="category" class="select">
-              ${['Clinical Dermatology', 'Laser Treatments', 'Facials & Glow', 'Skin & Hair Restoration', 'Barrier & Skincare', 'Injectables'].map(function (c) {
-                return `<option value="${c}" ${(p ? p.category : 'Clinical Dermatology') === c ? 'selected' : ''}>${c}</option>`;
+              ${(DB.getCategories ? DB.getCategories('blog') : ['Clinical Dermatology', 'Laser Treatments', 'Facials & Glow', 'Skin & Hair Restoration', 'Barrier & Skincare', 'Injectables']).map(function (c) {
+                return `<option value="${esc(c)}" ${(p ? p.category : 'Clinical Dermatology') === c ? 'selected' : ''}>${esc(c)}</option>`;
               }).join('')}
             </select>
           </div>
@@ -4517,6 +4578,63 @@
       });
     },
     openExpCatsModal: openExpCatsModal,
+    openCategoriesModal: openCategoriesModal,
+    addManagedCat: function (kind) {
+      const inp = document.getElementById('newManagedCatInput');
+      const name = inp ? inp.value.trim() : '';
+      if (!name) { toast('Enter a category name', 'error'); return; }
+      confirmAction({
+        title: 'Confirm Add Category',
+        message: `Add "${name}" to ${kind === 'service' ? 'treatment' : kind} categories?`,
+        confirmText: 'Add Category',
+      }, function () {
+        if (DB.addCategory(kind, name)) {
+          toast(`Category "${name}" added`, 'success');
+        } else {
+          toast('Category already exists', 'error');
+        }
+        openCategoriesModal(kind);
+        render();
+      });
+    },
+    renameManagedCat: function (kind, oldName, inputId) {
+      const inp = document.getElementById(inputId);
+      const newName = inp ? inp.value.trim() : '';
+      if (!newName) { toast('Category name cannot be empty', 'error'); return; }
+      if (newName === oldName) { toast('No changes made'); return; }
+      const count = DB.countCategoryUsage ? DB.countCategoryUsage(kind, oldName) : 0;
+      confirmAction({
+        title: 'Confirm Rename Category',
+        message: `Rename "${oldName}" to "${newName}"?`,
+        detail: count > 0 ? `${count} existing ${count === 1 ? 'item' : 'items'} will automatically move to "${newName}".` : '',
+        confirmText: 'Rename Category',
+      }, function () {
+        DB.renameCategory(kind, oldName, newName);
+        if (kind === 'product' && state.prodCat === oldName) state.prodCat = newName;
+        if (kind === 'service' && state.servDept === oldName) state.servDept = newName;
+        if (kind === 'blog' && state.blogCat === oldName) state.blogCat = newName;
+        toast(`Renamed "${oldName}" → "${newName}"`, 'success');
+        openCategoriesModal(kind);
+        render();
+      });
+    },
+    deleteManagedCat: function (kind, name, count) {
+      confirmAction({
+        title: 'Confirm Delete Category',
+        message: `Remove category "${name}" from the dropdown list?`,
+        detail: count > 0 ? `${count} existing ${count === 1 ? 'item keeps' : 'items keep'} their label until edited, so no records are deleted.` : 'No items are currently using this category.',
+        confirmText: 'Remove Category',
+        danger: true,
+      }, function () {
+        DB.deleteCategory(kind, name);
+        if (kind === 'product' && state.prodCat === name) state.prodCat = 'All';
+        if (kind === 'service' && state.servDept === name) state.servDept = 'All';
+        if (kind === 'blog' && state.blogCat === name) state.blogCat = 'All';
+        toast(`Category "${name}" removed`);
+        openCategoriesModal(kind);
+        render();
+      });
+    },
     addExpCat: function () {
       const inp = document.getElementById('newCatInput');
       if (!inp || !inp.value.trim()) return;
