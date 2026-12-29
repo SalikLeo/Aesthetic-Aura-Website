@@ -2222,40 +2222,40 @@ p:last-child {
   .ms-hero {
     min-height: 100svh;
     min-height: 100dvh;
-    padding: 72px 0 16px;
+    padding: 78px 0 18px;
     justify-content: space-between;
   }
   .ms-hero-inner {
     flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: clamp(14px, 2.8dvh, 26px);
+    justify-content: space-evenly;
+    gap: clamp(12px, 2dvh, 20px);
   }
   .ms-hero-copy {
-    gap: 10px;
+    gap: 12px;
     width: 100%;
   }
   .ms-hero-title {
-    font-size: clamp(1.7rem, 7.6vw, 2.25rem);
-    line-height: 1.08;
+    font-size: clamp(1.88rem, 8.2vw, 2.55rem);
+    line-height: 1.07;
   }
   .ms-hero-credentials {
-    font-size: 0.72rem;
-    line-height: 1.42;
+    font-size: 0.74rem;
+    line-height: 1.46;
     letter-spacing: 0.05em;
   }
   .ms-hero-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 4px;
+    gap: 10px;
+    margin-top: 2px;
     width: 100%;
   }
   .ms-hero-actions .btn,
   .ms-hero-secondary-btn {
     width: 100%;
-    min-height: 44px;
+    min-height: 46px;
     padding: 0 10px;
     font-size: 10.5px;
     letter-spacing: 0.08em;
@@ -2265,40 +2265,40 @@ p:last-child {
     width: 100%;
   }
   .ms-mobile-word {
-    font-size: clamp(1.45rem, 6.2vw, 2rem);
+    font-size: clamp(1.95rem, 9vw, 2.75rem);
     margin-bottom: 6px;
-    height: 1.05em;
-    line-height: 1.05;
+    height: 1.04em;
+    line-height: 1.04;
   }
   .ms-hero-stage {
-    width: min(252px, 66vw, 33dvh);
+    width: min(334px, 84vw, 41dvh);
   }
   .ms-piece-pill {
-    bottom: -10px;
-    padding: 7px 12px;
-    gap: 8px;
+    bottom: -12px;
+    padding: 8px 14px;
+    gap: 9px;
   }
   .ms-piece-name {
-    font-size: 0.75rem;
-    max-width: 140px;
+    font-size: 0.78rem;
+    max-width: 165px;
   }
   .ms-piece-meta {
-    font-size: 0.7rem;
-    padding-left: 8px;
+    font-size: 0.72rem;
+    padding-left: 9px;
   }
   .site-container.ms-hero-controls {
-    margin-top: 14px;
-    padding-top: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
     padding-right: 68px;
     gap: 8px;
     flex-wrap: nowrap;
   }
   .ms-tabs-wrap {
-    gap: 11px;
+    gap: 12px;
     min-width: 0;
   }
   .ms-tab {
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     letter-spacing: 0.06em;
     padding: 6px 0;
   }
@@ -2306,12 +2306,13 @@ p:last-child {
     gap: 6px;
     flex-shrink: 0;
   }
-  .ms-slide-counter {
-    display: none;
+  .ms-slide-counter,
+  .ms-slide-counter.ms-counter-tick {
+    display: none !important;
   }
   .ms-arrow-btn {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
   }
   .section {
     padding: 52px 0;
