@@ -23,5 +23,7 @@ yarn-error.log*
 # Local design references & tool artifacts
 Reference/
 .impeccable/
+node_modules/
+
 
 

@@ -1,0 +1,25 @@
+{
+  "name": "aesthetic-aura-clinic",
+  "version": "1.0.0",
+  "description": "Official clinic website and integrated Web Admin Clinic Management System for **Aesthetic Aura by Dr. Maryum Qazi** (Ground Floor, Shop #1, City Center Plaza, Gate #1, New City Phase 2, Wah Cantt, Punjab, Pakistan).",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SalikLeo/Aesthetic-Aura-Website.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/SalikLeo/Aesthetic-Aura-Website/issues"
+  },
+  "homepage": "https://github.com/SalikLeo/Aesthetic-Aura-Website#readme",
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "three": "^0.188.0"
+  }
+}

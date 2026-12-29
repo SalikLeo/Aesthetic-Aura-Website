@@ -176,6 +176,7 @@
     <!-- ═══ 3. SIGNATURE TREATMENTS BENTO + LIVE CATEGORY FILTER ══════ -->
     <section class="section section-white" id="treatments">
       <div class="site-container">
+        <div class="gs-section-rule" aria-hidden="true"></div>
         <div class="section-head">
           <div>
             <h2 class="section-title">Signature Clinic Treatments</h2>
@@ -187,6 +188,75 @@
         <div class="filter-pills" id="homeBentoFilters" role="tablist" aria-label="Filter treatments by specialty" style="margin-bottom:28px;"></div>
 
         <div class="bento-treatments" id="homeTreatmentsBento"></div>
+      </div>
+    </section>
+
+    <!-- ═══ 3B. INTERACTIVE BEFORE / AFTER CLINICAL SKIN SLIDER ═══════ -->
+    <section class="section" id="skin-transformation">
+      <div class="site-container">
+        <div class="gs-section-rule" aria-hidden="true"></div>
+        <div class="skin-compare-grid">
+          <div>
+            <div class="skin-compare-frame">
+              <div class="skin-compare-stage" id="skinCompareStage" style="--split: 50%;" role="group" aria-label="Interactive Before and After skin clarity comparison">
+                <img src="assets/images/skin-after.jpg" alt="Smooth, calm, clarified skin texture after clinical dermatology care" class="skin-compare-img" loading="lazy" width="900" height="1125">
+
+                <div class="skin-compare-before-wrap" id="skinCompareBefore">
+                  <img src="assets/images/skin-before.jpg" alt="Enlarged pores, mild pigmentation, and uneven skin tone before treatment" class="skin-compare-img" loading="lazy" width="900" height="1125">
+                </div>
+
+                <span class="skin-compare-badge skin-compare-badge-before" id="scBadgeBefore">Before</span>
+                <span class="skin-compare-badge skin-compare-badge-after" id="scBadgeAfter">After</span>
+
+                <div class="skin-compare-divider" aria-hidden="true"></div>
+                <button type="button" class="skin-compare-handle" id="skinCompareHandle" role="slider" aria-label="Slide to compare before and after skin clarity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:-8px;" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="skin-compare-presets" role="group" aria-label="Comparison presets">
+              <button type="button" class="filter-pill" data-compare-preset="82">View Before</button>
+              <button type="button" class="filter-pill active" data-compare-preset="50">50 / 50 Split</button>
+              <button type="button" class="filter-pill" data-compare-preset="16">View After</button>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="section-title">Visible Skin Clarity, Never Overdone</h2>
+            <p class="section-sub" style="margin-top:12px;">
+              Slide across to compare common concerns we treat daily in Wah Cantt—enlarged cheek pores, stubborn sun spots, melasma patches, and uneven tone—against calm, barrier-restored clarity.
+            </p>
+
+            <ul class="skin-compare-points">
+              <li>
+                <strong>Refined Pore Texture</strong>
+                <span>Signature HydraFacial &amp; PRP microneedling tighten congested cheek and T-zone pores progressively.</span>
+              </li>
+              <li>
+                <strong>Calmed Dark Spots</strong>
+                <span>Q-Switch laser toning and clinical azelaic care lift sun spots without bleaching the skin barrier.</span>
+              </li>
+              <li>
+                <strong>Balanced Pigmentation</strong>
+                <span>Gentle South Asian–calibrated energy settings soften patchy melasma and post-acne marks safely.</span>
+              </li>
+              <li>
+                <strong>Healthy Natural Radiance</strong>
+                <span>Barrier-first ceramides and SPF 50+ lock in luminous, even-toned skin that still looks naturally yours.</span>
+              </li>
+            </ul>
+
+            <div style="display:flex; flex-wrap:wrap; gap:12px;">
+              <a href="book.html?service=Pigmentation%20%26%20Dark%20Spots%20Treatment" class="btn btn-primary rb-magnet">Book Skin Assessment</a>
+              <a href="treatments.html?dept=Laser%20Treatments" class="btn btn-outline">View Laser Protocols</a>
+            </div>
+            <p class="skin-compare-note">
+              Illustrative visual comparison showing typical pore refinement and pigmentation clarity goals. Individual clinical outcomes vary based on skin type, diagnosis, and aftercare compliance.
+            </p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -317,8 +387,8 @@
       </div>
     </section>
 
-    <!-- ═══ 7. MEET DR. MARYUM QAZI ═══════════════════════════════════ -->
-    <section class="section section-navy">
+    <!-- ═══ 7. MEET DR. MARYUM QAZI (WITH SUBTLE THREE.JS SILK-LIGHT AURA) ═══ -->
+    <section class="section section-navy" data-three-aura="dark">
       <div class="site-container">
         <div class="doctor-grid">
           <div class="doctor-photo">
@@ -533,7 +603,11 @@
   <div id="siteFooter"></div>
 
   <script src="assets/js/clinic-db.js"></script>
+  <script src="assets/js/vendor/gsap.min.js"></script>
+  <script src="assets/js/vendor/ScrollTrigger.min.js"></script>
   <script src="assets/js/smooth-scroll.js"></script>
+  <script src="assets/js/motion-engine.js"></script>
+  <script type="module" src="assets/js/three-aura.js"></script>
   <script src="assets/js/site.js"></script>
   <script>
     (function () {
@@ -1079,7 +1153,102 @@
         if (window.SiteUI && window.SiteUI.initLuxuryMotion) window.SiteUI.initLuxuryMotion();
       }
 
-      // ── 5. Patient FAQ Accordion ──
+      // ── 5. Interactive Before / After Skin Clarity Slider ──
+      function initSkinCompareSlider() {
+        const stage = document.getElementById('skinCompareStage');
+        const handle = document.getElementById('skinCompareHandle');
+        const badgeBefore = document.getElementById('scBadgeBefore');
+        const badgeAfter = document.getElementById('scBadgeAfter');
+        const presetBtns = Array.from(document.querySelectorAll('[data-compare-preset]'));
+        if (!stage || !handle) return;
+
+        let currentPct = 50;
+        let isDragging = false;
+
+        function setSplit(pct, syncButtons) {
+          currentPct = Math.max(4, Math.min(96, Number(pct)));
+          stage.style.setProperty('--split', `${currentPct.toFixed(2)}%`);
+          handle.setAttribute('aria-valuenow', String(Math.round(currentPct)));
+          if (badgeBefore) badgeBefore.style.opacity = currentPct < 18 ? '0' : '1';
+          if (badgeAfter) badgeAfter.style.opacity = currentPct > 82 ? '0' : '1';
+          if (syncButtons) {
+            presetBtns.forEach(function (b) {
+              const target = Number(b.getAttribute('data-compare-preset'));
+              b.classList.toggle('active', Math.abs(target - currentPct) < 5);
+            });
+          }
+        }
+
+        function updateFromClientX(clientX) {
+          const rect = stage.getBoundingClientRect();
+          if (!rect.width) return;
+          const pct = ((clientX - rect.left) / rect.width) * 100;
+          setSplit(pct, true);
+        }
+
+        stage.addEventListener('pointerdown', function (ev) {
+          isDragging = true;
+          if (stage.setPointerCapture) {
+            try { stage.setPointerCapture(ev.pointerId); } catch (e) {}
+          }
+          updateFromClientX(ev.clientX);
+        });
+        stage.addEventListener('pointermove', function (ev) {
+          if (!isDragging) return;
+          updateFromClientX(ev.clientX);
+        });
+        function endDrag() { isDragging = false; }
+        stage.addEventListener('pointerup', endDrag);
+        stage.addEventListener('pointercancel', endDrag);
+
+        handle.addEventListener('keydown', function (ev) {
+          if (ev.key === 'ArrowLeft') { ev.preventDefault(); setSplit(currentPct - 4, true); }
+          else if (ev.key === 'ArrowRight') { ev.preventDefault(); setSplit(currentPct + 4, true); }
+          else if (ev.key === 'Home') { ev.preventDefault(); setSplit(10, true); }
+          else if (ev.key === 'End') { ev.preventDefault(); setSplit(90, true); }
+        });
+
+        presetBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const target = Number(btn.getAttribute('data-compare-preset') || '50');
+            if (window.gsap && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+              const stateObj = { val: currentPct };
+              window.gsap.to(stateObj, {
+                val: target,
+                duration: 0.65,
+                ease: 'power3.out',
+                onUpdate: function () { setSplit(stateObj.val, true); },
+              });
+            } else {
+              setSplit(target, true);
+            }
+          });
+        });
+
+        // Subtle first-view GSAP hint glide (66% -> 50%) so visitors see interactivity immediately
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced && window.gsap && window.ScrollTrigger) {
+          const introObj = { val: 68 };
+          window.ScrollTrigger.create({
+            trigger: stage,
+            start: 'top 78%',
+            once: true,
+            onEnter: function () {
+              if (isDragging) return;
+              window.gsap.to(introObj, {
+                val: 50,
+                duration: 1.05,
+                ease: 'power3.out',
+                onUpdate: function () {
+                  if (!isDragging) setSplit(introObj.val, true);
+                },
+              });
+            },
+          });
+        }
+      }
+
+      // ── 6. Patient FAQ Accordion ──
       function initFaqAccordion() {
         const list = document.getElementById('homeFaqList');
         if (!list) return;
@@ -1109,6 +1278,7 @@
       document.addEventListener('DOMContentLoaded', function () {
         initClinicHero();
         initClinicLookbook();
+        initSkinCompareSlider();
         initFaqAccordion();
         renderAllDynamic();
 

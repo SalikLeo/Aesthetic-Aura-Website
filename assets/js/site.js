@@ -530,12 +530,14 @@
     }
     syncScrollChrome();
 
-    // React Bits FadeContent Staggered Scroll Reveal (desktop only; instant on mobile & reduced motion)
+    const hasGsap = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';
+
+    // React Bits FadeContent Staggered Scroll Reveal (fallback when GSAP ScrollTrigger is absent)
     const revealTargets = Array.from(document.querySelectorAll(
       '.section-head, .specialty-card, .bento-featured, .treatment-card, .lookbook-stage, .clinic-standard-item, .journey-media, .journey-step, .doctor-photo, .blog-card, .faq-item, .booking-panel, .info-box, .clinic-photo-card, .pillar-row'
     ));
 
-    if (!reducedMotion && !isMobile && 'IntersectionObserver' in window) {
+    if (!hasGsap && !reducedMotion && !isMobile && 'IntersectionObserver' in window) {
       if (!window.__aaRevealObserver) {
         window.__aaRevealObserver = new IntersectionObserver(function (entries, obs) {
           entries.forEach(function (entry) {
@@ -564,7 +566,7 @@
     if (reducedMotion || !isFinePointer) return;
 
     // React Bits SpotlightCard Cursor Glow on Cards
-    document.querySelectorAll('.treatment-card, .specialty-card, .pillar-row, .blog-card').forEach(function (card) {
+    document.querySelectorAll('.treatment-card, .specialty-card, .pillar-row, .blog-card, .product-card').forEach(function (card) {
       if (card.dataset.aaSpotBound) return;
       card.dataset.aaSpotBound = '1';
       card.addEventListener('mousemove', function (e) {
@@ -574,7 +576,12 @@
       });
     });
 
-    // React Bits Magnetic Pull on Primary CTAs (.rb-magnet)
+    if (hasGsap) {
+      if (window.AAMotion && window.AAMotion.refresh) window.AAMotion.refresh();
+      return;
+    }
+
+    // React Bits Magnetic Pull on Primary CTAs (.rb-magnet) (fallback when GSAP absent)
     document.querySelectorAll('.rb-magnet').forEach(function (btn) {
       if (btn.dataset.aaMagBound) return;
       btn.dataset.aaMagBound = '1';
