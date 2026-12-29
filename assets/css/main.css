@@ -2311,24 +2311,30 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   min-height: 42px;
 }
 
-/* ── Page Header (Subpages — padded below fixed header) ── */
+/* ── Page Header (Subpages — compact below fixed pill header) ── */
 .page-banner {
-  padding: 132px 0 48px;
+  padding: 98px 0 24px;
   border-bottom: 1px solid rgba(15, 32, 60, 0.09);
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.62) 0%, rgba(247, 240, 228, 0.36) 52%, rgba(224, 236, 246, 0.46) 100%);
 }
 
 .page-banner h1 {
-  font-size: clamp(2rem, 3.6vw, 3rem);
-  margin-bottom: 14px;
+  font-size: clamp(1.75rem, 2.8vw, 2.4rem);
+  line-height: 1.15;
+  margin-bottom: 6px;
   animation: rbBlurIn 0.72s var(--ease-out) both;
 }
 
 .page-banner p {
-  font-size: 17px;
+  font-size: 15px;
+  line-height: 1.5;
   color: var(--ink-muted);
-  max-width: 60ch;
+  max-width: 72ch;
   animation: rbFadeUp 0.65s var(--ease-out) 0.14s both;
+}
+
+.page-banner + .section {
+  padding-top: 32px;
 }
 
 /* ── Principles / Pillars Grid (About Page) ── */
@@ -3039,7 +3045,14 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
     margin-bottom: 24px;
   }
   .page-banner {
-    padding: 98px 0 32px;
+    padding: 80px 0 18px;
+  }
+  .page-banner p {
+    font-size: 14px;
+    line-height: 1.48;
+  }
+  .page-banner + .section {
+    padding-top: 22px;
   }
   .treatments-grid,
   .pillars-grid,
