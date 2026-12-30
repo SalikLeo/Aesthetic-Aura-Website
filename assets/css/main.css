@@ -1319,41 +1319,46 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   white-space: nowrap;
 }
 
-.ms-hero-line-top .rb-blur-word {
-  font-weight: 500;
-  -webkit-text-stroke: 0.55px rgba(15, 32, 60, 0.36);
-  color: transparent;
-  background-image: linear-gradient(
-    112deg,
-    #0F203C 0%,
-    #0F203C 34%,
-    #8C6720 45%,
-    #DFBE74 50%,
-    #8C6720 55%,
-    #0F203C 66%,
-    #0F203C 100%
-  );
-  background-size: 260% 100%;
-  background-position: 140% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation:
-    rbBlurIn 0.78s var(--ease-out) var(--rb-delay, 0s) both,
-    heroTitleShimmer 6.6s ease-in-out 1.05s infinite;
+/* GPU-composited hero title sheen: static SVG clipPath + transform-only rect = zero repaint lag */
+.ms-hero-brand-wrap {
+  display: inline-block;
+  max-width: 100%;
+  line-height: 1;
+  margin-right: 0;
   contain: layout style;
 }
 
-.ms-hero.is-offscreen .ms-hero-line-top .rb-blur-word {
-  animation-play-state: paused, paused;
+.ms-hero-brand-svg {
+  display: block;
+  height: 1.08em;
+  width: auto;
+  max-width: 100%;
+  overflow: hidden;
 }
 
-@keyframes heroTitleShimmer {
+.ms-hero-brand-base {
+  fill: var(--ink-navy);
+  stroke: rgba(15, 32, 60, 0.36);
+  stroke-width: 0.65px;
+  paint-order: stroke fill;
+}
+
+.ms-hero-brand-sheen {
+  transform: translate3d(-245px, 0, 0);
+  will-change: transform;
+  animation: heroTitleSheenSlide 3.8s linear 0.75s infinite;
+}
+
+.ms-hero.is-offscreen .ms-hero-brand-sheen {
+  animation-play-state: paused;
+}
+
+@keyframes heroTitleSheenSlide {
   0% {
-    background-position: 140% 0;
+    transform: translate3d(-245px, 0, 0);
   }
   100% {
-    background-position: -140% 0;
+    transform: translate3d(570px, 0, 0);
   }
 }
 
@@ -3057,11 +3062,8 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ms-hero-line-top .rb-blur-word {
-    background-image: none;
-    -webkit-text-fill-color: var(--ink-navy);
-    color: var(--ink-navy);
-    animation: none;
+  .ms-hero-brand-sheen {
+    display: none;
   }
   .footer-watermark-sheen {
     display: none;
