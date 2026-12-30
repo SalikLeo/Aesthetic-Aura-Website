@@ -104,9 +104,12 @@
               </div>
               <h2 class="blog-featured-title">${esc(lead.title)}</h2>
               <p style="font-size:15.5px; color:var(--ink-body);">${esc(lead.excerpt)}</p>
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:14px; border-top:1px solid var(--border-hairline); font-size:13.5px; font-weight:600; color:var(--ink-navy);">
-                <span>By ${esc(lead.author || 'Dr. Maryum Qazi')}</span>
-                <span style="display:inline-flex; align-items:center; gap:6px; color:var(--gold-text);">Read Article &rarr;</span>
+              <div class="blog-featured-footer">
+                <span class="blog-author-pill">By ${esc(lead.author || 'Dr. Maryum Qazi')}</span>
+                <span class="blog-read-pill">
+                  <span>Read Article</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </span>
               </div>
             </div>
           </a>

@@ -3376,6 +3376,60 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   color: var(--ink-navy);
   line-height: 1.2;
 }
+.blog-featured-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-hairline);
+}
+.blog-author-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #F7F9FC 0%, #EDF2F8 100%);
+  border: 1px solid rgba(15, 32, 60, 0.16);
+  color: var(--ink-navy);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.blog-read-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 15px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FBF7EE 0%, #F2E8D2 100%);
+  border: 1px solid rgba(154, 123, 62, 0.42);
+  color: var(--gold-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background 0.24s var(--ease-out), color 0.22s var(--ease-out), border-color 0.24s var(--ease-out), transform 0.22s var(--ease-out), box-shadow 0.24s var(--ease-out);
+}
+.blog-read-pill svg {
+  flex-shrink: 0;
+  transition: transform 0.24s var(--ease-out);
+}
+.blog-featured-card:hover .blog-read-pill {
+  background: linear-gradient(135deg, #213E6B 0%, #112442 54%, #091427 100%);
+  border-color: rgba(223, 190, 116, 0.72);
+  color: #FAF8F5;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px -10px rgba(8, 18, 36, 0.34);
+}
+.blog-featured-card:hover .blog-read-pill svg {
+  transform: translateX(3px);
+}
 
 .blog-grid {
   display: grid;
