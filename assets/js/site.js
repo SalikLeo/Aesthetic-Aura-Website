@@ -38,49 +38,164 @@
       }
     }
 
+    const GROW_ORIGIN_KEY = 'aa_grow_origin_v1';
+
+    function readGrowOrigin() {
+      try {
+        const raw = sessionStorage.getItem(GROW_ORIGIN_KEY);
+        if (!raw) return null;
+        const obj = JSON.parse(raw);
+        if (!obj || !obj.clip || Date.now() - Number(obj.ts || 0) > 600000) return null;
+        return obj;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function applyGrowVars(origin) {
+      const root = document.documentElement;
+      if (!origin) return;
+      root.style.setProperty('--aa-grow-clip', origin.clip);
+      root.style.setProperty('--aa-grow-ox', origin.ox || '50%');
+      root.style.setProperty('--aa-grow-oy', origin.oy || '50%');
+    }
+
+    function normalizeUrlKey(urlStr) {
+      try {
+        const u = new URL(urlStr, window.location.href);
+        return u.pathname.toLowerCase() + u.search.toLowerCase();
+      } catch (e) {
+        return String(urlStr || '').toLowerCase();
+      }
+    }
+
+    function saveGrowOrigin(cardEl, destUrl) {
+      if (!cardEl || !destUrl) return null;
+      const rect = cardEl.getBoundingClientRect();
+      const vw = window.innerWidth || 1440;
+      const vh = window.innerHeight || 900;
+      const top = Math.max(0, Math.min(vh, rect.top));
+      const left = Math.max(0, Math.min(vw, rect.left));
+      const right = Math.max(0, Math.min(vw, vw - rect.right));
+      const bottom = Math.max(0, Math.min(vh, vh - rect.bottom));
+      const radius = getComputedStyle(cardEl).borderRadius || '12px';
+      const clipRadius = radius === '0px' ? '12px' : radius;
+      const ox = (((rect.left + rect.width / 2) / vw) * 100).toFixed(2) + '%';
+      const oy = (((rect.top + rect.height / 2) / vh) * 100).toFixed(2) + '%';
+      const origin = {
+        clip: `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round ${clipRadius})`,
+        ox: ox,
+        oy: oy,
+        srcKey: normalizeUrlKey(window.location.href),
+        destKey: normalizeUrlKey(destUrl.href),
+        destHref: destUrl.pathname.split('/').pop() + destUrl.search,
+        ts: Date.now(),
+      };
+      try { sessionStorage.setItem(GROW_ORIGIN_KEY, JSON.stringify(origin)); } catch (e) {}
+      applyGrowVars(origin);
+      return origin;
+    }
+
+    function pulseReturnedCard(origin) {
+      if (reducedMotion || !origin || !origin.destHref) return;
+      setTimeout(function () {
+        const matchLink = Array.from(document.querySelectorAll('a[href]')).find(function (a) {
+          const href = a.getAttribute('href') || '';
+          return href === origin.destHref || href.endsWith('/' + origin.destHref);
+        });
+        const card = matchLink && matchLink.closest('.product-card, .treatment-card, .bento-featured, .home-cat-card');
+        if (!card) return;
+        card.classList.remove('aa-card-return-pulse');
+        void card.offsetWidth;
+        card.classList.add('aa-card-return-pulse');
+        setTimeout(function () { card.classList.remove('aa-card-return-pulse'); }, 1150);
+      }, 120);
+    }
+
+    function resolveNavDirection(fromUrl, toUrl) {
+      const origin = readGrowOrigin();
+      const fromKey = normalizeUrlKey(fromUrl);
+      const toKey = normalizeUrlKey(toUrl);
+      if (origin && toKey === origin.destKey && fromKey === origin.srcKey) {
+        return { dir: 'grow-in', origin: origin };
+      }
+      if (origin && fromKey === origin.destKey && toKey === origin.srcKey) {
+        return { dir: 'grow-out', origin: origin };
+      }
+      const fromRank = getPageRank(fromUrl);
+      const toRank = getPageRank(toUrl);
+      return { dir: toRank < fromRank ? 'back' : 'forward', origin: null };
+    }
+
     let storedDir = 'forward';
     try {
       storedDir = sessionStorage.getItem('aa_nav_dir') || 'forward';
     } catch (e) {}
+    const initialOrigin = readGrowOrigin();
+    if (initialOrigin && (storedDir === 'grow-in' || storedDir === 'grow-out')) {
+      applyGrowVars(initialOrigin);
+    }
     document.documentElement.dataset.navDir = storedDir;
 
     function triggerFallbackSwap(dir) {
       if (reducedMotion || !document.body) return;
-      const cls = dir === 'back' ? 'aa-fallback-enter-back' : 'aa-fallback-enter-forward';
-      document.body.classList.remove('aa-fallback-enter-forward', 'aa-fallback-enter-back');
+      const clsMap = {
+        'grow-in': 'aa-fallback-grow-in',
+        'grow-out': 'aa-fallback-grow-out',
+        'back': 'aa-fallback-enter-back',
+        'forward': 'aa-fallback-enter-forward',
+      };
+      const cls = clsMap[dir] || 'aa-fallback-enter-forward';
+      document.body.classList.remove('aa-fallback-enter-forward', 'aa-fallback-enter-back', 'aa-fallback-grow-in', 'aa-fallback-grow-out');
       void document.body.offsetWidth;
       document.body.classList.add(cls);
       setTimeout(function () {
         if (document.body) document.body.classList.remove(cls);
-      }, 620);
+      }, 640);
     }
 
     window.addEventListener('pageswap', function (e) {
       if (!e.activation || !e.activation.entry) return;
-      const fromRank = getPageRank(window.location.href);
-      const toRank = getPageRank(e.activation.entry.url);
-      const dir = toRank < fromRank ? 'back' : 'forward';
-      document.documentElement.dataset.navDir = dir;
-      try { sessionStorage.setItem('aa_nav_dir', dir); } catch (err) {}
+      const resolved = resolveNavDirection(window.location.href, e.activation.entry.url);
+      if (resolved.origin) applyGrowVars(resolved.origin);
+      document.documentElement.dataset.navDir = resolved.dir;
+      try { sessionStorage.setItem('aa_nav_dir', resolved.dir); } catch (err) {}
     });
 
     window.addEventListener('pagereveal', function (e) {
       let dir = 'forward';
+      let matchedOrigin = null;
       try { dir = sessionStorage.getItem('aa_nav_dir') || 'forward'; } catch (err) {}
       if (window.navigation && window.navigation.activation && window.navigation.activation.from) {
-        const fromRank = getPageRank(window.navigation.activation.from.url);
-        const curRank = getPageRank(window.location.href);
-        if (curRank !== fromRank) dir = curRank < fromRank ? 'back' : 'forward';
+        const resolved = resolveNavDirection(window.navigation.activation.from.url, window.location.href);
+        dir = resolved.dir;
+        matchedOrigin = resolved.origin;
+      } else {
+        const storedOrigin = readGrowOrigin();
+        const curKey = normalizeUrlKey(window.location.href);
+        if (storedOrigin && curKey === storedOrigin.destKey && dir === 'grow-in') matchedOrigin = storedOrigin;
+        else if (storedOrigin && curKey === storedOrigin.srcKey) { dir = 'grow-out'; matchedOrigin = storedOrigin; }
       }
+      if (matchedOrigin) applyGrowVars(matchedOrigin);
       document.documentElement.dataset.navDir = dir;
+      try { sessionStorage.setItem('aa_nav_dir', dir); } catch (err) {}
+
       if (!e.viewTransition) {
         triggerFallbackSwap(dir);
+      }
+      if (dir === 'grow-out' && matchedOrigin) {
+        pulseReturnedCard(matchedOrigin);
+        try { sessionStorage.removeItem(GROW_ORIGIN_KEY); } catch (err) {}
       }
     });
 
     function mountProgressAndListeners() {
       if (!reducedMotion && (!supportsViewTransition || !('onpagereveal' in window) || window.location.protocol === 'file:')) {
         triggerFallbackSwap(storedDir);
+        if (storedDir === 'grow-out' && initialOrigin) {
+          pulseReturnedCard(initialOrigin);
+          try { sessionStorage.removeItem(GROW_ORIGIN_KEY); } catch (err) {}
+        }
       }
 
       let bar = document.getElementById('aaNavProgress');
@@ -92,8 +207,15 @@
         document.body.appendChild(bar);
       }
 
-      window.addEventListener('pageshow', function () {
+      window.addEventListener('pageshow', function (ev) {
         if (bar) bar.classList.remove('is-active');
+        document.querySelectorAll('.aa-card-launching').forEach(function (el) { el.classList.remove('aa-card-launching'); });
+        if (ev.persisted) {
+          const origin = readGrowOrigin();
+          if (origin && normalizeUrlKey(window.location.href) === origin.srcKey) {
+            pulseReturnedCard(origin);
+          }
+        }
       });
 
       if (window.__aaNavPerfBound) return;
@@ -140,11 +262,27 @@
         const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
         const dest = getInternalUrl(link);
         if (!dest) return;
-        const fromRank = getPageRank(window.location.href);
-        const toRank = getPageRank(dest.href);
-        const dir = toRank < fromRank ? 'back' : 'forward';
-        document.documentElement.dataset.navDir = dir;
-        try { sessionStorage.setItem('aa_nav_dir', dir); } catch (err) {}
+
+        // Detect click on a product or treatment card (for shared-origin grow-up animation)
+        const destFile = (dest.pathname.split('/').pop() || '').toLowerCase();
+        const isProductOrTreatmentDest = destFile === 'product.html' || destFile === 'book.html';
+        const growCard = isProductOrTreatmentDest
+          ? (link.closest('.product-card, .treatment-card, .bento-featured') || (link.classList.contains('ms-hero-circle') ? link : null))
+          : null;
+
+        if (growCard && !reducedMotion) {
+          saveGrowOrigin(growCard, dest);
+          growCard.classList.add('aa-card-launching');
+          document.documentElement.dataset.navDir = 'grow-in';
+          try { sessionStorage.setItem('aa_nav_dir', 'grow-in'); } catch (err) {}
+          if (bar) bar.classList.add('is-active');
+          return;
+        }
+
+        const resolved = resolveNavDirection(window.location.href, dest.href);
+        if (resolved.origin) applyGrowVars(resolved.origin);
+        document.documentElement.dataset.navDir = resolved.dir;
+        try { sessionStorage.setItem('aa_nav_dir', resolved.dir); } catch (err) {}
         if (bar) bar.classList.add('is-active');
       });
     }

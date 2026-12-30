@@ -190,6 +190,103 @@ html[data-nav-dir="back"]::view-transition-new(root) {
   animation: aaSwapInBack 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Shared-origin grow-up / shrink-back transitions for products & treatments */
+html[data-nav-dir="grow-in"]::view-transition-old(root) {
+  z-index: 1;
+  transform-origin: var(--aa-grow-ox, 50%) var(--aa-grow-oy, 50%);
+  animation: aaGrowOldOut 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-nav-dir="grow-in"]::view-transition-new(root) {
+  z-index: 2;
+  transform-origin: var(--aa-grow-ox, 50%) var(--aa-grow-oy, 50%);
+  animation: aaGrowNewIn 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-nav-dir="grow-out"]::view-transition-old(root) {
+  z-index: 2;
+  transform-origin: var(--aa-grow-ox, 50%) var(--aa-grow-oy, 50%);
+  animation: aaGrowBackOld 0.54s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+html[data-nav-dir="grow-out"]::view-transition-new(root) {
+  z-index: 1;
+  transform-origin: var(--aa-grow-ox, 50%) var(--aa-grow-oy, 50%);
+  animation: aaGrowBackNew 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes aaGrowOldOut {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.72;
+    transform: scale(0.975);
+  }
+}
+
+@keyframes aaGrowNewIn {
+  0% {
+    opacity: 0.82;
+    clip-path: var(--aa-grow-clip, inset(18% 18% 18% 18% round 16px));
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0px 0px 0px 0px round 0px);
+    transform: scale(1);
+  }
+}
+
+@keyframes aaGrowBackOld {
+  0% {
+    opacity: 1;
+    clip-path: inset(0px 0px 0px 0px round 0px);
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    clip-path: var(--aa-grow-clip, inset(18% 18% 18% 18% round 16px));
+    transform: scale(0.95);
+  }
+}
+
+@keyframes aaGrowBackNew {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Subtle champagne-gold settling halo on the card you returned to */
+@keyframes aaCardReturnPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(184, 138, 46, 0.58), 0 18px 40px -20px rgba(15, 32, 60, 0.24);
+  }
+  45% {
+    box-shadow: 0 0 0 2px rgba(200, 157, 70, 0.72), 0 22px 48px -20px rgba(15, 32, 60, 0.26);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(184, 138, 46, 0), 0 0 0 rgba(15, 32, 60, 0);
+  }
+}
+
+.aa-card-return-pulse {
+  animation: aaCardReturnPulse 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Brief tactile card lift right before navigation */
+.aa-card-launching {
+  transform: scale(1.022) translateY(-2px) !important;
+  box-shadow: 0 24px 52px -18px rgba(15, 32, 60, 0.28), 0 0 0 1.5px rgba(200, 157, 70, 0.55) !important;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease !important;
+}
+
 @keyframes aaSwapOutForward {
   0% {
     opacity: 1;
@@ -243,6 +340,30 @@ html[data-nav-dir="back"]::view-transition-new(root) {
   html[data-nav-dir="back"]::view-transition-new(root) {
     animation: aaMobileFadeIn 0.2s ease both;
   }
+  html[data-nav-dir="grow-in"]::view-transition-old(root) {
+    animation: aaGrowOldOut 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  html[data-nav-dir="grow-in"]::view-transition-new(root) {
+    animation: aaGrowNewIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  html[data-nav-dir="grow-out"]::view-transition-old(root) {
+    animation: aaGrowBackOld 0.38s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+  html[data-nav-dir="grow-out"]::view-transition-new(root) {
+    animation: aaGrowBackNew 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-nav-dir="grow-in"]::view-transition-old(root),
+  html[data-nav-dir="grow-in"]::view-transition-new(root),
+  html[data-nav-dir="grow-out"]::view-transition-old(root),
+  html[data-nav-dir="grow-out"]::view-transition-new(root),
+  body.aa-fallback-grow-in,
+  body.aa-fallback-grow-out,
+  .aa-card-return-pulse {
+    animation: none !important;
+  }
 }
 
 @keyframes aaMobileFadeOut {
@@ -283,6 +404,16 @@ body.aa-fallback-enter-forward {
 
 body.aa-fallback-enter-back {
   animation: aaFallbackSwapBack 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.aa-fallback-grow-in {
+  transform-origin: var(--aa-grow-ox, 50%) var(--aa-grow-oy, 50%);
+  animation: aaGrowNewIn 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.aa-fallback-grow-out {
+  transform-origin: var(--aa-grow-ox, 50%) var(--aa-grow-oy, 50%);
+  animation: aaGrowBackNew 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Sleek 2.5px Top Navigation Progress Hairline */
