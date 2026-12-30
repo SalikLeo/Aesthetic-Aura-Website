@@ -1126,6 +1126,10 @@
           map[cat].count += 1;
         });
 
+        order.sort(function (a, b) {
+          return map[b].count - map[a].count;
+        });
+
         grid.innerHTML = order.map(function (cat) {
           const item = map[cat];
           const href = `shop.html?category=${encodeURIComponent(item.name)}`;

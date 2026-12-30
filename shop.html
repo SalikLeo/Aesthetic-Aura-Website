@@ -116,10 +116,15 @@
           if (!catOrder.includes(cat)) catOrder.push(cat);
           catCounts[cat] = (catCounts[cat] || 0) + 1;
         });
+        const sortedCatOrder = ['All'].concat(
+          catOrder.slice(1).sort(function (a, b) {
+            return (catCounts[b] || 0) - (catCounts[a] || 0);
+          })
+        );
 
         const catList = document.getElementById('shopCategoryList');
         if (catList) {
-          catList.innerHTML = catOrder.map(function (c) {
+          catList.innerHTML = sortedCatOrder.map(function (c) {
             return `
               <button type="button" class="shop-cat-btn ${c === activeCategory ? 'active' : ''}" data-cat="${esc(c)}" role="tab" aria-selected="${c === activeCategory}">
                 <span>${esc(c === 'All' ? 'All Skincare' : c)}</span>
