@@ -1170,7 +1170,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
     const inTwoDays = offsetDateISO(2);
     const now = new Date().toISOString();
     return {
-      version: 10,
+      version: 11,
       updatedAt: now,
       nextIds: {
         patients: 4,
@@ -1311,13 +1311,14 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           patient_id: 1,
           doctor_id: 1,
           date: today,
-          description: 'Q-Switch laser toning full face. Mild erythema expected for 2 hours.',
+          service_name: 'Q-Switch Laser Toning',
+          description: 'Q-Switch laser toning full face. Mild redness settles in about 2 hours.',
           products: "Soleil De'fence Sunscreen SPF 50 PA+++, Ceramide + Peptide Barrier Repair Cream",
-          advices: 'No direct sun for 48 hours. Apply SPF every 3 hours. Avoid actives for 5 days.',
-          diseases: 'Post-inflammatory hyperpigmentation',
+          advices: 'Avoid direct sun for 48 hours. Apply SPF every 3 hours. Pause strong creams for 5 days.',
+          diseases: 'Dark spots & uneven tone',
           laser: 'Q-Switch Nd:YAG 1064nm',
           session: 'Session 2 of 4',
-          energy: 6,
+          energy: 20,
           created_at: now,
         },
         {
@@ -1325,10 +1326,11 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           patient_id: 2,
           doctor_id: 1,
           date: today,
-          description: 'PRP Face with Microneedling (1.0mm cheek depth, 0.5mm forehead). Good pinpoint response.',
+          service_name: 'PRP Face with Microneedling',
+          description: 'PRP Face with Microneedling (1.0mm cheek depth, 0.5mm forehead). Skin handled it well.',
           products: 'Post-Laser Centella Soothing Gel',
-          advices: 'No makeup 24h, no acids/retinol 7 days, avoid intense workouts/sauna, wear SPF 50+.',
-          diseases: 'Acne scars & texture refinement',
+          advices: 'No makeup for 24h, skip acids/retinol for 7 days, avoid heavy workouts, wear SPF 50+.',
+          diseases: 'Acne scars & rough texture',
           laser: 'Dermapen Microneedling',
           session: 'Session 2 of 3',
           energy: 0,
@@ -1523,6 +1525,25 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
               sv.image = imgByName[String(sv.name || '').toLowerCase()] || imgById[Number(sv.id)] || 'assets/images/clinic-care.jpg';
             });
             parsed.version = 10;
+            migrated = true;
+          }
+          // Migration v11: add service_name to sessions for per-patient/per-service energy tracking
+          if ((parsed.version || 1) < 11) {
+            (parsed.sessions || []).forEach(function (ss) {
+              if (!ss) return;
+              if (!ss.service_name) {
+                const l = String(ss.laser || '').toLowerCase();
+                if (l.includes('q-switch') || l.includes('toning')) ss.service_name = 'Q-Switch Laser Toning';
+                else if (l.includes('dermapen') || l.includes('prp')) ss.service_name = 'PRP Face with Microneedling';
+                else if (l.includes('diode') || l.includes('hair removal')) ss.service_name = 'Laser Hair Removal';
+                else if (l.includes('carbon') || l.includes('black doll')) ss.service_name = 'Black Doll Facial (Carbon Laser)';
+                else ss.service_name = ss.laser || '';
+              }
+              if (Number(ss.id) === 1 && Number(ss.energy) === 6 && String(ss.laser || '').includes('Q-Switch')) {
+                ss.energy = 20;
+              }
+            });
+            parsed.version = 11;
             migrated = true;
           }
           if (!Array.isArray(parsed.expense_categories) || !parsed.expense_categories.length) {
@@ -2548,6 +2569,9 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
 
     saveSession: function (data) {
       const state = loadState();
+      const parsedEnergy = (data.energy !== '' && data.energy !== undefined && data.energy !== null) ? Number(data.energy) : 0;
+      const cleanEnergy = isNaN(parsedEnergy) ? 0 : parsedEnergy;
+      const cleanService = String(data.service_name || '').trim();
       if (data.id) {
         const idx = state.sessions.findIndex(function (s) { return Number(s.id) === Number(data.id); });
         if (idx >= 0) {
@@ -2555,7 +2579,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
             id: Number(data.id),
             patient_id: Number(data.patient_id),
             doctor_id: Number(data.doctor_id),
-            energy: data.energy !== '' && data.energy !== undefined ? Number(data.energy) : 0,
+            service_name: cleanService || state.sessions[idx].service_name || String(data.laser || '').trim(),
+            energy: cleanEnergy,
           });
           saveState(state);
           return state.sessions[idx];
@@ -2566,18 +2591,109 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         patient_id: Number(data.patient_id),
         doctor_id: Number(data.doctor_id),
         date: data.date || todayISO(),
+        service_name: cleanService || String(data.laser || '').trim(),
         description: String(data.description || '').trim(),
         products: String(data.products || '').trim(),
         advices: String(data.advices || '').trim(),
         diseases: String(data.diseases || '').trim(),
         laser: String(data.laser || '').trim(),
         session: String(data.session || '').trim(),
-        energy: data.energy !== '' && data.energy !== undefined ? Number(data.energy) : 0,
+        energy: cleanEnergy,
         created_at: new Date().toISOString(),
       };
       state.sessions.unshift(record);
       saveState(state);
       return record;
+    },
+
+    getLastEnergyForPatient: function (patientId, serviceName) {
+      const pid = Number(patientId);
+      if (!pid) return null;
+      const target = String(serviceName || '').trim().toLowerCase();
+      const all = loadState().sessions
+        .filter(function (s) { return Number(s.patient_id) === pid; })
+        .slice()
+        .sort(function (a, b) {
+          const byDate = String(b.date || '').localeCompare(String(a.date || ''));
+          if (byDate !== 0) return byDate;
+          return Number(b.id || 0) - Number(a.id || 0);
+        });
+      if (!all.length) return null;
+
+      let matches = [];
+      if (target) {
+        matches = all.filter(function (s) {
+          const sName = String(s.service_name || '').trim().toLowerCase();
+          const sLaser = String(s.laser || '').trim().toLowerCase();
+          return sName === target || sLaser === target || (sName && sName.includes(target)) || (target.includes(sName) && sName.length > 3);
+        });
+      } else {
+        matches = all;
+      }
+      const withEnergy = matches.filter(function (s) { return Number(s.energy || 0) > 0; });
+      const latest = withEnergy[0] || null;
+      if (!latest) return { found: false, totalSessions: matches.length, lastEnergy: 0, suggestedNext: 0 };
+      const lastE = Number(latest.energy || 0);
+      return {
+        found: true,
+        lastEnergy: lastE,
+        suggestedNext: lastE + 5,
+        lastDate: latest.date || '',
+        lastLaser: latest.laser || '',
+        lastService: latest.service_name || latest.laser || 'Treatment',
+        lastSessionLabel: latest.session || '',
+        totalSessions: matches.length,
+        history: withEnergy.slice(0, 6).map(function (s) {
+          return { id: s.id, date: s.date, energy: Number(s.energy || 0), session: s.session || '' };
+        }),
+      };
+    },
+
+    getPatientEnergySummary: function (patientId) {
+      const pid = Number(patientId);
+      if (!pid) return [];
+      const sessions = loadState().sessions
+        .filter(function (s) { return Number(s.patient_id) === pid; })
+        .slice()
+        .sort(function (a, b) {
+          const byDate = String(b.date || '').localeCompare(String(a.date || ''));
+          if (byDate !== 0) return byDate;
+          return Number(b.id || 0) - Number(a.id || 0);
+        });
+
+      const byService = {};
+      const order = [];
+      sessions.forEach(function (s) {
+        const keyName = String(s.service_name || s.laser || 'Treatment').trim();
+        const k = keyName.toLowerCase();
+        if (!byService[k]) {
+          byService[k] = { service_name: keyName, laser: s.laser || '', sessions: [], last_energy: 0, prev_energy: 0, last_date: s.date || '', last_session: s.session || '' };
+          order.push(k);
+        }
+        byService[k].sessions.push(s);
+        if (Number(s.energy || 0) > 0) {
+          if (!byService[k].last_energy) {
+            byService[k].last_energy = Number(s.energy || 0);
+            byService[k].last_date = s.date || byService[k].last_date;
+          } else if (!byService[k].prev_energy) {
+            byService[k].prev_energy = Number(s.energy || 0);
+          }
+        }
+      });
+
+      return order.map(function (k) {
+        const item = byService[k];
+        return {
+          service_name: item.service_name,
+          laser: item.laser,
+          count: item.sessions.length,
+          last_energy: item.last_energy,
+          prev_energy: item.prev_energy,
+          suggested_next: item.last_energy > 0 ? item.last_energy + 5 : 0,
+          last_date: item.last_date,
+          last_session: item.last_session,
+        };
+      });
     },
 
     deleteSession: function (id) {

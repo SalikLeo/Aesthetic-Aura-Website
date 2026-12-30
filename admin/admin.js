@@ -99,20 +99,20 @@
 
   const VIEW_TITLES = {
     dashboard: 'Dashboard',
-    appointments: 'Appointments & Visit Reminders',
+    appointments: 'Appointments & Reminders',
     patients: 'Patients & Customers',
-    sessions: 'Clinical & Laser Sessions',
+    sessions: 'Treatment Sessions',
     sales: 'Sales & Billing',
     billing: 'Sales & Billing',
     orders: 'Sales & Billing',
-    services: 'Clinic Services',
-    products: 'Products & E-Commerce Catalog',
+    services: 'Treatments & Services',
+    products: 'Products & Shop',
     doctors: 'Doctors',
     blogs: 'Blog Posts',
-    reviews: 'Patient & Customer Reviews',
+    reviews: 'Reviews',
     expenses: 'Expenses',
-    reports: 'Financial Reports',
-    settings: 'Clinic Settings',
+    reports: 'Reports',
+    settings: 'Settings',
   };
 
   // ── Toast ──
@@ -412,7 +412,7 @@
   }
 
   function patientName(id, fallback) {
-    if (!id) return fallback || 'Walking Customer';
+    if (!id) return fallback || 'Walk-in Customer';
     const p = DB.getPatientById(id);
     return p ? p.name : (fallback || `Patient #${id}`);
   }
@@ -711,7 +711,7 @@
         <div class="kpi-card">
           <div class="kpi-label">Online Shop Sales (${esc(periodLabel)})</div>
           <div class="kpi-value gold">${maskAmt(shopSales)}</div>
-          <div class="kpi-sub tabular">${pendingOrdersCount} pending order${pendingOrdersCount === 1 ? '' : 's'} to fulfill</div>
+          <div class="kpi-sub tabular">${pendingOrdersCount} order${pendingOrdersCount === 1 ? '' : 's'} to send</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Expenses (${esc(periodLabel)})</div>
@@ -1252,6 +1252,7 @@
     const invoices = DB.getInvoices().filter(function (i) { return Number(i.patient_id) === Number(p.id); });
     const appointments = DB.getAppointments().filter(function (a) { return Number(a.patient_id) === Number(p.id); });
     const totalSpent = invoices.filter(function (i) { return i.status === 'paid'; }).reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+    const energySummary = DB.getPatientEnergySummary ? DB.getPatientEnergySummary(p.id) : [];
     const tab = state.patientProfileTab;
 
     return `
@@ -1259,8 +1260,8 @@
         <button type="button" class="btn btn-secondary" onclick="AAAdmin.viewPatient(null)">&larr; Back to Patients</button>
         <div class="toolbar-group">
           <button type="button" class="btn btn-secondary" onclick="AAAdmin.openPatientModal(${p.id})">Edit Profile</button>
-          <button type="button" class="btn btn-secondary" onclick="AAAdmin.openSessionModal(null, ${p.id})">+ Log Session</button>
-          <button type="button" class="btn btn-primary" onclick="AAAdmin.openInvoiceModal(${p.id})">+ Create Invoice</button>
+          <button type="button" class="btn btn-secondary" onclick="AAAdmin.openSessionModal(null, ${p.id})">+ Add Session</button>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openInvoiceModal(${p.id})">+ Create Bill</button>
         </div>
       </div>
 
@@ -1274,31 +1275,55 @@
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
               ${p.blood_group ? `<span class="badge badge-info">Blood: ${esc(p.blood_group)}</span>` : ''}
               ${p.weight ? `<span class="badge badge-neutral">Weight: ${esc(p.weight)} kg</span>` : ''}
-              <span class="badge badge-gold tabular">Total Billed: ${maskAmt(totalSpent)}</span>
+              <span class="badge badge-gold tabular">Total Spent: ${maskAmt(totalSpent)}</span>
             </div>
           </div>
 
-          <div class="kpi-grid kpi-grid-3" style="margin-bottom:0;">
+          <div class="kpi-grid kpi-grid-3" style="margin-bottom:${energySummary.length ? '16px' : '0'};">
             <div style="padding:12px 14px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:8px;">
               <div class="kpi-label">Allergies</div>
-              <div>${esc(p.allergies || 'None recorded')}</div>
+              <div>${esc(p.allergies || 'None noted')}</div>
             </div>
             <div style="padding:12px 14px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:8px;">
-              <div class="kpi-label">Chronic Diseases</div>
-              <div>${esc(p.chronic_diseases || 'None recorded')}</div>
+              <div class="kpi-label">Health Conditions</div>
+              <div>${esc(p.chronic_diseases || 'None noted')}</div>
             </div>
             <div style="padding:12px 14px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:8px;">
-              <div class="kpi-label">Medical History &amp; Laser Notes</div>
-              <div>${esc(p.medical_history || p.laser || 'None recorded')}</div>
+              <div class="kpi-label">History &amp; Laser Notes</div>
+              <div>${esc(p.medical_history || p.laser || 'None noted')}</div>
             </div>
           </div>
+
+          ${energySummary.length ? `
+            <div style="padding-top:14px; border-top:1px solid var(--border);">
+              <div class="kpi-label" style="margin-bottom:10px;">Last Energy Levels by Treatment</div>
+              <div class="energy-history-grid">
+                ${energySummary.map(function (item) {
+                  const safeSvc = esc(item.service_name || '').replace(/'/g, '');
+                  const hasE = item.last_energy > 0;
+                  return `
+                    <div class="energy-history-card">
+                      <strong>${esc(item.service_name)}</strong>
+                      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        ${hasE
+                          ? `<span class="energy-pill">Last: Level ${item.last_energy}</span>${item.prev_energy ? `<span class="cell-sub tabular">Prev: ${item.prev_energy}</span>` : ''}`
+                          : `<span class="badge badge-neutral">No energy logged</span>`}
+                      </div>
+                      <div class="cell-sub tabular">${item.count} visit${item.count === 1 ? '' : 's'} · Last on ${fmtDate(item.last_date)}</div>
+                      <button type="button" class="btn btn-secondary btn-xs" style="align-self:flex-start; margin-top:2px;" onclick="AAAdmin.openSessionModal(null, ${p.id}, '${safeSvc}', ${hasE ? item.suggested_next : "''"})">${hasE ? `+ Next Visit (${item.suggested_next})` : '+ Add Visit'}</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>
       </div>
 
       <div class="toolbar">
         <div class="segmented">
           <button type="button" class="seg-btn ${tab === 'sessions' ? 'active' : ''}" onclick="AAAdmin.setPatientTab('sessions')">Sessions (${sessions.length})</button>
-          <button type="button" class="seg-btn ${tab === 'invoices' ? 'active' : ''}" onclick="AAAdmin.setPatientTab('invoices')">Invoices (${invoices.length})</button>
+          <button type="button" class="seg-btn ${tab === 'invoices' ? 'active' : ''}" onclick="AAAdmin.setPatientTab('invoices')">Bills (${invoices.length})</button>
           <button type="button" class="seg-btn ${tab === 'appointments' ? 'active' : ''}" onclick="AAAdmin.setPatientTab('appointments')">Appointments (${appointments.length})</button>
         </div>
       </div>
@@ -1307,20 +1332,27 @@
         <div class="table-wrap">
           ${tab === 'sessions' ? (sessions.length ? `
             <table class="data-table">
-              <thead><tr><th>Date</th><th>Doctor</th><th>Laser / Session / Energy</th><th>Notes &amp; Advices</th><th style="text-align:right;">Actions</th></tr></thead>
+              <thead><tr><th>Date</th><th>Doctor</th><th>Treatment / Energy</th><th>Notes &amp; Aftercare</th><th style="text-align:right;">Actions</th></tr></thead>
               <tbody>
                 ${sessions.map(function (s) {
                   return `<tr>
                     <td class="tabular">${fmtDate(s.date)}</td>
                     <td>${esc(doctorName(s.doctor_id))}</td>
-                    <td><strong>${esc(s.laser || 'Clinical Session')}</strong><div class="cell-sub">${esc(s.session || '')}${s.energy ? ' · ' + s.energy + ' J/cm²' : ''}</div></td>
+                    <td>
+                      <strong>${esc(s.service_name || s.laser || 'Treatment')}</strong>
+                      <div class="cell-sub" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:3px;">
+                        ${s.laser && s.laser !== s.service_name ? `<span>${esc(s.laser)}</span>` : ''}
+                        ${s.session ? `<span>${esc(s.session)}</span>` : ''}
+                        ${Number(s.energy || 0) > 0 ? `<span class="energy-pill">Level ${s.energy}</span>` : ''}
+                      </div>
+                    </td>
                     <td><div>${esc(s.description || '—')}</div><div class="cell-sub">${esc(s.advices || '')}</div></td>
-                    <td style="text-align:right;"><button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.viewSessionSheet(${s.id})">Print</button></td>
+                    <td style="text-align:right;"><div class="actions-cell"><button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openSessionModal(${s.id})">Edit</button><button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.viewSessionSheet(${s.id})">Print Slip</button></div></td>
                   </tr>`;
                 }).join('')}
               </tbody>
             </table>
-          ` : `<div class="empty-state"><h3>No sessions logged yet</h3></div>`) : ''}
+          ` : `<div class="empty-state"><h3>No sessions saved yet</h3></div>`) : ''}
 
           ${tab === 'invoices' ? (invoices.length ? `
             <table class="data-table">
@@ -1493,16 +1525,20 @@
                       <td class="cell-primary">${esc(patientName(s.patient_id))}</td>
                       <td>${esc(doctorName(s.doctor_id))}</td>
                       <td>
-                        <div class="cell-primary">${esc(s.laser || 'Clinical Procedure')}</div>
-                        <div class="cell-sub tabular">${esc(s.session || '—')}${s.energy ? ' · Energy: ' + s.energy + ' J' : ''}</div>
+                        <div class="cell-primary">${esc(s.service_name || s.laser || 'Treatment')}</div>
+                        <div class="cell-sub tabular" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:3px;">
+                          ${s.laser && s.laser !== s.service_name ? `<span>${esc(s.laser)}</span>` : ''}
+                          ${s.session ? `<span>${esc(s.session)}</span>` : ''}
+                          ${Number(s.energy || 0) > 0 ? `<span class="energy-pill">Level ${s.energy}</span>` : ''}
+                        </div>
                       </td>
                       <td>
                         <div>${esc((s.description || '—').slice(0, 72))}</div>
-                        ${s.advices ? `<div class="cell-sub">Advice: ${esc(s.advices.slice(0, 60))}</div>` : ''}
+                        ${s.advices ? `<div class="cell-sub">Aftercare: ${esc(s.advices.slice(0, 60))}</div>` : ''}
                       </td>
                       <td style="text-align:right;">
                         <div class="actions-cell">
-                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.viewSessionSheet(${s.id})">Sheet</button>
+                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.viewSessionSheet(${s.id})">Slip</button>
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openSessionModal(${s.id})">Edit</button>
                           <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteSession(${s.id})">&times;</button>
                         </div>
@@ -1512,17 +1548,60 @@
                 }).join('')}
               </tbody>
             </table>
-          ` : `<div class="empty-state"><h3>No sessions found</h3><p>Record laser energy settings, skin progress, and post-care instructions here.</p></div>`}
+          ` : `<div class="empty-state"><h3>No sessions yet</h3><p>Save laser energy levels, skin progress, and aftercare notes for every visit.</p></div>`}
         </div>
       </div>
     `;
   }
 
-  function openSessionModal(editId, preselectPatientId) {
+  function renderEnergyHintHtml(patientId, serviceName) {
+    if (!patientId) {
+      return `<div class="energy-prev-banner is-empty"><span>Select a patient to see their last energy level.</span></div>`;
+    }
+    const info = DB.getLastEnergyForPatient ? DB.getLastEnergyForPatient(patientId, serviceName) : null;
+    if (!info || !info.found) {
+      return `<div class="energy-prev-banner is-empty"><span>First time recording energy${serviceName ? ` for <strong>${esc(serviceName)}</strong>` : ''}.</span></div>`;
+    }
+    const prev = info.lastEnergy;
+    return `
+      <div class="energy-prev-banner">
+        <span>Last used for <strong>${esc(info.lastService)}</strong>: <strong>Level ${prev}</strong> (${fmtDate(info.lastDate)}) &middot; Next suggested: <strong>${prev + 5}</strong></span>
+        <div class="energy-quick-btns">
+          <button type="button" class="energy-quick-btn" onclick="AAAdmin.applySuggestedEnergy(${prev})">Same (${prev})</button>
+          <button type="button" class="energy-quick-btn" onclick="AAAdmin.applySuggestedEnergy(${prev + 2})">+2 (${prev + 2})</button>
+          <button type="button" class="energy-quick-btn" onclick="AAAdmin.applySuggestedEnergy(${prev + 5})">+5 (${prev + 5})</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function refreshSessionEnergyHint() {
+    const f = document.getElementById('sessionModalForm');
+    const hintBox = document.getElementById('sessionEnergyHint');
+    if (!f || !hintBox) return;
+    const pid = (f.querySelector('[name="patient_id"]') || {}).value || '';
+    const svc = (f.querySelector('[name="service_name"]') || {}).value || (f.querySelector('[name="laser"]') || {}).value || '';
+    hintBox.innerHTML = renderEnergyHintHtml(pid, svc);
+  }
+
+  function applySuggestedEnergy(val) {
+    const f = document.getElementById('sessionModalForm');
+    if (!f) return;
+    const inp = f.querySelector('[name="energy"]');
+    if (inp) {
+      inp.value = String(val);
+      inp.focus();
+    }
+  }
+
+  function openSessionModal(editId, preselectPatientId, preselectServiceName, preselectEnergy) {
     const s = editId ? DB.getSessions().find(function (x) { return Number(x.id) === Number(editId); }) : null;
     const patients = DB.getPatients();
     const doctors = DB.getDoctors();
+    const services = DB.getServices();
     const selPat = s ? s.patient_id : (preselectPatientId || '');
+    const selSvc = s ? (s.service_name || '') : (preselectServiceName || '');
+    const initEnergy = s ? (Number(s.energy || 0) > 0 ? s.energy : '') : (preselectEnergy !== undefined && preselectEnergy !== '' ? preselectEnergy : '');
 
     const body = `
       <form id="sessionModalForm">
@@ -1530,7 +1609,7 @@
         <div class="field-grid">
           <div class="field">
             <label>Patient *</label>
-            <select name="patient_id" class="select" required>
+            <select name="patient_id" class="select" required onchange="AAAdmin.refreshSessionEnergyHint()">
               <option value="">Select patient...</option>
               ${patients.map(function (p) {
                 return `<option value="${p.id}" ${Number(selPat) === Number(p.id) ? 'selected' : ''}>${esc(p.name)} (${esc(p.phone || '')})</option>`;
@@ -1545,18 +1624,31 @@
               }).join('')}
             </select>
           </div>
+          <div class="field">
+            <label>Treatment / Service *</label>
+            <select name="service_name" class="select" onchange="AAAdmin.refreshSessionEnergyHint()">
+              <option value="">Select treatment...</option>
+              ${services.map(function (sv) {
+                return `<option value="${esc(sv.name)}" ${selSvc && selSvc.toLowerCase() === sv.name.toLowerCase() ? 'selected' : ''}>${esc(sv.name)}</option>`;
+              }).join('')}
+            </select>
+          </div>
           <div class="field"><label>Session Date</label><input name="date" type="date" class="input tabular" value="${s ? s.date : DB.todayISO()}"></div>
-          <div class="field"><label>Laser / Device Used</label><input name="laser" class="input" placeholder="e.g. Q-Switch 1064nm, Diode, Dermapen" value="${esc(s ? s.laser : '')}"></div>
-          <div class="field"><label>Session Number / Label</label><input name="session" class="input" placeholder="e.g. Session 2 of 6" value="${esc(s ? s.session : '')}"></div>
-          <div class="field"><label>Energy Level (J/cm²)</label><input name="energy" type="number" class="input tabular" placeholder="e.g. 12" value="${esc(s ? s.energy : '')}"></div>
-          <div class="field full"><label>Diagnosis / Skin Condition</label><input name="diseases" class="input" placeholder="e.g. Acne scars, melasma" value="${esc(s ? s.diseases : '')}"></div>
-          <div class="field full"><label>Procedure Notes / Description</label><textarea name="description" class="textarea" placeholder="Parameters, treated zones, tolerance...">${esc(s ? s.description : '')}</textarea></div>
-          <div class="field full"><label>Prescribed Skincare / Products</label><input name="products" class="input" placeholder="e.g. Soleil De'fence SPF 50+, Ceramide Cream" value="${esc(s ? s.products : '')}"></div>
-          <div class="field full"><label>Post-Treatment Aftercare Advice</label><textarea name="advices" class="textarea" placeholder="Sun protection, downtime rules, follow-up interval...">${esc(s ? s.advices : '')}</textarea></div>
+          <div class="field"><label>Machine / Laser Used</label><input name="laser" class="input" placeholder="e.g. Q-Switch, Diode" value="${esc(s ? s.laser : '')}" oninput="AAAdmin.refreshSessionEnergyHint()"></div>
+          <div class="field"><label>Session Number</label><input name="session" class="input" placeholder="e.g. Session 3 of 6" value="${esc(s ? s.session : '')}"></div>
+          <div class="field full">
+            <label>Energy Level</label>
+            <input name="energy" type="number" step="0.5" min="0" class="input tabular" placeholder="e.g. 25" value="${esc(initEnergy)}">
+            <div id="sessionEnergyHint">${renderEnergyHintHtml(selPat, selSvc)}</div>
+          </div>
+          <div class="field full"><label>Skin Concern</label><input name="diseases" class="input" placeholder="e.g. Acne scars, dark spots" value="${esc(s ? s.diseases : '')}"></div>
+          <div class="field full"><label>Treatment Notes</label><textarea name="description" class="textarea" placeholder="Areas treated, how skin looked, notes...">${esc(s ? s.description : '')}</textarea></div>
+          <div class="field full"><label>Products Suggested</label><input name="products" class="input" placeholder="e.g. Soleil De'fence SPF 50+, Ceramide Cream" value="${esc(s ? s.products : '')}"></div>
+          <div class="field full"><label>Aftercare Tips</label><textarea name="advices" class="textarea" placeholder="Sun care, what to avoid, next visit date...">${esc(s ? s.advices : '')}</textarea></div>
         </div>
       </form>
     `;
-    openModal(s ? 'Edit Clinical Session' : 'Log Clinical / Laser Session', body, `
+    openModal(s ? 'Edit Session' : 'Add Session', body, `
       <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Cancel</button>
       <button type="button" class="btn btn-primary" onclick="AAAdmin.submitSessionForm()">Save Session</button>
     `);
@@ -1566,13 +1658,14 @@
     const f = document.getElementById('sessionModalForm');
     if (!f) return;
     const fd = new FormData(f);
-    if (!fd.get('patient_id')) { toast('Select a patient', 'error'); return; }
+    if (!fd.get('patient_id')) { toast('Please pick a patient', 'error'); return; }
     const id = fd.get('id') ? Number(fd.get('id')) : null;
     const payload = {
       id: id,
       patient_id: Number(fd.get('patient_id')),
       doctor_id: Number(fd.get('doctor_id')),
       date: fd.get('date') || DB.todayISO(),
+      service_name: fd.get('service_name') || '',
       laser: fd.get('laser'),
       session: fd.get('session'),
       energy: fd.get('energy'),
@@ -1581,16 +1674,17 @@
       products: fd.get('products'),
       advices: fd.get('advices'),
     };
+    const svcLabel = payload.service_name || payload.laser || '';
     confirmAction({
-      title: id ? 'Confirm Session Update' : 'Confirm Log Clinical Session',
-      message: `${id ? 'Update' : 'Save'} clinical session for ${patientName(payload.patient_id)} on ${fmtDate(payload.date)}?`,
-      detail: payload.laser ? `Device / Protocol: ${payload.laser}${payload.energy ? ' · ' + payload.energy + ' J/cm²' : ''}` : '',
-      confirmText: id ? 'Save Changes' : 'Log Session',
+      title: id ? 'Save Changes?' : 'Save Session?',
+      message: `${id ? 'Update' : 'Save'} session for ${patientName(payload.patient_id)} on ${fmtDate(payload.date)}?`,
+      detail: svcLabel ? `${svcLabel}${payload.energy ? ' · Energy Level ' + payload.energy : ''}` : '',
+      confirmText: id ? 'Save Changes' : 'Save Session',
     }, function () {
       const doSave = function () {
         DB.saveSession(payload);
         closeModal();
-        toast(id ? 'Session updated' : 'Session logged', 'success');
+        toast(id ? 'Session updated' : 'Session saved', 'success');
         render();
       };
       if (id) requireActionPassword('Edit Session', doSave);
@@ -1601,34 +1695,58 @@
   function viewSessionSheet(id) {
     const s = DB.getSessions().find(function (x) { return Number(x.id) === Number(id); });
     if (!s) return;
-    const cfg = DB.getSettings();
+    const timeStr = s.created_at ? new Date(s.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '';
     const html = `
-      <div style="border:1px solid var(--border); border-radius:10px; padding:24px; background:#fff;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:16px;">
+      <div class="thermal-receipt">
+        <div class="tr-header">
+          <img class="tr-logo" src="../assets/images/logo.jpeg" alt="Aesthetic Aura">
+          <h3 class="tr-brand-name">Aesthetic Aura</h3>
+          <div class="tr-brand-sub">by Dr. Maryum Qazi</div>
+          <div class="tr-brand-tag">Advance Skin &amp; Laser Clinic</div>
+        </div>
+
+        <div class="tr-meta">
+          <div class="tr-row"><span class="tr-row-label">Session Date</span><span class="tr-row-val tabular">${fmtDate(s.date)}${timeStr ? ' · ' + esc(timeStr) : ''}</span></div>
+          <div class="tr-row"><span class="tr-row-label">Patient</span><span class="tr-row-val" style="text-transform:uppercase;">${esc(patientName(s.patient_id))}</span></div>
+          <div class="tr-row"><span class="tr-row-label">Doctor</span><span class="tr-row-val">${esc(doctorName(s.doctor_id))}</span></div>
+        </div>
+
+        <div class="tr-section-label">--- Session Info ---</div>
+        <div class="tr-session-grid">
           <div>
-            <h3 style="margin:0; font-size:18px; color:var(--ink-primary);">${esc(cfg.clinicName)} — ${esc(cfg.subtitle)}</h3>
-            <div class="cell-sub">${esc(cfg.shortAddress)} · ${esc(cfg.phone)}</div>
+            <div class="tr-session-label">Treatment / Laser</div>
+            <div class="tr-session-val">${esc(s.service_name || s.laser || '-')}</div>
           </div>
-          <div class="tabular" style="text-align:right;">
-            <strong>Session Sheet #${s.id}</strong>
-            <div class="cell-sub">${fmtDate(s.date)}</div>
+          <div>
+            <div class="tr-session-label">Energy</div>
+            <div class="tr-session-val tabular">${Number(s.energy || 0) > 0 ? 'Level ' + s.energy : '-'}</div>
+          </div>
+          <div>
+            <div class="tr-session-label">Session No.</div>
+            <div class="tr-session-val">${esc(s.session || '-')}</div>
+          </div>
+          <div>
+            <div class="tr-session-label">Machine</div>
+            <div class="tr-session-val">${esc(s.laser || '-')}</div>
           </div>
         </div>
-        <div class="field-grid" style="margin-bottom:16px;">
-          <div><div class="kpi-label">Patient</div><strong>${esc(patientName(s.patient_id))}</strong></div>
-          <div><div class="kpi-label">Attending Doctor</div><strong>${esc(doctorName(s.doctor_id))}</strong></div>
-          <div><div class="kpi-label">Laser / Device</div><strong>${esc(s.laser || '—')}</strong></div>
-          <div><div class="kpi-label">Session &amp; Energy</div><strong class="tabular">${esc(s.session || '—')}${s.energy ? ' · ' + s.energy + ' J/cm²' : ''}</strong></div>
+
+        <div class="tr-section-label">--- Description ---</div>
+        <div class="tr-desc-box">${esc(s.description || 'No notes added')}${s.advices ? `\n\nAftercare:\n${esc(s.advices)}` : ''}${s.products ? `\n\nProducts:\n${esc(s.products)}` : ''}</div>
+
+        <div class="tr-footer">
+          <div class="tr-footer-contact">
+            Contact: 0300-0140566<br>
+            City Center Plaza, New City Phase 2, Wah
+          </div>
+          <strong>Care for Your Skin!</strong><br>
+          <div class="tr-footer-soft">Software by PrimeSoft - 0309-5369472</div>
         </div>
-        <div style="margin-bottom:12px;"><div class="kpi-label">Diagnosis</div><div>${esc(s.diseases || '—')}</div></div>
-        <div style="margin-bottom:12px;"><div class="kpi-label">Clinical Notes</div><div>${esc(s.description || '—')}</div></div>
-        <div style="margin-bottom:12px;"><div class="kpi-label">Recommended Skincare</div><div>${esc(s.products || '—')}</div></div>
-        <div><div class="kpi-label">Aftercare Instructions</div><div>${esc(s.advices || '—')}</div></div>
       </div>
     `;
-    openModal('Clinical Session Sheet', html, `
+    openModal(`Session Slip · ${patientName(s.patient_id)}`, html, `
       <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Close</button>
-      <button type="button" class="btn btn-primary" onclick="window.print()">Print Sheet</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">Print Slip</button>
     `);
   }
 
@@ -1960,7 +2078,7 @@
           <div class="segmented">
             <button type="button" class="seg-btn ${d.mode === 'existing' ? 'active' : ''}" onclick="AAAdmin.invSet('mode','existing')">Existing Patient</button>
             <button type="button" class="seg-btn ${d.mode === 'new' ? 'active' : ''}" onclick="AAAdmin.invSet('mode','new')">New Patient</button>
-            <button type="button" class="seg-btn ${d.mode === 'walking' ? 'active' : ''}" onclick="AAAdmin.invSet('mode','walking')">Walking Customer</button>
+            <button type="button" class="seg-btn ${d.mode === 'walking' ? 'active' : ''}" onclick="AAAdmin.invSet('mode','walking')">Walk-in Customer</button>
           </div>
         </div>
 
@@ -2025,11 +2143,22 @@
           <tbody>
             ${d.items.length ? d.items.map(function (it, idx) {
               const lineNet = Math.max(0, (it.price * it.quantity) - Number(it.discount || 0));
+              const prevEnergyInfo = (it.type === 'service' && d.mode === 'existing' && d.patient_id && DB.getLastEnergyForPatient)
+                ? DB.getLastEnergyForPatient(d.patient_id, it.name)
+                : null;
               return `
                 <tr>
                   <td>
                     <div class="cell-primary">${esc(it.name)}</div>
                     <div class="cell-sub" style="text-transform:capitalize;">${esc(it.type)}</div>
+                    ${it.type === 'service' && d.mode !== 'walking' ? `
+                      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px;">
+                        ${prevEnergyInfo && prevEnergyInfo.found
+                          ? `<span class="energy-pill">Prev: ${prevEnergyInfo.lastEnergy}</span>`
+                          : ''}
+                        <input type="number" step="0.5" min="0" class="input tabular" style="width:108px; min-height:28px; padding:2px 8px; font-size:12px;" placeholder="${prevEnergyInfo && prevEnergyInfo.found ? 'New (' + prevEnergyInfo.suggestedNext + ')' : 'Energy lvl'}" value="${it.energy !== undefined && it.energy !== '' && Number(it.energy) > 0 ? it.energy : ''}" oninput="AAAdmin.invSetEnergy(${idx}, this.value)">
+                      </div>
+                    ` : ''}
                   </td>
                   <td><input type="number" min="1" class="input tabular" style="width:74px; min-height:32px;" placeholder="1" value="${it.quantity}" onchange="AAAdmin.invUpdateItem(${idx},'quantity',this.value)"></td>
                   <td class="tabular">${fmtRs(it.price)}</td>
@@ -2038,7 +2167,7 @@
                   <td><button type="button" class="btn-icon danger" onclick="AAAdmin.invRemoveItem(${idx})">&times;</button></td>
                 </tr>
               `;
-            }).join('') : `<tr><td colspan="6" style="text-align:center; color:var(--ink-muted); padding:20px;">Add a doctor visit, treatment service, or product above.</td></tr>`}
+            }).join('') : `<tr><td colspan="6" style="text-align:center; color:var(--ink-muted); padding:20px;">Add a doctor visit, treatment, or product above.</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -2090,27 +2219,27 @@
     if (!d.items.length) { toast('Add at least one item to the invoice', 'error'); return; }
 
     if (d.mode === 'existing' && !d.patient_id) {
-      toast('Select a patient or switch to Walking Customer', 'error');
+      toast('Select a patient or switch to Walk-in Customer', 'error');
       return;
     }
     if (d.mode === 'new' && !d.newName.trim()) {
-      toast('Enter new patient name', 'error');
+      toast('Enter patient name', 'error');
       return;
     }
 
     const subtotal = d.items.reduce(function (s, i) { return s + (i.price * i.quantity); }, 0);
     const itemDisc = d.items.reduce(function (s, i) { return s + Number(i.discount || 0); }, 0);
     const total = Math.max(0, subtotal - itemDisc - Number(d.discount || 0));
-    const displayPat = d.mode === 'existing' ? patientName(d.patient_id) : (d.mode === 'new' ? d.newName.trim() : 'Walking Customer');
+    const displayPat = d.mode === 'existing' ? patientName(d.patient_id) : (d.mode === 'new' ? d.newName.trim() : 'Walk-in Customer');
 
     confirmAction({
-      title: 'Confirm Create Invoice',
-      message: `Issue ${d.status === 'paid' ? 'paid' : 'unpaid'} invoice for ${displayPat} totaling ${fmtRs(total)} (${d.payment_method})?`,
-      detail: `${d.items.length} line item${d.items.length === 1 ? '' : 's'} — any billed skincare products will automatically deduct from inventory.`,
-      confirmText: 'Issue Invoice',
+      title: 'Create Bill?',
+      message: `Save ${d.status === 'paid' ? 'paid' : 'unpaid'} bill for ${displayPat} — ${fmtRs(total)} (${d.payment_method})?`,
+      detail: `${d.items.length} item${d.items.length === 1 ? '' : 's'}. Any products on this bill will be taken out of stock automatically.`,
+      confirmText: 'Save Bill',
     }, function () {
       let patientId = null;
-      let patientNameVal = 'Walking Customer';
+      let patientNameVal = 'Walk-in Customer';
       let addressVal = '';
 
       if (d.mode === 'existing') {
@@ -2135,87 +2264,108 @@
         status: d.status,
       });
 
-      toast(`Invoice ${inv.invoice_number} saved`, 'success');
+      // Auto-save energy levels logged directly on billed service rows
+      if (patientId) {
+        const defaultDoc = (DB.getDoctors()[0] && DB.getDoctors()[0].id) || 1;
+        d.items.forEach(function (it) {
+          if (it.type === 'service' && it.energy !== undefined && it.energy !== '' && Number(it.energy) > 0) {
+            DB.saveSession({
+              patient_id: patientId,
+              doctor_id: defaultDoc,
+              date: d.date,
+              service_name: it.name,
+              laser: it.name,
+              energy: Number(it.energy),
+              description: `Logged with bill ${inv.invoice_number}`,
+            });
+          }
+        });
+      }
+
+      toast(`Bill ${inv.invoice_number} saved`, 'success');
       render();
       openThermalReceipt(inv.id);
     });
   }
 
-  // ── Hussnain Furniture–Style 80mm Thermal POS Receipt (Shared for Clinic Bills & Online Orders) ──
+  // ── Exact Aesthetic Aura Electron App 80mm Thermal POS Receipt ──
   function renderHussnainReceiptHtml(opts) {
-    const cfg = DB.getSettings();
-    const rowsHtml = (opts.items || []).map(function (it, idx) {
+    const rowsHtml = (opts.items || []).map(function (it) {
       const qty = Number(it.quantity || 1);
       const price = Number(it.price || 0);
       const disc = Number(it.discount || 0);
       const net = Math.max(0, (price * qty) - disc);
       return `
         <tr>
-          <td style="text-align:center; font-weight:600;">${idx + 1}</td>
-          <td style="text-align:left;">
-            <div style="font-weight:700; line-height:1.25;">${esc(it.name || 'Item')}</div>
-            ${it.size ? `<div style="font-size:9.5px; color:#3F3F46; margin-top:1px;">Size: ${esc(it.size)}</div>` : ''}
-            ${disc > 0 ? `<div style="font-size:9.5px; color:#3F3F46;">Disc: -${Math.round(disc).toLocaleString('en-PK')}</div>` : ''}
+          <td style="font-weight:600; line-height:1.18;">
+            ${esc(it.name || 'Item')}
+            ${it.size ? `<div style="font-size:8.5px; font-weight:500; color:#3F3F46;">${esc(it.size)}</div>` : ''}
           </td>
-          <td style="text-align:center; font-weight:700;">${qty}</td>
           <td style="text-align:right; font-weight:600;">${Math.round(price).toLocaleString('en-PK')}</td>
+          <td style="text-align:center; font-weight:500;">${qty}</td>
+          <td style="text-align:right; font-weight:700;">${Math.round(disc).toLocaleString('en-PK')}</td>
           <td style="text-align:right; font-weight:700;">${Math.round(net).toLocaleString('en-PK')}</td>
         </tr>
       `;
     }).join('');
 
+    const totalDisc = Number(opts.discount || 0);
+    const payMethod = String(opts.paymentMethod || opts.badgeText || 'Cash').toUpperCase();
+
     return `
       <div class="thermal-receipt">
-        <div class="tr-brand">
-          <h3>${esc(cfg.clinicName || 'Aesthetic Aura')}</h3>
-          <div class="tr-brand-sub">${esc(cfg.subtitle || 'By Dr. Maryum Qazi')}</div>
-          <div class="tr-brand-info">
-            ${esc(cfg.shortAddress || 'New City Phase 2, Wah Cantt')}<br>
-            Phone: ${esc(cfg.phone || '0300 0140566')}
-          </div>
-          <span class="tr-pay-pill">${esc(opts.badgeText || 'PAID')}</span>
+        <div class="tr-header">
+          <img class="tr-logo" src="../assets/images/logo.jpeg" alt="Aesthetic Aura">
+          <h3 class="tr-brand-name">Aesthetic Aura</h3>
+          <div class="tr-brand-sub">by Dr. Maryum Qazi</div>
+          <div class="tr-brand-tag">Advance Skin &amp; Laser Clinic</div>
         </div>
-
-        <div class="tr-rule"></div>
 
         <div class="tr-meta">
-          <div class="tr-row"><span>${esc(opts.refLabel || 'Invoice ID')}:</span><strong>${esc(opts.refValue || '')}</strong></div>
-          <div class="tr-row"><span>Date:</span><strong>${esc(opts.dateText || '')}</strong></div>
-          <div class="tr-row"><span>${esc(opts.customerLabel || 'Customer')}:</span><strong>${esc(opts.customerName || 'Walk-in Customer')}</strong></div>
-          ${opts.phone ? `<div class="tr-row"><span>Phone:</span><strong>${esc(opts.phone)}</strong></div>` : ''}
-          ${opts.address ? `<div style="margin-top:2px;"><span style="font-weight:700; display:block;">Address:</span><span style="display:block; font-size:10px; color:#3F3F46; line-height:1.35;">${esc(opts.address)}</span></div>` : ''}
+          <div class="tr-row"><span class="tr-row-label">${esc(opts.refLabel || 'Invoice #')}</span><span class="tr-row-val tabular">${esc(String(opts.refValue || '').startsWith('#') ? opts.refValue : '#' + (opts.refValue || ''))}</span></div>
+          <div class="tr-row"><span class="tr-row-label">Date</span><span class="tr-row-val tabular">${esc(opts.dateText || '')}</span></div>
+          <div class="tr-row"><span class="tr-row-label">${esc(opts.customerLabel || 'Patient')}</span><span class="tr-row-val" style="text-transform:uppercase;">${esc(opts.customerName || 'Walk-in Customer')}</span></div>
+          ${opts.phone ? `<div class="tr-row"><span class="tr-row-label">Phone</span><span class="tr-row-val tabular">${esc(opts.phone)}</span></div>` : ''}
+          ${opts.address ? `<div class="tr-row"><span class="tr-row-label">Address</span><span class="tr-row-val" style="font-weight:500; font-size:10.5px;">${esc(opts.address)}</span></div>` : ''}
         </div>
 
-        <div class="tr-rule"></div>
+        <div class="tr-section-label">--- Items ---</div>
 
         <table class="tr-table">
           <thead>
             <tr>
-              <th style="width:22px; text-align:center;">#</th>
-              <th style="text-align:left;">ITEM</th>
-              <th style="width:30px; text-align:center;">QTY</th>
-              <th style="width:52px; text-align:right;">RATE</th>
-              <th style="width:60px; text-align:right;">AMOUNT</th>
+              <th style="width:34%; text-align:left;">Item</th>
+              <th style="width:17%; text-align:right;">Price</th>
+              <th style="width:9%; text-align:center;">Qty</th>
+              <th style="width:20%; text-align:right;">Disc.</th>
+              <th style="width:20%; text-align:right;">Total</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
         </table>
 
-        <div class="tr-meta" style="margin-top:8px;">
-          <div class="tr-row"><span>Subtotal</span><strong>Rs. ${Math.round(opts.subtotal || 0).toLocaleString('en-PK')}</strong></div>
-          ${Number(opts.discount || 0) > 0 ? `<div class="tr-row"><span>Discount</span><strong>-Rs. ${Math.round(opts.discount).toLocaleString('en-PK')}</strong></div>` : ''}
-          ${opts.showShipping ? `<div class="tr-row"><span>Delivery Charges</span><strong>${Number(opts.shipping || 0) === 0 ? 'Free' : 'Rs. ' + Math.round(opts.shipping).toLocaleString('en-PK')}</strong></div>` : ''}
-          <div class="tr-solid-rule"></div>
-          <div class="tr-total-line"><span>TOTAL AMOUNT</span><span>Rs. ${Math.round(opts.total || 0).toLocaleString('en-PK')}</span></div>
-          ${opts.paymentDetail ? `<div class="tr-row" style="margin-top:4px; font-size:10px;"><span>Payment Details:</span><span>${esc(opts.paymentDetail)}</span></div>` : ''}
+        <div class="tr-summary-box">
+          <div class="tr-sum-row"><span>Subtotal</span><span class="tabular">Rs. ${Math.round(opts.subtotal || 0).toLocaleString('en-PK')}</span></div>
+          <div class="tr-sum-row with-border"><span>Discounts</span><span class="tabular">- Rs. ${Math.round(totalDisc).toLocaleString('en-PK')}</span></div>
+          ${opts.showShipping ? `<div class="tr-sum-row with-border"><span>Delivery</span><span class="tabular">${Number(opts.shipping || 0) === 0 ? 'Free' : 'Rs. ' + Math.round(opts.shipping).toLocaleString('en-PK')}</span></div>` : ''}
+          <div class="tr-total-line"><span>TOTAL</span><span class="tabular">Rs. ${Math.round(opts.total || 0).toLocaleString('en-PK')}</span></div>
+          <div class="tr-pay-line"><span>Payment Method</span><span>${esc(payMethod)}</span></div>
+          ${opts.mixedCash || opts.mixedOnline ? `
+            <div class="tr-mixed-split">
+              <div class="tr-row" style="margin-bottom:1px;"><span>Cash:</span><span class="tabular">Rs. ${Math.round(opts.mixedCash || 0).toLocaleString('en-PK')}</span></div>
+              <div class="tr-row" style="margin-bottom:0;"><span>Online:</span><span class="tabular">Rs. ${Math.round(opts.mixedOnline || 0).toLocaleString('en-PK')}</span></div>
+            </div>
+          ` : ''}
+          ${opts.paymentDetail && !(opts.mixedCash || opts.mixedOnline) ? `<div style="font-size:10px; font-weight:600; margin-top:4px; text-align:right;">${esc(opts.paymentDetail)}</div>` : ''}
         </div>
 
-        <div class="tr-rule"></div>
-
-        <div class="tr-center">
-          <div class="tr-thanks">${esc(opts.thanks || 'THANK YOU FOR VISITING AESTHETIC AURA!')}</div>
-          <div style="font-size:10px; color:#52525B; margin-top:2px;">Instagram: ${esc(cfg.instagramHandle || '@drmaryumqazi')}</div>
-          <div class="tr-cut">&#9986; - - - - - - - - - - - - - - - - - - - - -</div>
+        <div class="tr-footer">
+          <div class="tr-footer-contact">
+            Contact: 0300-0140566<br>
+            City Center Plaza, New City Phase 2, Wah
+          </div>
+          <strong>${esc(opts.thanks || 'Thank you for your visit!')}</strong>
+          <div class="tr-footer-soft">Software by PrimeSoft - 0309-5369472</div>
         </div>
       </div>
     `;
@@ -2225,10 +2375,9 @@
     const inv = DB.getInvoices().find(function (i) { return Number(i.id) === Number(invId); });
     if (!inv) return;
     const totalDisc = Number(inv.item_discount || 0) + Number(inv.discount || 0);
-    const badge = `${inv.payment_method || 'CASH'} · ${String(inv.status || 'PAID').toUpperCase()}`;
     const html = renderHussnainReceiptHtml({
-      badgeText: badge,
-      refLabel: 'Invoice ID',
+      paymentMethod: inv.payment_method || 'Cash',
+      refLabel: 'Invoice #',
       refValue: inv.invoice_number,
       dateText: fmtDate(inv.date),
       customerLabel: 'Patient',
@@ -2239,13 +2388,14 @@
       discount: totalDisc,
       showShipping: false,
       total: inv.total,
-      paymentDetail: inv.payment_method === 'Mixed' ? `Cash ${fmtRs(inv.cash_amount)} / Online ${fmtRs(inv.online_amount)}` : '',
-      thanks: 'THANK YOU FOR VISITING AESTHETIC AURA!',
+      mixedCash: inv.payment_method === 'Mixed' ? Number(inv.cash_amount || 0) : 0,
+      mixedOnline: inv.payment_method === 'Mixed' ? Number(inv.online_amount || 0) : 0,
+      thanks: 'Thank you for your visit!',
     });
 
     openModal(`Receipt · ${inv.invoice_number}`, html, `
       <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Close</button>
-      <button type="button" class="btn btn-primary" onclick="window.print()">Print 80mm Receipt</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">Print Receipt</button>
     `);
   }
 
@@ -2933,7 +3083,7 @@
     return `
       <div class="kpi-grid">
         <div class="kpi-card"><div class="kpi-label">Today's Shop Orders</div><div class="kpi-value">${todayCount}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Pending Fulfillment</div><div class="kpi-value warning">${pendingFulfill}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Orders to Send</div><div class="kpi-value warning">${pendingFulfill}</div></div>
         <div class="kpi-card"><div class="kpi-label">Delivered Orders</div><div class="kpi-value success">${deliveredCount}</div></div>
         <div class="kpi-card"><div class="kpi-label">Collected Shop Revenue</div><div class="kpi-value gold">${maskAmt(paidRev)}</div></div>
       </div>
@@ -2967,7 +3117,7 @@
                   <th>Items</th>
                   <th>Payment</th>
                   <th>Total</th>
-                  <th>Fulfillment Status</th>
+                  <th>Order Status</th>
                   <th style="text-align:right;">Actions</th>
                 </tr>
               </thead>
@@ -3023,8 +3173,8 @@
     if (!o) return;
     const payLabel = o.payment_method === 'COD' ? 'CASH ON DELIVERY' : `ONLINE TRANSFER · ${String(o.payment_status || 'PENDING').toUpperCase()}`;
     const html = renderHussnainReceiptHtml({
-      badgeText: payLabel,
-      refLabel: 'Order ID',
+      paymentMethod: o.payment_method === 'COD' ? 'COD' : 'Online',
+      refLabel: 'Order #',
       refValue: o.order_number,
       dateText: fmtDate(o.date),
       customerLabel: 'Customer',
@@ -3038,11 +3188,11 @@
       shipping: o.shipping,
       total: o.total,
       paymentDetail: o.payment_ref ? `Ref: ${o.payment_ref}` : '',
-      thanks: 'THANK YOU FOR ORDERING!',
+      thanks: 'Thank you for ordering!',
     });
     openModal(`Order Receipt · ${o.order_number}`, html, `
       <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Close</button>
-      <button type="button" class="btn btn-primary" onclick="window.print()">Print 80mm Receipt</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">Print Receipt</button>
     `);
   }
 
@@ -4194,6 +4344,8 @@
     },
 
     openSessionModal: openSessionModal,
+    refreshSessionEnergyHint: refreshSessionEnergyHint,
+    applySuggestedEnergy: applySuggestedEnergy,
     submitSessionForm: submitSessionForm,
     viewSessionSheet: viewSessionSheet,
     deleteSession: function (id) {
@@ -4242,6 +4394,10 @@
       if (!state.invoiceDraft.items[idx]) return;
       state.invoiceDraft.items[idx][field] = Math.max(field === 'quantity' ? 1 : 0, Number(val) || 0);
       renderInvoiceModal();
+    },
+    invSetEnergy: function (idx, val) {
+      if (!state.invoiceDraft.items[idx]) return;
+      state.invoiceDraft.items[idx].energy = val;
     },
     invRemoveItem: function (idx) {
       state.invoiceDraft.items.splice(idx, 1);

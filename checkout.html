@@ -50,25 +50,23 @@
 
       function buildOrderReceiptHtml(order) {
         const esc = window.ClinicDB.escapeHtml;
-        const cfg = window.ClinicDB.getSettings();
         const dateText = window.ClinicDB.formatDateDisplay ? window.ClinicDB.formatDateDisplay(order.date) : order.date;
-        const payLabel = order.payment_method === 'COD'
-          ? 'CASH ON DELIVERY'
-          : `ONLINE TRANSFER · ${String(order.payment_status || 'PENDING').toUpperCase()}`;
+        const payLabel = order.payment_method === 'COD' ? 'CASH ON DELIVERY' : 'ONLINE TRANSFER';
 
-        const rowsHtml = (order.items || []).map(function (it, idx) {
+        const rowsHtml = (order.items || []).map(function (it) {
           const qty = Number(it.quantity || 1);
           const price = Number(it.price || 0);
-          const net = qty * price;
+          const disc = Number(it.discount || 0);
+          const net = Math.max(0, qty * price - disc);
           return `
             <tr>
-              <td class="co-tr-c">${idx + 1}</td>
               <td>
                 <div class="co-tr-item">${esc(it.name || 'Item')}</div>
-                ${it.size ? `<div class="co-tr-sub">Size: ${esc(it.size)}</div>` : ''}
+                ${it.size ? `<div class="co-tr-sub">${esc(it.size)}</div>` : ''}
               </td>
-              <td class="co-tr-c tabular">${qty}</td>
               <td class="co-tr-r tabular">${Math.round(price).toLocaleString('en-PK')}</td>
+              <td class="co-tr-c tabular">${qty}</td>
+              <td class="co-tr-r tabular">${Math.round(disc).toLocaleString('en-PK')}</td>
               <td class="co-tr-r tabular"><strong>${Math.round(net).toLocaleString('en-PK')}</strong></td>
             </tr>
           `;
@@ -77,57 +75,47 @@
         return `
           <div class="co-receipt" id="confirmedOrderReceipt">
             <div class="co-tr-brand">
-              <h3>${esc(cfg.clinicName || 'Aesthetic Aura')}</h3>
-              <div class="co-tr-brand-sub">${esc(cfg.subtitle || 'By Dr. Maryum Qazi')}</div>
-              <div class="co-tr-brand-info">
-                ${esc(cfg.shortAddress || 'New City Phase 2, Wah Cantt')}<br>
-                Phone / WhatsApp: ${esc(cfg.phone || '0300 0140566')}
-              </div>
-              <span class="co-tr-pill">${esc(payLabel)}</span>
+              <img class="co-tr-logo" src="assets/images/logo.jpeg" alt="Aesthetic Aura">
+              <h3>Aesthetic Aura</h3>
+              <div class="co-tr-brand-sub">by Dr. Maryum Qazi</div>
+              <div class="co-tr-brand-tag">ADVANCE SKIN &amp; LASER CLINIC</div>
             </div>
-
-            <div class="co-tr-dash"></div>
 
             <div class="co-tr-meta">
-              <div class="co-tr-row"><span>Order ID:</span><strong class="tabular">${esc(order.order_number)}</strong></div>
-              <div class="co-tr-row"><span>Date:</span><strong class="tabular">${esc(dateText)}</strong></div>
-              <div class="co-tr-row"><span>Customer:</span><strong>${esc(order.customer_name)}</strong></div>
-              <div class="co-tr-row"><span>Phone:</span><strong class="tabular">${esc(order.customer_phone)}</strong></div>
-              <div style="margin-top:4px;">
-                <span style="font-weight:700; display:block; color:#0F203C;">Delivery Address:</span>
-                <span style="display:block; font-size:12px; color:#3F3F46; line-height:1.4;">${esc(order.address)}, ${esc(order.city)}</span>
-              </div>
+              <div class="co-tr-row"><span class="co-tr-lbl">Order #</span><strong class="tabular">${esc(String(order.order_number || '').startsWith('#') ? order.order_number : '#' + (order.order_number || ''))}</strong></div>
+              <div class="co-tr-row"><span class="co-tr-lbl">Date</span><strong class="tabular">${esc(dateText)}</strong></div>
+              <div class="co-tr-row"><span class="co-tr-lbl">Customer</span><strong style="text-transform:uppercase;">${esc(order.customer_name)}</strong></div>
+              <div class="co-tr-row"><span class="co-tr-lbl">Phone</span><strong class="tabular">${esc(order.customer_phone)}</strong></div>
+              <div class="co-tr-row"><span class="co-tr-lbl">Address</span><strong style="font-weight:600; font-size:11.5px; text-align:right;">${esc(order.address)}${order.city ? ', ' + esc(order.city) : ''}</strong></div>
             </div>
 
-            <div class="co-tr-dash"></div>
+            <div class="co-tr-items-title">--- ITEMS ---</div>
 
             <table class="co-tr-table">
               <thead>
                 <tr>
-                  <th class="co-tr-c" style="width:24px;">#</th>
-                  <th>ITEM</th>
-                  <th class="co-tr-c" style="width:36px;">QTY</th>
-                  <th class="co-tr-r" style="width:66px;">RATE</th>
-                  <th class="co-tr-r" style="width:74px;">AMOUNT</th>
+                  <th style="width:34%;">Item</th>
+                  <th class="co-tr-r" style="width:17%;">Price</th>
+                  <th class="co-tr-c" style="width:9%;">Qty</th>
+                  <th class="co-tr-r" style="width:20%;">Disc.</th>
+                  <th class="co-tr-r" style="width:20%;">Total</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
             </table>
 
-            <div class="co-tr-meta" style="margin-top:10px;">
-              <div class="co-tr-row"><span>Subtotal</span><strong class="tabular">${fmtRsPlain(order.subtotal)}</strong></div>
-              <div class="co-tr-row"><span>Delivery Charges</span><strong class="tabular">${Number(order.shipping || 0) === 0 ? 'Free' : fmtRsPlain(order.shipping)}</strong></div>
-              <div class="co-tr-solid"></div>
-              <div class="co-tr-total"><span>TOTAL AMOUNT</span><span class="tabular">${fmtRsPlain(order.total)}</span></div>
-              ${order.payment_ref ? `<div class="co-tr-row" style="margin-top:5px; font-size:11.5px;"><span>Transfer Ref:</span><span class="tabular">${esc(order.payment_ref)}</span></div>` : ''}
+            <div class="co-tr-summary">
+              <div class="co-tr-sum-row"><span>Subtotal</span><span class="tabular">${fmtRsPlain(order.subtotal)}</span></div>
+              <div class="co-tr-sum-row with-border"><span>Delivery</span><span class="tabular">${Number(order.shipping || 0) === 0 ? 'Free' : fmtRsPlain(order.shipping)}</span></div>
+              <div class="co-tr-total"><span>TOTAL</span><span class="tabular">${fmtRsPlain(order.total)}</span></div>
+              <div class="co-tr-pay"><span>Payment Method</span><span>${esc(payLabel)}</span></div>
+              ${order.payment_ref ? `<div style="font-size:11px; font-weight:600; margin-top:4px; text-align:right;">Ref: ${esc(order.payment_ref)}</div>` : ''}
             </div>
 
-            <div class="co-tr-dash"></div>
-
             <div class="co-tr-foot">
-              <strong>THANK YOU FOR ORDERING!</strong>
-              <span>Instagram: ${esc(cfg.instagramHandle || '@drmaryumqazi')}</span>
-              <div class="co-tr-cut">&#9986; - - - - - - - - - - - - - - - - - - - - -</div>
+              <div class="co-tr-contact">Contact: 0300-0140566<br>City Center Plaza, New City Phase 2, Wah</div>
+              <strong>Thank you for ordering!</strong>
+              <span class="co-tr-soft">Software by PrimeSoft - 0309-5369472</span>
             </div>
           </div>
         `;
@@ -201,7 +189,7 @@
             };
           });
 
-          const totalH = 120 + 250 + 60 + 185 + addrLines.length * 32 + 56 + 64 + itemsHeight + 50 + 150 + (order.payment_ref ? 38 : 0) + 170 + 70;
+          const totalH = 1032 + addrLines.length * 30 + itemsHeight + (order.payment_ref ? 36 : 0);
           const canvas = document.createElement('canvas');
           canvas.width = W;
           canvas.height = totalH;
@@ -211,31 +199,27 @@
           ctx.fillStyle = '#F6F2EA';
           ctx.fillRect(0, 0, W, totalH);
 
-          // Crisp white receipt sheet
+          // Crisp white thermal receipt sheet matching the exact Aesthetic Aura Clinic receipt
           const cardX = pad;
-          const cardY = 60;
-          const cardH = totalH - 120;
+          const cardY = 56;
+          const cardH = totalH - 112;
           ctx.fillStyle = '#FFFFFF';
           ctx.fillRect(cardX, cardY, innerW, cardH);
 
-          // Outer navy hairline + inner subtle gold border
-          ctx.strokeStyle = '#0F203C';
-          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#D4D4D8';
+          ctx.lineWidth = 2;
           ctx.strokeRect(cardX, cardY, innerW, cardH);
-          ctx.strokeStyle = 'rgba(184, 146, 66, 0.55)';
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(cardX + 12, cardY + 12, innerW - 24, cardH - 24);
 
           const leftX = cardX + contentPad;
           const rightX = cardX + innerW - contentPad;
           const centerX = W / 2;
-          let y = cardY + 76;
+          let y = cardY + 78;
 
           function drawDashLine(lineY) {
             ctx.save();
             ctx.beginPath();
             ctx.setLineDash([10, 8]);
-            ctx.strokeStyle = '#1E293B';
+            ctx.strokeStyle = '#000000';
             ctx.lineWidth = 2;
             ctx.moveTo(leftX, lineY);
             ctx.lineTo(rightX, lineY);
@@ -243,168 +227,205 @@
             ctx.restore();
           }
 
-          // Brand Header
+          // Brand Header (exact Electron app layout)
           ctx.textAlign = 'center';
-          ctx.fillStyle = '#0F203C';
-          ctx.font = '400 52px "Marcellus", Georgia, serif';
-          ctx.fillText(cfg.clinicName || 'Aesthetic Aura', centerX, y);
+          ctx.fillStyle = '#000000';
+          ctx.font = '800 58px "Manrope", Arial, sans-serif';
+          ctx.fillText('Aesthetic Aura', centerX, y);
           y += 38;
 
-          ctx.fillStyle = '#8F6F2E';
-          ctx.font = '700 22px "Jost", "Manrope", Arial, sans-serif';
-          ctx.fillText(String(cfg.subtitle || 'BY DR. MARYUM QAZI').toUpperCase(), centerX, y);
-          y += 38;
+          ctx.fillStyle = '#000000';
+          ctx.font = '700 22px "Manrope", Arial, sans-serif';
+          ctx.fillText('BY DR. MARYUM QAZI', centerX, y);
+          y += 30;
 
-          ctx.fillStyle = '#3F3F46';
-          ctx.font = '500 22px "Manrope", Arial, sans-serif';
-          ctx.fillText(cfg.shortAddress || 'New City Phase 2, Wah Cantt', centerX, y);
-          y += 32;
-          ctx.fillText(`Phone / WhatsApp: ${cfg.phone || '0300 0140566'}`, centerX, y);
-          y += 44;
+          ctx.fillStyle = '#000000';
+          ctx.font = '700 19px "Manrope", Arial, sans-serif';
+          ctx.fillText('ADVANCE SKIN & LASER CLINIC', centerX, y);
+          y += 28;
 
-          // Payment Status Pill
-          ctx.font = '700 20px "Jost", "Manrope", Arial, sans-serif';
-          const pillW = Math.min(textW, ctx.measureText(payLabel).width + 64);
-          const pillH = 44;
-          ctx.fillStyle = '#0F203C';
-          ctx.fillRect(centerX - pillW / 2, y - 28, pillW, pillH);
-          ctx.fillStyle = '#FAF8F5';
-          ctx.fillText(payLabel, centerX, y + 1);
-          y += 52;
-
-          drawDashLine(y);
-          y += 46;
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(leftX, y, textW, 4);
+          y += 42;
 
           // Meta Rows
-          function metaRow(label, val, boldVal) {
+          function metaRow(label, val) {
             ctx.textAlign = 'left';
-            ctx.fillStyle = '#3F3F46';
-            ctx.font = '600 24px "Manrope", Arial, sans-serif';
+            ctx.fillStyle = '#000000';
+            ctx.font = '700 22px "Manrope", Arial, sans-serif';
             ctx.fillText(label, leftX, y);
             ctx.textAlign = 'right';
-            ctx.fillStyle = '#0F203C';
-            ctx.font = `${boldVal === false ? '600' : '700'} 24px "Manrope", Arial, sans-serif`;
+            ctx.fillStyle = '#000000';
+            ctx.font = '700 23px "Manrope", Arial, sans-serif';
             ctx.fillText(String(val || '—'), rightX, y);
             y += 38;
           }
 
-          metaRow('Order ID:', order.order_number);
-          metaRow('Date:', dateText);
-          metaRow('Customer:', order.customer_name);
-          metaRow('Phone:', order.customer_phone);
+          metaRow('ORDER #', String(order.order_number || '').startsWith('#') ? order.order_number : '#' + order.order_number);
+          metaRow('DATE', dateText);
+          metaRow('CUSTOMER', String(order.customer_name || '').toUpperCase());
+          metaRow('PHONE', order.customer_phone);
 
           ctx.textAlign = 'left';
-          ctx.fillStyle = '#0F203C';
-          ctx.font = '700 23px "Manrope", Arial, sans-serif';
-          ctx.fillText('Delivery Address:', leftX, y + 4);
-          y += 36;
-          ctx.fillStyle = '#3F3F46';
-          ctx.font = '500 23px "Manrope", Arial, sans-serif';
+          ctx.fillStyle = '#000000';
+          ctx.font = '700 22px "Manrope", Arial, sans-serif';
+          ctx.fillText('ADDRESS', leftX, y);
+          y += 32;
+          ctx.fillStyle = '#000000';
+          ctx.font = '500 21px "Manrope", Arial, sans-serif';
           addrLines.forEach(function (ln) {
             ctx.fillText(ln, leftX, y);
-            y += 32;
+            y += 30;
           });
-          y += 16;
+          y += 8;
 
-          drawDashLine(y);
-          y += 40;
-
-          // Items Table Header
-          const colNum = leftX + 20;
-          const colItem = leftX + 58;
-          const colQty = rightX - 270;
-          const colRate = rightX - 140;
-          const colAmt = rightX;
-
-          ctx.fillStyle = '#0F203C';
-          ctx.font = '700 21px "Jost", "Manrope", Arial, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('#', colNum, y);
-          ctx.textAlign = 'left';
-          ctx.fillText('ITEM', colItem, y);
-          ctx.textAlign = 'center';
-          ctx.fillText('QTY', colQty, y);
-          ctx.textAlign = 'right';
-          ctx.fillText('RATE', colRate, y);
-          ctx.fillText('AMOUNT', colAmt, y);
-          y += 16;
-          ctx.fillStyle = '#0F203C';
-          ctx.fillRect(leftX, y, textW, 2.5);
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(leftX, y, textW, 2);
           y += 36;
 
-          // Item Rows
-          preparedItems.forEach(function (it) {
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#0F203C';
-            ctx.font = '600 24px "Manrope", Arial, sans-serif';
-            ctx.fillText(String(it.idx), colNum, y);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#000000';
+          ctx.font = '700 20px "Manrope", Arial, sans-serif';
+          ctx.fillText('--- ITEMS ---', centerX, y);
+          y += 22;
 
-            ctx.textAlign = 'left';
-            ctx.font = '700 25px "Manrope", Arial, sans-serif';
-            it.nameLines.forEach(function (ln, li) {
-              ctx.fillText(ln, colItem, y + li * 32);
-            });
-            if (it.size) {
-              ctx.fillStyle = '#52525B';
-              ctx.font = '500 20px "Manrope", Arial, sans-serif';
-              ctx.fillText(`Size: ${it.size}`, colItem, y + it.nameLines.length * 32);
-            }
+          // Boxed 5-Column Grid Table: Item | Price | Qty | Disc. | Total
+          const tCol1 = leftX;
+          const tW1 = Math.round(textW * 0.36);
+          const tCol2 = tCol1 + tW1;
+          const tW2 = Math.round(textW * 0.16);
+          const tCol3 = tCol2 + tW2;
+          const tW3 = Math.round(textW * 0.10);
+          const tCol4 = tCol3 + tW3;
+          const tW4 = Math.round(textW * 0.18);
+          const tCol5 = tCol4 + tW4;
+          const tW5 = textW - (tW1 + tW2 + tW3 + tW4);
+          const headH = 44;
 
-            ctx.fillStyle = '#0F203C';
-            ctx.textAlign = 'center';
-            ctx.font = '700 24px "Manrope", Arial, sans-serif';
-            ctx.fillText(String(it.qty), colQty, y);
-
-            ctx.textAlign = 'right';
-            ctx.font = '600 23px "Manrope", Arial, sans-serif';
-            ctx.fillText(Math.round(it.price).toLocaleString('en-PK'), colRate, y);
-            ctx.font = '700 24px "Manrope", Arial, sans-serif';
-            ctx.fillText(Math.round(it.net).toLocaleString('en-PK'), colAmt, y);
-
-            y += it.h;
-            ctx.fillStyle = 'rgba(15, 32, 60, 0.1)';
-            ctx.fillRect(leftX, y - 16, textW, 1);
+          ctx.fillStyle = '#E5E7EB';
+          ctx.fillRect(leftX, y, textW, headH);
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(leftX, y, textW, headH);
+          [tCol2, tCol3, tCol4, tCol5].forEach(function (cx) {
+            ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx, y + headH); ctx.stroke();
           });
 
-          y += 18;
-          metaRow('Subtotal', fmtRsPlain(order.subtotal));
-          metaRow('Delivery Charges', Number(order.shipping || 0) === 0 ? 'Free' : fmtRsPlain(order.shipping));
+          ctx.fillStyle = '#000000';
+          ctx.font = '800 18px "Manrope", Arial, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('ITEM', tCol1 + 10, y + 28);
+          ctx.textAlign = 'right';
+          ctx.fillText('PRICE', tCol2 + tW2 - 10, y + 28);
+          ctx.textAlign = 'center';
+          ctx.fillText('QTY', tCol3 + tW3 / 2, y + 28);
+          ctx.textAlign = 'right';
+          ctx.fillText('DISC.', tCol4 + tW4 - 10, y + 28);
+          ctx.fillText('TOTAL', tCol5 + tW5 - 10, y + 28);
+          y += headH;
 
-          y -= 10;
-          ctx.fillStyle = '#0F203C';
-          ctx.fillRect(leftX, y, textW, 3);
-          y += 42;
+          preparedItems.forEach(function (it) {
+            const rowH = it.h;
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(leftX, y, textW, rowH);
+            [tCol2, tCol3, tCol4, tCol5].forEach(function (cx) {
+              ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx, y + rowH); ctx.stroke();
+            });
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#000000';
+            ctx.font = '600 20px "Manrope", Arial, sans-serif';
+            it.nameLines.forEach(function (ln, li) {
+              ctx.fillText(ln, tCol1 + 10, y + 28 + li * 26);
+            });
+            if (it.size) {
+              ctx.fillStyle = '#3F3F46';
+              ctx.font = '500 17px "Manrope", Arial, sans-serif';
+              ctx.fillText(it.size, tCol1 + 10, y + 28 + it.nameLines.length * 26);
+            }
+
+            ctx.fillStyle = '#000000';
+            ctx.textAlign = 'right';
+            ctx.font = '600 20px "Manrope", Arial, sans-serif';
+            ctx.fillText(Math.round(it.price).toLocaleString('en-PK'), tCol2 + tW2 - 10, y + 32);
+
+            ctx.textAlign = 'center';
+            ctx.font = '600 20px "Manrope", Arial, sans-serif';
+            ctx.fillText(String(it.qty), tCol3 + tW3 / 2, y + 32);
+
+            ctx.textAlign = 'right';
+            ctx.font = '700 20px "Manrope", Arial, sans-serif';
+            ctx.fillText('0', tCol4 + tW4 - 10, y + 32);
+            ctx.fillText(Math.round(it.net).toLocaleString('en-PK'), tCol5 + tW5 - 10, y + 32);
+
+            y += rowH;
+          });
+
+          y += 22;
+
+          // Gray Summary Box (exact Electron app style)
+          const sumBoxH = 186 + (order.payment_ref ? 36 : 0);
+          ctx.fillStyle = '#F3F4F6';
+          ctx.fillRect(leftX, y, textW, sumBoxH);
+          let sy = y + 36;
 
           ctx.textAlign = 'left';
-          ctx.fillStyle = '#0F203C';
-          ctx.font = '700 32px "Jost", "Manrope", Arial, sans-serif';
-          ctx.fillText('TOTAL AMOUNT', leftX, y);
+          ctx.fillStyle = '#000000';
+          ctx.font = '700 22px "Manrope", Arial, sans-serif';
+          ctx.fillText('Subtotal', leftX + 20, sy);
           ctx.textAlign = 'right';
-          ctx.font = '700 34px "Manrope", Arial, sans-serif';
-          ctx.fillText(fmtRsPlain(order.total), rightX, y);
-          y += 38;
+          ctx.fillText(fmtRsPlain(order.subtotal), rightX - 20, sy);
+          sy += 38;
+
+          ctx.textAlign = 'left';
+          ctx.fillText('Delivery', leftX + 20, sy);
+          ctx.textAlign = 'right';
+          ctx.fillText(Number(order.shipping || 0) === 0 ? 'Free' : fmtRsPlain(order.shipping), rightX - 20, sy);
+          sy += 16;
+
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(leftX + 20, sy, textW - 40, 3);
+          sy += 38;
+
+          ctx.textAlign = 'left';
+          ctx.font = '800 30px "Manrope", Arial, sans-serif';
+          ctx.fillText('TOTAL', leftX + 20, sy);
+          ctx.textAlign = 'right';
+          ctx.fillText(fmtRsPlain(order.total), rightX - 20, sy);
+          sy += 38;
+
+          ctx.textAlign = 'left';
+          ctx.font = '800 21px "Manrope", Arial, sans-serif';
+          ctx.fillText('PAYMENT METHOD', leftX + 20, sy);
+          ctx.textAlign = 'right';
+          ctx.fillText(order.payment_method === 'COD' ? 'COD' : 'ONLINE TRANSFER', rightX - 20, sy);
+          sy += 30;
 
           if (order.payment_ref) {
-            metaRow('Transfer Ref:', order.payment_ref, false);
+            ctx.textAlign = 'right';
+            ctx.font = '600 18px "Manrope", Arial, sans-serif';
+            ctx.fillText(`Ref: ${order.payment_ref}`, rightX - 20, sy);
           }
 
-          y += 14;
+          y += sumBoxH + 26;
           drawDashLine(y);
-          y += 50;
+          y += 38;
 
-          // Footer
+          // Exact Footer
           ctx.textAlign = 'center';
-          ctx.fillStyle = '#0F203C';
-          ctx.font = '700 25px "Jost", "Manrope", Arial, sans-serif';
-          ctx.fillText('THANK YOU FOR ORDERING!', centerX, y);
+          ctx.fillStyle = '#000000';
+          ctx.font = '700 21px "Manrope", Arial, sans-serif';
+          ctx.fillText('Contact: 0300-0140566', centerX, y);
+          y += 28;
+          ctx.fillText('City Center Plaza, New City Phase 2, Wah', centerX, y);
           y += 34;
-          ctx.fillStyle = '#52525B';
-          ctx.font = '500 21px "Manrope", Arial, sans-serif';
-          ctx.fillText(`Instagram: ${cfg.instagramHandle || '@drmaryumqazi'}`, centerX, y);
-          y += 42;
-          ctx.fillStyle = '#94A3B8';
+          ctx.font = '800 22px "Manrope", Arial, sans-serif';
+          ctx.fillText('Thank you for ordering!', centerX, y);
+          y += 28;
+          ctx.fillStyle = '#3F3F46';
           ctx.font = '500 18px "Manrope", Arial, sans-serif';
-          ctx.fillText('Official Digital Receipt — Aesthetic Aura Clinic', centerX, y);
+          ctx.fillText('Software by PrimeSoft - 0309-5369472', centerX, y);
 
           const fileName = `Aesthetic-Aura-Receipt-${String(order.order_number || 'order').replace(/[^a-zA-Z0-9_-]/g, '')}.png`;
           const triggerDownload = function (href) {

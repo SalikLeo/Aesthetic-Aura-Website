@@ -407,7 +407,7 @@
                   </div>
                 </div>
                 <p class="footer-bio">
-                  Evidence-based dermatology, South Asian–calibrated laser medicine, and clinical skincare in New City Phase 2, Wah Cantt.
+                  Doctor-led skin care, gentle laser treatments, and daily skincare in New City Phase 2, Wah Cantt.
                 </p>
 
                 <ul class="footer-contact-icons">

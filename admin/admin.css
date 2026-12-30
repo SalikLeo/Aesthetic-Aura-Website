@@ -53,7 +53,8 @@ html, body {
   font-size: 14px;
   line-height: 1.5;
   color: var(--ink-body);
-  background: var(--bg-canvas);
+  background: linear-gradient(135deg, #F0F5FC 0%, #FAF8F3 52%, #F8F0E2 100%);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   caret-color: var(--ink-primary);
 }
@@ -162,12 +163,13 @@ a {
   left: 0;
   bottom: 0;
   width: var(--sidebar-w);
-  background: var(--bg-surface);
-  border-right: 1px solid var(--border);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FCFBF8 100%);
+  border-right: 1px solid rgba(15, 32, 60, 0.08);
   display: flex;
   flex-direction: column;
-  z-index: 120;
-  transition: transform 0.22s ease;
+  z-index: 250;
+  box-shadow: 4px 0 24px -18px rgba(15, 32, 60, 0.14);
+  transition: transform 0.24s var(--ease-out);
 }
 
 .sidebar-brand {
@@ -601,16 +603,48 @@ a {
 }
 
 .kpi-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F9FBFF 100%);
+  border: 1px solid rgba(15, 32, 60, 0.09);
+  border-top: 3px solid #7BA2D4;
   border-radius: var(--radius-md);
   padding: 18px 20px;
-  box-shadow: var(--shadow-sm);
-  transition: border-color 0.18s, transform 0.18s;
+  box-shadow: 0 6px 20px -12px rgba(15, 32, 60, 0.12);
+  transition: border-color 0.2s var(--ease-out), transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
 }
 .kpi-card:hover {
-  border-color: var(--border-strong);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -14px rgba(15, 32, 60, 0.18);
 }
+.kpi-card.tint-blue,
+.kpi-grid:not(.kpi-grid-5):not(.kpi-grid-3) > .kpi-card:nth-child(1) {
+  background: linear-gradient(145deg, #FFFFFF 0%, #F1F6FE 100%);
+  border-top-color: #4F82C4;
+}
+.kpi-card.tint-gold,
+.kpi-grid:not(.kpi-grid-5):not(.kpi-grid-3) > .kpi-card:nth-child(2) {
+  background: linear-gradient(145deg, #FFFFFF 0%, #FBF6EA 100%);
+  border-top-color: #C99A3B;
+}
+.kpi-card.tint-rose,
+.kpi-grid:not(.kpi-grid-5):not(.kpi-grid-3) > .kpi-card:nth-child(3) {
+  background: linear-gradient(145deg, #FFFFFF 0%, #FEF4F4 100%);
+  border-top-color: #D96C6C;
+}
+.kpi-card.tint-green,
+.kpi-grid:not(.kpi-grid-5):not(.kpi-grid-3) > .kpi-card:nth-child(4) {
+  background: linear-gradient(145deg, #FFFFFF 0%, #EFFAF3 100%);
+  border-top-color: #2EA366;
+}
+.kpi-grid-5 > .kpi-card:nth-child(1) { background: linear-gradient(145deg, #FFFFFF 0%, #F3F7FD 100%); border-top-color: #6E94C4; }
+.kpi-grid-5 > .kpi-card:nth-child(2) { background: linear-gradient(145deg, #FFFFFF 0%, #F1FAF7 100%); border-top-color: #36A38A; }
+.kpi-grid-5 > .kpi-card:nth-child(3) { background: linear-gradient(145deg, #FFFFFF 0%, #FCF6EA 100%); border-top-color: #C99A3B; }
+.kpi-grid-5 > .kpi-card:nth-child(4) { background: linear-gradient(145deg, #FFFFFF 0%, #F6F3FC 100%); border-top-color: #8B73C7; }
+.kpi-grid-5 > .kpi-card:nth-child(5) { background: linear-gradient(145deg, #FFFFFF 0%, #F1F8FC 100%); border-top-color: #4D98BC; }
+.kpi-grid-3 > .kpi-card:nth-child(1) { background: linear-gradient(145deg, #FFFFFF 0%, #F2F7FE 100%); border-top-color: #5C8BC7; }
+.kpi-grid-3 > .kpi-card:nth-child(2) { background: linear-gradient(145deg, #FFFFFF 0%, #FCF6EA 100%); border-top-color: #C99A3B; }
+.kpi-grid-3 > .kpi-card:nth-child(3) { background: linear-gradient(145deg, #FFFFFF 0%, #F0FAF4 100%); border-top-color: #2EA366; }
 
 .kpi-label {
   font-size: 11.5px;
@@ -992,129 +1026,287 @@ a {
   gap: 18px;
 }
 
-/* ── Thermal 80mm Receipt ── */
-/* Hussnain Furniture–Style 80mm Thermal POS Receipt */
+/* ── Exact Aesthetic Aura Electron App 80mm Thermal Receipt ── */
 .thermal-receipt {
-  width: 320px;
+  width: 340px;
   max-width: 100%;
   margin: 0 auto;
-  padding: 20px 16px;
+  padding: 20px 18px;
   background: #FFFFFF;
   color: #000000;
   border: 1px solid #D4D4D8;
   font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-size: 11.5px;
-  line-height: 1.5;
-  box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.16);
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.18);
 }
-.thermal-receipt .tr-brand {
+.thermal-receipt .tr-header {
   text-align: center;
+  border-bottom: 2px solid #000;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
 }
-.thermal-receipt .tr-brand h3 {
+.thermal-receipt .tr-logo {
+  height: 76px;
+  width: auto;
+  max-width: 140px;
+  margin: 0 auto 6px;
+  display: block;
+  object-fit: contain;
+}
+.thermal-receipt .tr-brand-name {
   font-family: 'Manrope', sans-serif;
-  font-size: 17px;
+  font-size: 24px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  margin: 0;
+  letter-spacing: -0.04em;
   color: #000;
-  line-height: 1.2;
+  margin: 0;
+  line-height: 1.08;
 }
 .thermal-receipt .tr-brand-sub {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.18em;
   color: #000;
   margin-top: 3px;
 }
-.thermal-receipt .tr-brand-info {
-  font-size: 10.5px;
-  font-weight: 500;
-  color: #27272A;
-  margin-top: 4px;
-  line-height: 1.38;
-}
-.thermal-receipt .tr-pay-pill {
-  display: inline-block;
-  margin-top: 8px;
-  border: 1.3px solid #000;
-  padding: 2px 10px;
-  font-weight: 800;
-  font-size: 10px;
+.thermal-receipt .tr-brand-tag {
+  font-size: 9.5px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.1em;
   color: #000;
-}
-.thermal-receipt .tr-rule {
-  border-top: 1px dashed #71717A;
-  margin: 10px 0;
-}
-.thermal-receipt .tr-solid-rule {
-  height: 1.5px;
-  background: #000;
-  width: 100%;
-  margin: 5px 0;
+  margin-top: 2px;
 }
 .thermal-receipt .tr-meta {
-  font-size: 11px;
-  line-height: 1.62;
+  font-size: 12px;
+  line-height: 1.5;
   color: #000;
+  padding: 6px 0 10px;
+  border-bottom: 1px solid #000;
+  margin-bottom: 10px;
 }
 .thermal-receipt .tr-row {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
+  margin-bottom: 3px;
+}
+.thermal-receipt .tr-row-label {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 11px;
+  color: #000;
+  flex-shrink: 0;
+}
+.thermal-receipt .tr-row-val {
+  font-weight: 700;
+  text-align: right;
+  color: #000;
+  word-break: break-word;
+}
+.thermal-receipt .tr-section-label {
+  text-align: center;
+  font-weight: 700;
+  margin: 8px 0 6px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  font-size: 9.5px;
+  color: #000;
 }
 .thermal-receipt .tr-table {
   width: 100%;
   border-collapse: collapse;
-  border: 1.2px solid #000;
-  font-size: 10.5px;
+  border: 1px solid #000;
+  font-size: 9.8px;
   color: #000;
-  margin: 4px 0;
+  margin-bottom: 10px;
   background: #FFF;
 }
 .thermal-receipt .tr-table th,
 .thermal-receipt .tr-table td {
-  border: 1.2px solid #000;
-  padding: 4px 5px;
+  border: 1px solid #000;
+  padding: 4px 3px;
   color: #000;
-  vertical-align: top;
+  vertical-align: middle;
 }
 .thermal-receipt .tr-table th {
   font-weight: 800;
-  font-size: 10px;
+  font-size: 9px;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  background: #FFF;
+  letter-spacing: 0.02em;
+  background: #E5E7EB;
+}
+.thermal-receipt .tr-summary-box {
+  background: #F3F4F6;
+  border-radius: 6px;
+  padding: 10px 11px;
+  color: #000;
+}
+.thermal-receipt .tr-sum-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 0;
+}
+.thermal-receipt .tr-sum-row.with-border {
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  padding-top: 5px;
+  margin-top: 3px;
 }
 .thermal-receipt .tr-total-line {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 13.5px;
+  font-size: 15.5px;
   font-weight: 800;
-  letter-spacing: 0.03em;
+  letter-spacing: -0.01em;
   color: #000;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1.5px solid #000;
 }
-.thermal-receipt .tr-center {
-  text-align: center;
-}
-.thermal-receipt .tr-thanks {
-  font-size: 10.5px;
+.thermal-receipt .tr-pay-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(0, 0, 0, 0.2);
+}
+.thermal-receipt .tr-mixed-split {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding-left: 8px;
+  border-left: 2px solid rgba(0, 0, 0, 0.2);
+  margin-top: 4px;
+}
+.thermal-receipt .tr-session-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  border: 1px solid #000;
+  padding: 8px;
+  margin-bottom: 10px;
+}
+.thermal-receipt .tr-session-label {
+  font-size: 8.5px;
+  font-weight: 800;
   text-transform: uppercase;
   color: #000;
 }
-.thermal-receipt .tr-cut {
-  font-size: 10px;
-  color: #71717A;
-  margin-top: 5px;
-  font-family: monospace;
-  letter-spacing: 0.04em;
+.thermal-receipt .tr-session-val {
+  font-size: 11px;
+  font-weight: 700;
+  color: #000;
+}
+.thermal-receipt .tr-desc-box {
+  border: 1px solid #000;
+  padding: 8px;
+  min-height: 60px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  font-weight: 500;
+}
+.thermal-receipt .tr-footer {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 10.5px;
+  border-top: 1px dashed #000;
+  padding-top: 10px;
+  line-height: 1.48;
+  color: #000;
+}
+.thermal-receipt .tr-footer-contact {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.thermal-receipt .tr-footer-soft {
+  font-size: 9.5px;
+  color: #3F3F46;
+  margin-top: 2px;
+}
+
+/* ── Per-Patient Energy Level Badges & Banner ── */
+.energy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #ECFDF5;
+  border: 1px solid #86EFAC;
+  color: #166534;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.energy-history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.energy-history-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 14px;
+  background: linear-gradient(145deg, #F0FDF4 0%, #FFFFFF 100%);
+  border: 1px solid #BBF7D0;
+  border-left: 3px solid #16A34A;
+  border-radius: 10px;
+}
+.energy-history-card strong {
+  font-size: 13.5px;
+  color: var(--ink-primary);
+}
+.energy-prev-banner {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #ECFDF5;
+  border: 1px solid #86EFAC;
+  color: #166534;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.energy-prev-banner.is-empty {
+  background: #F4F7FC;
+  border-color: #CBD5E1;
+  color: #475569;
+}
+.energy-quick-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.energy-quick-btn {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #16A34A;
+  background: #FFFFFF;
+  color: #166534;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.energy-quick-btn:hover {
+  background: #16A34A;
+  color: #FFFFFF;
 }
 
 /* ── Action Confirmation Modal & Z-Index Stacking ── */
@@ -1197,41 +1389,149 @@ a {
 @media (max-width: 900px) {
   .sidebar {
     transform: translateX(-100%);
+    width: min(272px, 84vw);
   }
   .sidebar.open {
     transform: translateX(0);
+  }
+  .sidebar-backdrop {
+    z-index: 240;
   }
   .sidebar-backdrop.open {
     display: block;
   }
   .main-col {
     margin-left: 0;
+    width: 100%;
+    min-width: 0;
   }
   .mobile-toggle {
     display: inline-flex;
+    min-width: 40px;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
   }
   .split-2,
   .kpi-grid-3 {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .topbar-clock {
     display: none;
+  }
+  .toolbar {
+    align-items: stretch;
+  }
+  .toolbar-group {
+    width: 100%;
+  }
+  .segmented {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .segmented::-webkit-scrollbar {
+    display: none;
+  }
+  .seg-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 }
 
 @media (max-width: 600px) {
   .workspace {
-    padding: 16px;
+    padding: 12px;
   }
   .topbar {
-    padding: 0 14px;
+    padding: 0 12px;
+    height: 58px;
+  }
+  .topbar-title {
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .kpi-grid,
+  .kpi-grid-5,
+  .kpi-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi-card {
+    padding: 13px 13px;
+  }
+  .kpi-label {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    margin-bottom: 5px;
+  }
+  .kpi-value {
+    font-size: 17px;
+  }
+  .kpi-sub {
+    font-size: 11px;
+  }
   .field-grid {
     grid-template-columns: 1fr;
   }
+  .panel-header {
+    padding: 12px 14px;
+  }
+  .panel-body {
+    padding: 14px;
+  }
+  .table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+  .data-table {
+    font-size: 12.5px;
+  }
+  .data-table th,
+  .data-table td {
+    padding: 9px 10px;
+  }
+  .modal-backdrop {
+    padding: 8px;
+    align-items: flex-end;
+  }
+  .modal-box {
+    max-height: 92dvh;
+    border-radius: 14px;
+  }
+  .modal-head {
+    padding: 14px 16px;
+  }
+  .modal-body {
+    padding: 16px;
+  }
+  .modal-foot {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
+  .modal-foot .btn {
+    flex: 1 1 120px;
+  }
+  .dash-custom-range {
+    width: 100%;
+  }
+  .dash-date-field {
+    flex: 1 1 130px;
+    justify-content: space-between;
+  }
+  .thermal-receipt {
+    width: 100%;
+    padding: 16px 12px;
+  }
   .topbar-right .hide-sm {
     display: none;
+  }
+  .split-2 {
+    grid-template-columns: 1fr;
   }
 }
 
