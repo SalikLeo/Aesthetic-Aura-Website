@@ -381,7 +381,7 @@
             <div class="footer-top-bar">
               <div>
                 <div class="footer-eyebrow">WAH CANTT CLINIC &middot; LED BY DR. MARYUM QAZI</div>
-                <div class="footer-statement">Clinical Dermatology, Naturally Refined.</div>
+                <div class="footer-statement">Safe Skin Care, Natural Results.</div>
               </div>
               <div class="footer-top-actions">
                 <a href="treatments.html" class="footer-pill-cta">
@@ -407,7 +407,7 @@
                   </div>
                 </div>
                 <p class="footer-bio">
-                  Doctor-led skin care, gentle laser treatments, and daily skincare in New City Phase 2, Wah Cantt.
+                  Skin care, gentle laser treatments, and daily skincare in New City Phase 2, Wah Cantt.
                 </p>
 
                 <ul class="footer-contact-icons">
@@ -464,7 +464,7 @@
 
               <!-- Col 4: Direct Clinic Concierge Card -->
               <div class="footer-concierge-card">
-                <span class="footer-concierge-eyebrow">Direct Clinic Concierge</span>
+                <span class="footer-concierge-eyebrow">Visit or Call Us</span>
                 <h3 class="footer-concierge-title">Visit or Book Direct</h3>
                 <p class="footer-concierge-desc">
                   Open ${esc(cfg.hours)} at New City Phase 2, Wah Cantt. Free skincare delivery across Pakistan above Rs. 5,000.
@@ -620,7 +620,7 @@
     const shipBar = document.getElementById('drawerFreeShippingBar');
     if (shipBar) {
       if (totals.count === 0) {
-        shipBar.innerHTML = `<span>Complimentary nationwide delivery on orders above ${fmtRs(totals.freeThreshold)}</span>`;
+        shipBar.innerHTML = `<span>Free delivery across Pakistan on orders over ${fmtRs(totals.freeThreshold)}</span>`;
       } else if (totals.remainingForFree > 0) {
         const pct = Math.min(100, Math.round((totals.subtotal / totals.freeThreshold) * 100));
         shipBar.innerHTML = `
@@ -629,7 +629,7 @@
         `;
       } else {
         shipBar.innerHTML = `
-          <span style="color:#166534; font-weight:600;">Complimentary nationwide delivery unlocked</span>
+          <span style="color:#166534; font-weight:600;">Free delivery across Pakistan unlocked</span>
           <div class="ship-meter"><span style="width:100%; background:#166534;"></span></div>
         `;
       }
@@ -643,7 +643,7 @@
       listEl.innerHTML = `
         <div class="cart-drawer-empty">
           <h3>Your bag is empty</h3>
-          <p>Explore dermatologist-curated sunscreens, serums, moisturizers, and laser aftercare.</p>
+          <p>Browse our sunscreens, serums, moisturizers, and laser aftercare.</p>
           <a href="shop.html" class="btn btn-primary btn-sm" onclick="SiteUI.closeCartDrawer()">Browse Skincare Shop</a>
         </div>
       `;
@@ -677,7 +677,7 @@
 
     footEl.innerHTML = `
       <div class="drawer-summary-row"><span>Subtotal</span><strong class="tabular">${fmtRs(totals.subtotal)}</strong></div>
-      <div class="drawer-summary-row"><span>Delivery</span><strong class="tabular">${totals.shipping === 0 ? 'Complimentary' : fmtRs(totals.shipping)}</strong></div>
+      <div class="drawer-summary-row"><span>Delivery</span><strong class="tabular">${totals.shipping === 0 ? 'Free' : fmtRs(totals.shipping)}</strong></div>
       <div class="drawer-summary-total"><span>Total</span><strong class="tabular">${fmtRs(totals.total)}</strong></div>
       <div class="drawer-foot-actions">
         <a href="checkout.html" class="btn btn-primary btn-block">Proceed to Checkout</a>

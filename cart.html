@@ -19,7 +19,7 @@
     <section class="page-banner">
       <div class="site-container">
         <h1>Your Shopping Bag</h1>
-        <p>Review your selected dermatologist-curated skincare items. Complimentary delivery applies automatically on orders above Rs. 5,000.</p>
+        <p>Check your items before ordering. Orders over Rs. 5,000 get free delivery across Pakistan.</p>
       </div>
     </section>
 
@@ -51,7 +51,7 @@
           root.innerHTML = `
             <div class="cart-panel" style="max-width:580px; margin:0 auto; text-align:center; padding:56px 28px;">
               <h2 style="font-size:28px; margin-bottom:10px;">Your skincare bag is empty</h2>
-              <p style="color:var(--ink-muted); margin:0 auto 24px;">Browse our clinical sunscreens, brightening serums, moisturizers, and laser aftercare essentials.</p>
+              <p style="color:var(--ink-muted); margin:0 auto 24px;">Browse our sunscreens, serums, moisturizers, and laser aftercare.</p>
               <a href="shop.html" class="btn btn-primary">Explore Skincare Shop</a>
             </div>
           `;
@@ -65,8 +65,8 @@
             <div class="cart-panel">
               <div style="margin-bottom:22px; padding:14px 18px; background:var(--bg-porcelain); border:1px solid var(--border-hairline); font-size:13.5px;">
                 ${totals.remainingForFree > 0
-                  ? `<span>Add <strong>${fmtRs(totals.remainingForFree)}</strong> more to unlock complimentary nationwide delivery.</span><div class="ship-meter"><span style="width:${pct}%"></span></div>`
-                  : `<span style="color:#166534; font-weight:600;">Complimentary nationwide delivery unlocked for this order.</span><div class="ship-meter"><span style="width:100%; background:#166534;"></span></div>`}
+                  ? `<span>Add <strong>${fmtRs(totals.remainingForFree)}</strong> more for free delivery across Pakistan.</span><div class="ship-meter"><span style="width:${pct}%"></span></div>`
+                  : `<span style="color:#166534; font-weight:600;">Free delivery across Pakistan unlocked.</span><div class="ship-meter"><span style="width:100%; background:#166534;"></span></div>`}
               </div>
 
               <div>
@@ -106,7 +106,7 @@
               <h2 style="font-size:22px; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid var(--border-hairline);">Order Summary</h2>
               <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:20px;">
                 <div class="drawer-summary-row"><span>Items (${totals.count})</span><strong class="tabular">${fmtRs(totals.subtotal)}</strong></div>
-                <div class="drawer-summary-row"><span>Delivery Fee</span><strong class="tabular">${totals.shipping === 0 ? 'Complimentary' : fmtRs(totals.shipping)}</strong></div>
+                <div class="drawer-summary-row"><span>Delivery Fee</span><strong class="tabular">${totals.shipping === 0 ? 'Free' : fmtRs(totals.shipping)}</strong></div>
                 <div class="drawer-summary-total"><span>Estimated Total</span><strong class="tabular">${fmtRs(totals.total)}</strong></div>
               </div>
               <a href="checkout.html" class="btn btn-primary btn-block">Proceed to Checkout</a>

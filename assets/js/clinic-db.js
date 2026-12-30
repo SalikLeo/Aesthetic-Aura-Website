@@ -127,179 +127,173 @@
       {
         id: 1,
         slug: 'understanding-acne-and-post-acne-scarring',
-        title: 'Understanding Acne & Post-Acne Scarring: A Dermatologist’s Clinical Guide',
+        title: 'Understanding Acne and Post-Acne Scars',
         category: 'Clinical Dermatology',
         author: 'Dr. Maryum Qazi',
         date: '2026-12-18',
         readTime: '3 min read',
         image: 'assets/images/clinic-care.jpg',
-        excerpt: 'Why recurring breakouts rarely respond to harsh face washes, how dermatologists classify acne types, and the safest clinical sequence for clearing both active lesions and stubborn scars.',
+        excerpt: 'Why breakouts keep returning after harsh face washes, how doctors treat active acne first, and what actually helps old scars fade.',
         status: 'published',
-        content: `Acne is one of the most misunderstood skin conditions in South Asian dermatology. Many patients arrive at our clinic in Wah Cantt after months of trying over-the-counter scrubs, toothpaste spot treatments, or steroid-laced fairness creams that silently damage the skin barrier while leaving deeper inflammation untouched. Effective acne treatment begins by understanding what is actually happening inside the pilosebaceous unit rather than attacking the surface of the skin.
+        content: `Acne confuses a lot of people. Many patients come to our clinic in Wah Cantt after months of scrubs, toothpaste on pimples, or steroid fairness creams. Those quick fixes strip the skin barrier and often make redness worse while doing nothing for the breakout underneath.
 
 ## Why Breakouts Keep Returning
 
-Four biological mechanisms drive acne simultaneously: excess sebum production influenced by androgen sensitivity, irregular shedding of dead skin cells inside the pore lining, overgrowth of Cutibacterium acnes bacteria, and localized inflammatory signaling. When a routine targets only surface oil with drying cleansers, the skin barrier dehydrates, irritation spikes, and rebound congestion often makes breakouts worse within weeks.
+Four things drive acne at the same time: extra oil, dead skin cells blocking pores, Cutibacterium acnes bacteria, and swelling inside the pore. If your routine only tries to dry out oil with harsh cleansers, your skin gets irritated and breaks out again within weeks.
 
-Hormonal shifts, chronic stress, high-glycemic diets, occlusive hair oils, and unverified cosmetic creams can all amplify these triggers. During a clinical consultation at Aesthetic Aura, we examine not only your current breakouts but also your medical history, menstrual or hormonal patterns, ongoing medications, and skincare habits before designing a realistic plan.
+Hormones, stress, high-sugar foods, heavy hair oils, and unverified creams can all trigger flare-ups. During your visit at Aesthetic Aura, we look at your current breakouts, medical history, hormone patterns, medicines, and the products you already use before building a plan.
 
-## Treating Active Acne Before Scars
+## Treating Active Acne First
 
-A common mistake is rushing straight into aggressive scar procedures while active inflammatory nodules or pustules are still appearing. In medical dermatology, stability always comes first. Depending on severity, first-line medical therapy may combine gentle non-stripping cleansing, targeted topical retinoids, benzoyl peroxide or azelaic acid, barrier-repair moisturizers, and when clinically indicated, short supervised oral prescriptions.
+Patients often want scar treatments right away while new painful pimples are still coming up. In dermatology, calming active breakouts comes first. Depending on your skin, that may include a gentle cleanser, retinoids, benzoyl peroxide or azelaic acid, a barrier moisturizer, and short doctor-supervised oral medicine when needed.
 
-Once inflammation is controlled, mild clinic procedures such as salicylic or mandelic chemical peels and medical comedone extraction help decongest stubborn whiteheads and blackheads without causing post-inflammatory hyperpigmentation.
+Once new breakouts settle, light salicylic or mandelic peels and careful extractions clear stubborn blackheads and whiteheads without leaving dark marks behind.
 
-## Addressing Post-Acne Marks and True Scars
+## Marks vs. True Scars
 
-Patients often group all leftover blemishes together, yet flat red or brown marks behave very differently from indented scars. Flat brown spots (post-inflammatory hyperpigmentation) respond reliably to broad-spectrum SPF 50+ sun protection, prescription tyrosinase inhibitors, azelaic acid, and carefully calibrated Q-Switch laser toning.
+Flat brown or red spots behave very differently from indented scars. Flat brown marks (post-inflammatory hyperpigmentation) fade reliably with daily SPF 50+ sunscreen, azelaic acid, prescription creams, and carefully dosed Q-Switch laser toning.
 
-True textural scars—such as rolling, boxcar, or ice-pick depressions—require dermal collagen remodeling. At Aesthetic Aura, PRP Face with Microneedling is one of our most trusted protocols for textural recovery because autologous growth factors accelerate healing while medical-depth microneedling stimulates fresh collagen along the scar base with minimal risk to melanin-rich skin.
+Indented scars such as rolling, boxcar, or ice-pick marks need new collagen deeper in the skin. At Aesthetic Aura, we often use PRP Face with Microneedling for these scars. Your own platelet-rich plasma speeds healing while controlled microneedling encourages fresh collagen along the scar base with low risk for South Asian skin.
 
-## Building Patience Into Your Routine
+## Give Your Routine Time
 
-Healthy skin renewal takes time. Most medical acne plans require six to twelve weeks of consistent care before clear transformation stabilizes, and scar remodeling continues progressively for months after each session. Skipping appointments, switching cleansers every week, or adding unprescribed bleaching creams interrupts the healing cycle and forces the skin barrier to start over from scratch.
+Skin heals slowly. Most acne plans take six to twelve weeks before clearing stays steady, and scar texture keeps improving for months after each session. Skipping visits, switching face washes every week, or adding random bleaching creams resets the progress.
 
-At Aesthetic Aura, every acne patient receives written home-care guidance paired with realistic milestone reviews so you always know what to expect at week four, week eight, and beyond. Avoiding picking, changing pillowcases frequently, wearing non-comedogenic SPF 50+ sunscreen daily, and following a dermatologist-supervised plan protects both your skin clarity and your long-term confidence.`,
+We send every acne patient home with written aftercare and follow-up dates so you know what to expect at week four, week eight, and beyond. Hands off pimples, change pillowcases often, and wear non-comedogenic SPF 50+ every morning.`,
       },
       {
         id: 2,
         slug: 'hydrafacial-vs-traditional-facials-skin-barrier',
-        title: 'HydraFacial vs. Traditional Facials: What Actually Happens Beneath Your Skin Barrier',
+        title: 'HydraFacial vs. Salon Facials: What Works Better for Your Skin',
         category: 'Facials & Glow',
         author: 'Dr. Maryum Qazi',
         date: '2026-12-12',
         readTime: '3 min read',
         image: 'assets/images/clinic-hero.jpg',
-        excerpt: 'A clear look at how medical vortex hydro-dermabrasion differs from salon steam-and-scrub facials, who benefits most, and how often to schedule maintenance sessions.',
+        excerpt: 'How a medical HydraFacial differs from salon steam-and-scrub facials, who it helps most, and how often to book one.',
         status: 'published',
-        content: `For years, getting a facial meant enduring heavy steam, gritty physical scrubs, painful manual squeezing, and heavily fragranced creams that left sensitive skin flushed for days. While traditional salon facials can feel temporarily relaxing, they frequently disrupt the protective lipid barrier and worsen melasma, rosacea, or acne-prone skin.
+        content: `For years, getting a facial meant heavy steam, gritty scrubs, painful squeezing, and strongly scented creams that left sensitive skin red for days. Salon facials can feel relaxing for an hour, but they often irritate the skin barrier and flare up melasma, rosacea, or acne.
 
-## How Medical HydraFacial Technology Works
+## How a Medical HydraFacial Works
 
-Our Signature HydraFacial at Aesthetic Aura uses controlled, medical-grade vortex hydro-dermabrasion instead of abrasive crystals or aggressive manual extraction. Each session moves smoothly through four calibrated steps: gentle lymphatic and surface cleansing, mild glycolic-salicylic acid resurfacing to loosen pore debris, painless vacuum-assisted vortex extraction, and targeted infusion of antioxidants, peptides, and hyaluronic acid.
+Our Signature HydraFacial uses gentle water-based suction instead of rough scrubs or aggressive squeezing. Each visit moves through four steps: surface cleansing, a mild glycolic-salicylic peel to loosen buildup, painless suction to clear pores, and soothing serums with antioxidants, peptides, and hyaluronic acid.
 
-Because exfoliation and hydration happen simultaneously in a closed liquid stream, pores are cleared without micro-tears or capillary trauma. Even patients preparing for an upcoming wedding, family event, or formal dinner leave the treatment room with visibly calmer, brighter skin and zero social downtime.
+Because exfoliation and hydration happen at the same time in a liquid stream, pores clear out without scratching or bruising the skin. You can walk straight out to work, a wedding, or a family dinner with no downtime.
 
-## Why Your Skin Barrier Matters
+## Why the Skin Barrier Matters
 
-The outermost layer of skin—the stratum corneum—acts like a brick-and-mortar shield holding hydration in while keeping allergens, pollution, and irritants out. Over-steaming dilates superficial capillaries and increases transepidermal water loss, whereas harsh bleach-based polishes strip essential ceramides. Over time, a compromised barrier leads to dullness, stinging when applying moisturizer, and patchy pigmentation.
+Your outer layer of skin (the stratum corneum) holds water in and keeps dust and irritants out. Too much steam weakens tiny surface vessels and dries skin out, while bleach polishes strip away natural lipids. Over time, skin feels tight, stings with moisturizer, and develops patchy dark spots.
 
-Medical-grade hydradermabrasion respects this biology. By softening sebum plugs gently and immediately replenishing humectants and antioxidants, the skin looks luminous because it is genuinely hydrated and smooth—not irritated or temporarily bleached.
+A HydraFacial clears oil plugs gently and puts moisture straight back in, so your skin looks bright simply because it is clean and well hydrated.
 
-## Who Sees the Best Results
+## Who Gets the Best Results
 
-Signature HydraFacial protocols are adaptable across almost every skin profile in Wah Cantt's fluctuating climate. Oily and congested skin benefits from cleaner pores and reduced blackheads around the nose and chin. Dry, dehydrated skin gains immediate plumpness and softer fine lines. Patients managing dullness or early sun damage appreciate the even glow that supports their daily home skincare regimen.
+Most skin types in Wah Cantt handle a HydraFacial well. Oily skin sees cleaner pores and fewer blackheads around the nose and chin. Dry skin feels plumper and smoother right away. If you have active cystic acne or a skin infection, Dr. Maryum Qazi will treat that medically first before doing any facial.
 
-During your visit, we customize serum boosters and suction intensity to your exact sensitivity level. If you have active cystic acne or an open skin infection, Dr. Maryum Qazi will first stabilize inflammation medically before clearing you for facial resurfacing.
+## Before Events and Ongoing Care
 
-## Maintenance and Post-Facial Care
+One HydraFacial gives a fresh glow that lasts two to four weeks. Monthly visits keep pores clear all year. If you have a wedding or big event coming up, book your first session four to six weeks ahead so we can check how your skin reacts and adjust the serums for your event visit.
 
-A single HydraFacial delivers an immediate healthy sheen lasting roughly two to four weeks, while monthly maintenance sessions help keep pores refined and skin tone consistent year-round. Many brides, grooms, and working professionals schedule their first session four to six weeks before a major occasion so we can observe how their skin responds and fine-tune booster serums ahead of their pre-event appointment.
-
-After your visit, keep your evening routine calm and restorative for twenty-four hours: avoid saunas, heavy steam, physical scrubs, or strong exfoliating acids, apply a gentle ceramide moisturizer, and protect your fresh radiance every morning with broad-spectrum SPF 50+. Pairing monthly clinical hydration with disciplined home care keeps your complexion resilient through both summer heat and winter dryness.`,
+For 24 hours afterward, skip saunas, heavy steam, scrubs, and strong acids. Use a gentle ceramide moisturizer at night and broad-spectrum SPF 50+ the next morning.`,
       },
       {
         id: 3,
         slug: 'q-switch-laser-toning-pigmentation-south-asian-skin',
-        title: 'Q-Switch Laser Toning & Pigmentation Care for South Asian Skin Tones',
+        title: 'Q-Switch Laser Toning for Dark Spots on South Asian Skin',
         category: 'Laser Treatments',
         author: 'Dr. Maryum Qazi',
         date: '2026-12-05',
         readTime: '3 min read',
         image: 'assets/images/clinic-suite.jpg',
-        excerpt: 'Why melanin-rich skin requires carefully calibrated laser energy, how Q-Switch Nd:YAG toning breaks down stubborn dark spots safely, and why session logs protect your results.',
+        excerpt: 'Why brown skin needs careful laser energy, how Q-Switch Nd:YAG breaks down dark spots safely, and why we log every session.',
         status: 'published',
-        content: `Uneven skin tone, sun-induced dark spots, freckles, and stubborn melasma are among the top reasons patients visit Aesthetic Aura. Yet treating pigmentation in Fitzpatrick skin types III to V—common across Pakistan—requires deep respect for melanocyte biology. Overly aggressive heat or poorly calibrated devices can trigger rebound darkening rather than clarity.
+        content: `Uneven tone, sun spots, freckles, and melasma bring more patients to Aesthetic Aura than almost anything else. In Fitzpatrick skin types III to V, which are common across Pakistan, too much heat from the wrong laser setting can actually make dark spots come back darker.
 
-## The Science Behind Q-Switch Nd:YAG Laser Toning
+## How Q-Switch Nd:YAG Works
 
-Q-Switch laser systems deliver ultra-short nanosecond pulses of targeted light energy—most commonly at the 1064 nm wavelength for deeper, safer penetration in South Asian skin. Instead of burning or peeling away the outer epidermis, this photoacoustic energy shatters microscopic clusters of excess melanin into tiny fragments that your body's natural lymphatic system gradually clears over the following weeks.
+Q-Switch lasers send very short pulses of light, usually at 1064 nm for safe depth on South Asian skin. Rather than burning or peeling the top layer, the energy breaks tiny pockets of extra pigment into smaller particles that your body gradually clears over the next few weeks.
 
-Because energy is delivered rapidly at controlled fluence levels, surrounding healthy tissue stays cool and intact. Treatments typically take thirty to forty minutes, feel like a gentle warm tingling across the face, and allow patients to return to daily work immediately afterward.
+Healthy skin around the spots stays cool and intact. A visit usually takes 30 to 40 minutes, feels like a light warm prickle, and lets you head right back to your normal day.
 
-## Why Calibration and Session Tracking Are Non-Negotiable
+## Why We Log Every Setting
 
-No two pigmentation cases are identical. Superficial sun spots, post-acne marks, and dermal melasma sit at different depths and respond differently to energy density. At Aesthetic Aura, every laser session is logged inside our clinical software with exact device settings, session number, energy in Joules, skin reaction, and doctor notes.
+Sun spots, acne marks, and deeper melasma sit at different depths, so no two patients need the same energy. At Aesthetic Aura, we record the exact device, session number, energy level in Joules, skin reaction, and doctor notes after every laser visit.
 
-Tracking these clinical parameters ensures gradual, safe progression across a structured series—usually four to six sessions spaced three to four weeks apart—rather than guesswork. Combined with the Black Doll Carbon Laser Peel when oil control and pore tightening are also goals, Q-Switch toning offers remarkable overall clarity.
+That log lets us step up safely across four to six sessions spaced three to four weeks apart instead of guessing. When oil control and tight pores are goals too, pairing toning with the Black Doll Carbon Laser Peel works well.
 
-## Pairing Laser Therapy With Medical Home Care
+## Lasers Still Need Sunscreen
 
-Lasers are powerful tools, but they cannot outwork unprotected UV exposure or active hormonal triggers on their own. Melasma in particular is sensitive to sunlight, visible light, and even kitchen heat. For lasting clarity, we pair in-clinic laser toning with doctor-prescribed topical brightening agents (such as azelaic acid, niacinamide, or carefully supervised retinoids) and strict daily sunscreen use.
+Even a good laser cannot undo strong sun or kitchen heat on its own. Melasma reacts to sunlight, visible light, and heat. For results that stay, we pair clinic sessions with brightening creams (like azelaic acid, niacinamide, or supervised retinoids) and strict daily sunscreen.
 
-## What to Expect After Your Session
+## After Your Session
 
-Mild pinkness or a subtle warm sensation may appear for one to two hours after treatment and settles quickly with a soothing centella or ceramide recovery gel. Unlike ablative resurfacing lasers, Q-Switch laser toning causes no peeling sheets, no crusting, and no disruption to your work or family schedule.
+Your face may look slightly pink or feel warm for an hour or two. A soothing centella or ceramide gel calms that fast. There is no sheet peeling or crusting.
 
-For five days following each session, pause strong exfoliating acids, grainy scrubs, and topical retinols, avoid prolonged midday sun or direct kitchen heat, and reapply broad-spectrum SPF 50+ every three hours whenever outdoors. Patients also benefit from keeping skin well-hydrated with a gentle fragrance-free moisturizer so barrier lipids remain strong between visits. With steady adherence and doctor-calibrated progression, skin clarity builds smoothly session after session without risking rebound pigmentation.`,
+For five days afterward, pause strong acids, scrubs, and retinols, stay out of harsh midday sun and direct kitchen heat, and reapply SPF 50+ every three hours when outside. Keep skin moisturized with a gentle, fragrance-free cream between visits.`,
       },
       {
         id: 4,
         slug: 'prp-microneedling-face-and-hair-recovery-guide',
-        title: 'PRP Face & Hair Microneedling: Recovery Timeline, Collagen Science & Aftercare',
+        title: 'PRP Face and Hair Microneedling: Recovery and Aftercare',
         category: 'Skin & Hair Restoration',
         author: 'Dr. Maryum Qazi',
         date: '2026-11-26',
         readTime: '3 min read',
         image: 'assets/images/clinic-care.jpg',
-        excerpt: 'How platelet-rich plasma works with medical microneedling to rebuild collagen and strengthen hair follicles, plus our complete day-by-day aftercare checklist.',
+        excerpt: 'How PRP works with microneedling to boost collagen and support hair growth, plus what to expect day by day.',
         status: 'published',
-        content: `Platelet-Rich Plasma (PRP) paired with medical microneedling has earned a lasting place in evidence-based aesthetic medicine because it harnesses your body's own regenerative biology rather than relying on synthetic fillers or harsh resurfacing chemicals. Whether performed for facial rejuvenation or thinning hair, understanding the science and aftercare helps you achieve the strongest results.
+        content: `Platelet-Rich Plasma (PRP) uses your own blood instead of synthetic fillers or strong peeling chemicals. Paired with microneedling, it helps soften acne scars on the face and strengthen thinning hair on the scalp.
 
-## How PRP and Microneedling Work Together
+## How It Works
 
-The procedure begins with a small, sterile blood draw similar to a routine lab test. The sample is spun in a calibrated medical centrifuge to separate golden platelet-rich plasma—a concentrated layer naturally rich in growth factors including PDGF, VEGF, and TGF-beta that signal tissue repair, micro-circulation, and new collagen synthesis.
+We take a small sterile blood sample, much like a routine lab test, and spin it in a medical centrifuge to separate golden plasma rich in growth factors (including PDGF, VEGF, and TGF-beta). Those factors signal repair and fresh collagen.
 
-For the face, a medical microneedling device creates controlled microscopic channels at customized depths across the cheeks, forehead, and acne-scarred zones. Applying concentrated PRP directly over and into these micro-channels delivers growth factors deep into the dermis, softening fine lines, refining enlarged pores, improving elasticity, and gradually lifting indented acne scars.
+On the face, a microneedling pen makes tiny controlled channels across the cheeks, forehead, or scarred areas so the PRP absorbs where collagen grows. Over time, fine lines soften, pores look smaller, and indented scars gradually fill in.
 
-For hair restoration, PRP combined with scalp microneedling stimulates dormant hair follicles, extends the active growth (anagen) phase, reduces excessive shedding, and improves overall shaft thickness—particularly when started early in male or female pattern thinning alongside proper nutritional and medical assessment.
+On the scalp, PRP with microneedling supports weak hair follicles, slows shedding, and thickens hair shafts, especially when started early alongside proper medical and nutrition checks.
 
-## Your Day-by-Day Recovery Timeline
+## Day-by-Day Recovery
 
-Immediately after PRP Face with Microneedling, your skin will look mildly flushed—similar to a light sunburn—and may feel slightly warm or tight. Within twenty-four to forty-eight hours, redness subsides dramatically. Between days three and five, subtle dryness or light flaking can occur as fresh epidermal cells renew. Collagen remodeling underneath the surface continues steadily for four to eight weeks after each appointment.
+Right after PRP on your face, your skin will look pink and feel slightly warm or tight, like a mild sunburn. Redness fades sharply within 24 to 48 hours. On days three to five, you may notice light dryness or flaking as fresh skin comes up. Collagen continues building beneath the surface for four to eight weeks.
 
-## Essential Microneedling Aftercare Don’ts
+## First-Week Aftercare
 
-Protecting freshly treated micro-channels during the first week directly determines how smoothly your skin heals. At Aesthetic Aura, we advise every patient to follow these core aftercare guidelines:
+Skip makeup for the first 24 hours and do not pick or scratch healing skin. Pause exfoliating acids, vitamin C serums, retinols, and scrubs for seven days. Avoid heavy workouts, saunas, steam rooms, swimming, and hot baths for 48 to 72 hours. Do not shave the treated area for seven days, and wait at least two weeks before any injectables.
 
-Avoid all makeup for the first twenty-four hours so pores remain clean and unobstructed. Do not touch, pick, or scratch healing skin. Pause all exfoliating acids, vitamin C serums, retinols, and facial scrubs for seven days. Skip intense workouts, saunas, steam rooms, swimming, and hot baths for forty-eight to seventy-two hours to prevent excess heat and bacterial irritation. Avoid shaving treated facial areas for seven days and wait at least two weeks before scheduling any injectable treatments.
+Stay out of direct sun and wear gentle SPF 50+ once your doctor clears you. Use a clean pillowcase for the first two nights and stick to the mild cleanser and soothing gel recommended at your visit. For PRP Hair, wait 12 to 24 hours before washing your scalp and skip styling sprays or hair dye for several days.
 
-Above all, avoid direct sun exposure and wear a gentle, broad-spectrum SPF 50+ sunscreen once cleared by your doctor. Stay well hydrated, sleep on a clean pillowcase the first two nights, and use only the gentle cleanser and soothing barrier gel recommended at your appointment. For PRP Hair patients, avoid washing the scalp for twelve to twenty-four hours and skip harsh styling sprays or chemical dyes for several days so follicular micro-channels remain calm.
-
-Most patients see optimal skin smoothness and hair density improvements with a structured series of three to four sessions spaced four weeks apart, followed by occasional maintenance visits guided by Dr. Maryum Qazi.`,
+Most patients get the best results from three to four sessions spaced four weeks apart, followed by occasional maintenance visits.`,
       },
       {
         id: 5,
         slug: 'daily-sun-protection-and-skin-barrier-health',
-        title: 'Daily Sun Protection & Skin Barrier Health: Why SPF 50+ Decides Your Clinical Results',
+        title: 'Why Daily SPF 50+ Matters More Than Any Serum',
         category: 'Barrier & Skincare',
         author: 'Dr. Maryum Qazi',
         date: '2026-11-18',
         readTime: '3 min read',
         image: 'assets/images/clinic-hero.jpg',
-        excerpt: 'Why even the best laser or serum cannot succeed without daily broad-spectrum sunscreen, how to apply the two-finger rule properly, and building a calm minimalist skincare routine.',
+        excerpt: 'Why lasers and serums fall short without daily sunscreen, how much to apply with the two-finger rule, and why simple routines work better.',
         status: 'published',
-        content: `If dermatologists around the world could leave patients with a single daily habit that protects both youthful elasticity and an even complexion, it would be consistent, generous broad-spectrum sun protection. Yet in clinical practice, sunscreen remains the most frequently skipped or under-applied step—even among patients investing faithfully in advanced laser and rejuvenation treatments.
+        content: `If you only build one daily habit for healthy skin, make it sunscreen. Still, SPF is the step patients skip most often, even while spending money on lasers and serums.
 
-## UVA, UVB, and Why Indoor Light Still Matters
+## UVA, UVB, and Window Light
 
-Ultraviolet radiation reaches our skin in two primary forms. UVB rays are strongest during midday hours and cause visible sunburn and surface tanning. UVA rays, however, remain steady from sunrise to sunset, penetrate clouds and ordinary window glass, and travel deeper into the dermis where they break down collagen fibers and stimulate stubborn melasma and dark spots.
+UVB rays peak at midday and cause burning and surface tanning. UVA rays stay strong from morning to evening, pass through clouds and ordinary window glass, and break down collagen deeper in the skin, triggering melasma and dark spots.
 
-In Pakistan's bright, high-UV climate, brief daily moments—walking to your car, sitting beside a sunlit window, or running quick afternoon errands—add up rapidly. Without daily SPF 50+ PA+++ protection, freshly treated pigmentation rebounds quickly and premature fine lines develop years earlier than genetics alone would dictate.
+In Pakistan's bright sun, quick errands, walking to your car, and sitting near a window add up fast. Without daily SPF 50+ PA+++ protection, treated pigmentation returns much sooner.
 
-## The Two-Finger Rule and Proper Reapplication
+## The Two-Finger Rule
 
-One reason patients feel their sunscreen is not working is simply using too little. Laboratory SPF ratings are measured using two milligrams of product per square centimeter of skin. For the average face and neck, that equals roughly two full finger-lengths of sunscreen—about a quarter to half a teaspoon—applied fifteen minutes before stepping outdoors.
+Most people simply put on too little sunscreen. Lab SPF tests use two milligrams per square centimeter of skin. For your face and neck, that comes to roughly two full finger-lengths (about a quarter to half a teaspoon), applied 15 minutes before going out.
 
-If you spend extended hours outside, near bright windows, or driving, reapplying every two to three hours maintains true protection. Modern dermatologist-formulated sunscreens—such as lightweight, non-greasy formulations enriched with Centella Asiatica and antioxidants like Vitamin C and E—layer comfortably under daily wear without leaving a heavy white cast or clogging acne-prone pores.
+Reapply every two to three hours if you stay outdoors, drive, or sit near bright windows. Lightweight hybrid sunscreens with Centella Asiatica and Vitamins C and E sit comfortably on skin with no heavy white cast.
 
-## Minimalist Barrier Care Beats Ten-Step Routines
+## Keep Your Routine Simple
 
-Social media trends often encourage layering multiple strong acids, scrubs, and active serums every evening. In reality, calm, radiant skin almost always comes from a simple, disciplined routine built around three pillars: a gentle non-stripping cleanser, one targeted clinical treatment step matched to your diagnosis, and dependable barrier hydration paired with morning SPF.
+Online routines push stacking strong acids, scrubs, and serums every night. Most skin does much better with three basics: a gentle cleanser, one treatment product chosen for your actual concern, and a steady moisturizer with SPF every morning.
 
-When your lipid barrier is calm and protected from UV inflammation, clinical treatments such as HydraFacials, chemical peels, Q-Switch laser toning, and PRP microneedling deliver noticeably deeper, longer-lasting results with faster recovery. Even simple habits—applying sunscreen down to the neck and ears, wearing sunglasses outdoors, and choosing fragrance-free barrier creams after active procedures—compound visibly over years.
-
-If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, combination, or sensitive skin, a brief consultation at Aesthetic Aura in New City Phase 2, Wah Cantt helps replace trial-and-error shopping with a clear medical plan. Skin health is never about chasing artificial fairness—it is about protecting clear, resilient, comfortable skin at every age.`,
+Once your skin barrier is calm and protected from sun damage, HydraFacials, chemical peels, Q-Switch laser toning, and PRP all heal faster and hold their results longer. If you are not sure which texture fits your skin, drop by Aesthetic Aura in New City Phase 2, Wah Cantt and we will sort out a simple plan with you.`,
       },
     ];
   }
@@ -314,7 +308,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 8000,
         duration: '45 min',
         image: 'assets/images/treatments/signature-hydrafacial.jpg',
-        description: 'Deep medical-grade pore cleansing, gentle exfoliation, hydration infusion, and barrier radiance with zero downtime.',
+        description: 'Deep pore cleansing, gentle exfoliation, and soothing hydration with no downtime.',
         featured: true,
         showOnWeb: true,
         created_at: now,
@@ -326,7 +320,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 12000,
         duration: '60 min',
         image: 'assets/images/treatments/prp-face-microneedling.jpg',
-        description: 'Autologous platelet-rich plasma paired with medical microneedling to boost collagen, refine pores, soften acne scars, and restore texture.',
+        description: 'Your own platelet-rich plasma with microneedling to boost collagen, smooth pores, and soften acne scars.',
         featured: true,
         showOnWeb: true,
         created_at: now,
@@ -338,7 +332,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 6000,
         duration: '40 min',
         image: 'assets/images/treatments/acne-scar-solution.jpg',
-        description: 'Personalized dermatologist-led protocol targeting active breakouts, excess sebum, clogged pores, and post-acne scarring.',
+        description: 'Doctor-planned treatment for active breakouts, excess oil, clogged pores, and post-acne scars.',
         featured: true,
         showOnWeb: true,
         created_at: now,
@@ -350,7 +344,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 7500,
         duration: '45 min',
         image: 'assets/images/treatments/pigmentation-dark-spots.jpg',
-        description: 'Targeted brightening and melasma protocols to reduce sun spots, hormonal pigmentation, and uneven tone safely.',
+        description: 'Safe plans to fade sun spots, melasma, and uneven tone without harsh bleaching.',
         featured: true,
         showOnWeb: true,
         created_at: now,
@@ -362,7 +356,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 9000,
         duration: '35 min',
         image: 'assets/images/treatments/q-switch-laser-toning.jpg',
-        description: 'Precision non-ablative laser toning for stubborn pigmentation, dullness, freckles, and overall skin clarity.',
+        description: 'Gentle laser toning for stubborn dark spots, dullness, and freckles on South Asian skin.',
         featured: true,
         showOnWeb: true,
         created_at: now,
@@ -374,7 +368,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 11000,
         duration: '50 min',
         image: 'assets/images/treatments/prp-hair-microneedling.jpg',
-        description: 'Targeted scalp growth-factor therapy to strengthen hair follicles, reduce shedding, and improve density.',
+        description: 'Scalp growth-factor therapy to strengthen weak hair roots, slow shedding, and improve thickness.',
         featured: true,
         showOnWeb: true,
         created_at: now,
@@ -386,7 +380,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 8500,
         duration: '45 min',
         image: 'assets/images/treatments/black-doll-carbon-laser.jpg',
-        description: 'Activated carbon peel paired with Q-Switch laser for deep oil control, tightened pores, and immediate smoothness.',
+        description: 'Carbon peel with Q-Switch laser to control oil, tighten pores, and smooth skin right away.',
         featured: false,
         showOnWeb: true,
         created_at: now,
@@ -398,7 +392,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 10000,
         duration: '45 min',
         image: 'assets/images/treatments/laser-hair-removal.jpg',
-        description: 'Safe, comfortable diode laser reduction tailored to South Asian skin tones with calibrated energy tracking each session.',
+        description: 'Diode laser hair removal with settings safe for South Asian skin, tracked at every visit.',
         featured: false,
         showOnWeb: true,
         created_at: now,
@@ -410,7 +404,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 9500,
         duration: '50 min',
         image: 'assets/images/treatments/bb-glow-facial.jpg',
-        description: 'Gentle nano-infusion brightening serum facial for a soft, luminous, even-toned complexion.',
+        description: 'Gentle serum facial for a soft, even-toned glow.',
         featured: false,
         showOnWeb: true,
         created_at: now,
@@ -422,7 +416,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 8500,
         duration: '40 min',
         image: 'assets/images/treatments/whitening-mesotherapy.jpg',
-        description: 'Micro-infusion of medical antioxidants, vitamins, and hyaluronic acid to revitalize dull, tired skin.',
+        description: 'Light micro-infusion of vitamins, antioxidants, and hyaluronic acid to freshen dull skin.',
         featured: false,
         showOnWeb: true,
         created_at: now,
@@ -434,7 +428,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 6500,
         duration: '30 min',
         image: 'assets/images/treatments/chemical-peeling.jpg',
-        description: 'Dermatologist-formulated AHA, BHA, or TCA peels calibrated to renew skin surface, clear congestion, and fade marks.',
+        description: 'AHA, BHA, or TCA peels chosen for your skin to clear pores and fade marks.',
         featured: false,
         showOnWeb: true,
         created_at: now,
@@ -446,7 +440,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 28000,
         duration: '45 min',
         image: 'assets/images/treatments/botox-dermal-fillers.jpg',
-        description: 'Natural, conservative medical aesthetics by Dr. Maryum Qazi to soften expression lines and restore facial harmony.',
+        description: 'Natural, subtle treatments by Dr. Maryum Qazi to soften lines and keep your normal look.',
         featured: false,
         showOnWeb: true,
         created_at: now,
@@ -458,7 +452,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 12000,
         duration: '45 min',
         image: 'assets/images/treatments/iv-glowing-drips.jpg',
-        description: 'Clinically supervised antioxidant and vitamin infusions supporting skin luminosity and hydration from within.',
+        description: 'Doctor-supervised vitamin and antioxidant drips for hydration and healthy-looking skin.',
         featured: false,
         showOnWeb: true,
         created_at: now,
@@ -470,7 +464,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
         cost: 15000,
         duration: '40 min',
         image: 'assets/images/treatments/eye-booster-fat-dissolving.jpg',
-        description: 'Specialized under-eye rejuvenation for dark circles and fine lines, or targeted contouring injections.',
+        description: 'Under-eye treatments for dark circles and fine lines, or targeted fat-dissolving injections.',
         featured: false,
         showOnWeb: true,
         created_at: now,
@@ -540,8 +534,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Daily Essentials",
           "Acne-Prone Safe"
         ],
-        "short_desc": "Lightweight hybrid broad-spectrum SPF 50 PA+++ sunscreen with Centella Asiatica, Vitamins C & E, and zero white cast.",
-        "description": "Your skin's ultimate daily defense. This advanced broad-spectrum hybrid sunscreen combines chemical and mineral UV filters with soothing botanicals (Centella Asiatica, Allantoin, Panthenol) and brightening antioxidants (Vitamin C & E) for fast-absorbing, non-greasy protection with zero white cast.",
+        "short_desc": "Lightweight hybrid SPF 50 PA+++ sunscreen with Centella Asiatica, Vitamins C & E, and no white cast.",
+        "description": "A daily broad-spectrum sunscreen using both chemical and mineral UV filters, plus Centella Asiatica, Allantoin, Panthenol, and Vitamins C & E. It absorbs fast, feels light, and leaves no white cast.",
         "ingredients": "Zinc Oxide, Titanium Dioxide, Ethylhexyl Methoxycinnamate, Ethylhexyl Salicylate, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Centella Asiatica, Rhodiola Rosea, Allantoin, Vitamin C (3-O-Ethyl Ascorbic Acid), Vitamin E, Squalane, Panthenol.",
         "how_to_use": "Apply generously 15 minutes before sun exposure. Reapply every 2 hours or after swimming or sweating.",
         "featured": true,
@@ -581,8 +575,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Pore Refining",
           "Glow Essentials"
         ],
-        "short_desc": "Niacinamide 10%, Zinc PCA 1%, and Hyaluronic Acid serum to fade dark spots, control oil, and refine pores.",
-        "description": "A lightweight, water-based clinical serum combining 10% Niacinamide, 1% Zinc PCA, and Hyaluronic Acid to brighten dull skin, fade post-acne marks, regulate excess sebum, soothe redness, and visibly refine pores without stickiness.",
+        "short_desc": "Niacinamide 10%, Zinc PCA 1%, and Hyaluronic Acid serum for dark spots, oil control, and smaller-looking pores.",
+        "description": "A light, water-based serum with 10% Niacinamide, 1% Zinc PCA, and Hyaluronic Acid. It helps fade acne marks, cut down oil, calm redness, and smooth pores without feeling sticky.",
         "ingredients": "Aqua (Purified Water), Niacinamide (10%), Zinc PCA (1%), Glycerin, Glycosaminoglycans, Camellia Sinensis Leaf Extract (Green Tea), Aloe Barbadensis Leaf Extract, PEG-12 Dimethicone, Phenoxyethanol.",
         "how_to_use": "Apply a few drops to clean skin morning and evening before moisturizer or sunscreen.",
         "featured": true,
@@ -621,8 +615,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Sensitive Skin",
           "Daily Essentials"
         ],
-        "short_desc": "Clinically inspired ceramide (NP, AP, EOP), peptide, and panthenol cream to restore damaged skin barriers.",
-        "description": "Repair, restore, and rebuild. Formulated with ceramides (NP, AP, EOP), cholesterol, phytosphingosine, peptides, niacinamide, and panthenol to calm redness, lock in lasting hydration, and support recovery after peels, lasers, microneedling, or active routines.",
+        "short_desc": "Ceramide (NP, AP, EOP), peptide, and panthenol cream to calm and repair damaged skin barriers.",
+        "description": "Made with ceramides (NP, AP, EOP), cholesterol, phytosphingosine, peptides, niacinamide, and panthenol. It calms redness, holds in moisture, and helps skin recover after peels, lasers, microneedling, or strong actives.",
         "ingredients": "Ceramide NP, Ceramide AP, Ceramide EOP, Cholesterol, Phytosphingosine, Palmitoyl Tripeptide-1, Palmitoyl Tetrapeptide-7, Niacinamide, Panthenol, Allantoin, Sodium Hyaluronate, Tocopherol (Vitamin E).",
         "how_to_use": "Apply a small amount onto clean skin morning and night as the final moisturizing step of your routine.",
         "featured": true,
@@ -657,8 +651,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Oil Control",
           "Daily Essentials"
         ],
-        "short_desc": "2% Salicylic Acid gel cleanser with bamboo extract, green tea, amino acids, and antioxidants for clear, balanced skin.",
-        "description": "Expertly formulated with 2% salicylic acid, soothing green tea, bamboo extracts, amino acids, and Vitamins C & E. Gently exfoliates, clears blackheads and whiteheads, minimizes pore appearance, and controls excess oil while keeping skin hydrated.",
+        "short_desc": "2% Salicylic Acid gel cleanser with bamboo, green tea, amino acids, and Vitamins C & E.",
+        "description": "A gentle gel wash with 2% salicylic acid, green tea, bamboo extract, amino acids, and Vitamins C & E. It clears blackheads and whiteheads and keeps oil down without leaving skin tight or dry.",
         "ingredients": "Salicylic Acid (2%), Camellia Sinensis Leaf Extract (Green Tea), Phyllostachys Bambusoides Extract (Bamboo), Red Algae Extract, Amino Acid Complex, Ascorbyl Palmitate (Vitamin C), Tocopheryl Acetate (Vitamin E), Glycerin.",
         "how_to_use": "Wet face, massage a pea-sized amount gently for 1–2 minutes, rinse thoroughly, and follow with moisturizer.",
         "featured": true,
@@ -690,8 +684,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Glow Essentials",
           "Sets & Duos"
         ],
-        "short_desc": "Complete 4-step reset kit: Aura SA Cleanser, Spotless Glow Serum, Ceramide Barrier Cream & Soleil Defense SPF 50.",
-        "description": "Clear, repair, protect, and maintain. A complete dermatologist-designed 4-step system containing Aura Clarifying SA Cleanser, Spotless Glow Serum, Ceramide + Peptide Barrier Repair Cream, and Soleil Defense Sunscreen SPF 50 PA+++.",
+        "short_desc": "4-step starter kit: Aura SA Cleanser, Spotless Glow Serum, Ceramide Barrier Cream & Soleil Defense SPF 50.",
+        "description": "A full 4-step routine in one box: Aura Clarifying SA Cleanser, Spotless Glow Serum, Ceramide + Peptide Barrier Repair Cream, and Soleil Defense Sunscreen SPF 50 PA+++.",
         "ingredients": "Includes 2% Salicylic Acid Cleanser, 10% Niacinamide + 1% Zinc Serum, Ceramide + Peptide Barrier Cream, and Hybrid SPF 50 PA+++ Sunscreen.",
         "how_to_use": "AM: Cleanser → Serum → Ceramide Cream → Sunscreen. PM: Cleanser → Serum → Ceramide Cream.",
         "featured": true,
@@ -722,8 +716,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Clear Skin",
           "Sets & Duos"
         ],
-        "short_desc": "3-step dermatologist system: Aura SA Cleanser, Spotless Glow Serum & Soleil Defense SPF 50 PA+++.",
-        "description": "A complete 3-step routine to cleanse, treat, and protect acne-prone and sensitive skin. Targets breakouts, excess oil, blackheads, pigmentation, and sun damage without harsh steroids or irritation.",
+        "short_desc": "3-step routine: Aura SA Cleanser, Spotless Glow Serum & Soleil Defense SPF 50 PA+++.",
+        "description": "A simple 3-step set for oily, acne-prone, and sensitive skin. Targets breakouts, oil, blackheads, and sun damage without steroids or harsh bleaching.",
         "ingredients": "Includes Aura Clarifying SA Cleanser (120 g), Spotless Glow Serum (30 ml), and Soleil Defense Sunscreen SPF 50 PA+++ (50 ml).",
         "how_to_use": "Cleanse with Aura SA Cleanser, apply Spotless Glow Serum, and finish with Soleil Defense Sunscreen every morning.",
         "featured": true,
@@ -762,8 +756,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Pore Minimizer",
           "Sets & Duos"
         ],
-        "short_desc": "Clarifying + Glow duo pairing Aura SA Cleanser (2% Salicylic Acid) with Spotless Glow Serum (10% Niacinamide).",
-        "description": "Say hello to clear, radiant skin with this two-step bundle designed to tackle acne, blackheads, enlarged pores, and dullness while boosting hydration and brightening uneven tone.",
+        "short_desc": "Pairs Aura SA Cleanser (2% Salicylic Acid) with Spotless Glow Serum (10% Niacinamide).",
+        "description": "A two-step pack made for acne, blackheads, large pores, and dull skin while keeping hydration steady and evening out skin tone.",
         "ingredients": "Includes Aura Clarifying SA Cleanser (120 g) and Spotless Glow Serum (30 ml).",
         "how_to_use": "Cleanse with Aura SA Cleanser morning and evening, then apply a few drops of Spotless Glow Serum before moisturizer.",
         "featured": false,
@@ -794,8 +788,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "No White Cast",
           "Sets & Duos"
         ],
-        "short_desc": "Two full-size Soleil Defense SPF 50 PA+++ hybrid sunscreens for uninterrupted daily UV protection and savings.",
-        "description": "Stock up on your everyday broad-spectrum defense. Two full-size 50 ml tubes of Soleil Defense Sunscreen SPF 50 PA+++ enriched with Centella Asiatica, Vitamins C & E, squalane, and zero white cast.",
+        "short_desc": "Two full-size Soleil Defense SPF 50 PA+++ sunscreens for daily use and savings.",
+        "description": "Two full-size 50 ml tubes of Soleil Defense Sunscreen SPF 50 PA+++ with Centella Asiatica, Vitamins C & E, squalane, and no white cast.",
         "ingredients": "2× Soleil Defense Sunscreen SPF 50 PA+++ (50 ml each). Hybrid UVA/UVB filters with Centella, Vitamin C, Vitamin E, Squalane & Panthenol.",
         "how_to_use": "Apply generously 15 minutes before sun exposure and reapply every 2 hours.",
         "featured": false,
@@ -826,8 +820,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Post-Procedure",
           "Sets & Duos"
         ],
-        "short_desc": "Twin value pack of Ceramide + Peptide Barrier Repair Cream to keep your skin calm, hydrated, and resilient.",
-        "description": "Two full-size tubes of our clinically inspired barrier repair moisturizer featuring ceramides (NP, AP, EOP), cholesterol, peptides, niacinamide, and panthenol for sensitive or post-procedure skin.",
+        "short_desc": "Two full-size Ceramide + Peptide Barrier Repair Creams for calm, hydrated skin.",
+        "description": "Two full-size tubes of our barrier repair cream with ceramides (NP, AP, EOP), cholesterol, peptides, niacinamide, and panthenol. Good for sensitive or post-procedure skin.",
         "ingredients": "2× Ceramide + Peptide Barrier Repair Cream (50 ml each).",
         "how_to_use": "Apply a small amount onto clean skin morning and night as your final moisturizing step.",
         "featured": false,
@@ -858,8 +852,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Cleansers",
           "Sets & Duos"
         ],
-        "short_desc": "Twin pack of Aura Clarifying SA Cleanser (2% Salicylic Acid) for consistent daily pore clearing and oil balance.",
-        "description": "Two full-size 120 g Aura Clarifying SA Cleansers formulated with 2% salicylic acid, green tea, bamboo extracts, amino acids, and Vitamins C & E to prevent breakouts and blackheads without over-drying.",
+        "short_desc": "Two Aura Clarifying SA Cleansers (2% Salicylic Acid) for daily pore clearing and oil control.",
+        "description": "Two full-size 120 g Aura Clarifying SA Cleansers with 2% salicylic acid, green tea, bamboo extract, amino acids, and Vitamins C & E to help stop breakouts without drying out your skin.",
         "ingredients": "2× Aura Clarifying SA Cleanser (120 g each).",
         "how_to_use": "Massage a pea-sized amount on wet skin for 1–2 minutes, then rinse and moisturize.",
         "featured": false,
@@ -890,8 +884,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Bundle",
           "Sets & Duos"
         ],
-        "short_desc": "Value bundle of Spotless Glow Serum (10% Niacinamide + 1% Zinc + Hyaluronic Acid) for brighter, clearer skin.",
-        "description": "Double up on our bestselling brightening and pore-refining serum. Powered by 10% Niacinamide, 1% Zinc PCA, and Hyaluronic Acid to fade dark spots, control oil, and calm redness.",
+        "short_desc": "Two bottles of Spotless Glow Serum (10% Niacinamide + 1% Zinc + Hyaluronic Acid).",
+        "description": "Two 30 ml bottles of our popular brightening serum with 10% Niacinamide, 1% Zinc PCA, and Hyaluronic Acid to fade dark spots, cut oil, and calm redness.",
         "ingredients": "2× Spotless Glow Serum (30 ml each). Niacinamide (10%), Zinc PCA (1%), Hyaluronic Acid, Green Tea & Aloe Vera extracts.",
         "how_to_use": "Apply a few drops morning and evening before heavier creams.",
         "featured": false,
@@ -924,8 +918,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Sun Protection",
           "Trial Size"
         ],
-        "short_desc": "Pocket-sized 10 ml travel tube of our lightweight SPF 50 PA+++ hybrid sunscreen with Centella & Vitamins C & E.",
-        "description": "Your favourite sunscreen in a convenient travel-size 10 ml tube. Lightweight, non-greasy, and enriched with Centella Asiatica plus Vitamins C & E—ideal for handbags, airport travel, touch-ups, and first-time trial use.",
+        "short_desc": "Pocket-sized 10 ml tube of our lightweight SPF 50 PA+++ sunscreen with Centella & Vitamins C & E.",
+        "description": "Our everyday sunscreen in a 10 ml travel tube. Light, non-greasy, and easy to carry in a handbag for touch-ups, trips, or trying it out first.",
         "ingredients": "Hybrid UVA/UVB Filters, Centella Asiatica, Vitamin C, Vitamin E, Squalane, Panthenol.",
         "how_to_use": "Apply evenly 15 minutes before sun exposure and reapply every 2 hours on the go.",
         "featured": false,
@@ -964,8 +958,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Peptide",
           "Trial Size"
         ],
-        "short_desc": "Patch-test & travel mini of our Ceramide + Peptide Barrier Repair Cream formulated for brown skin.",
-        "description": "A healthy skin barrier is the foundation of every routine, especially for brown skin prone to irritation and visible marks. Pairs ceramides with peptides to restore and smooth skin—sized to test your skin's response before upgrading to full size.",
+        "short_desc": "Trial and travel mini of our Ceramide + Peptide Barrier Repair Cream for South Asian skin.",
+        "description": "A healthy skin barrier matters, especially on brown skin that marks easily after irritation. This small size lets you test ceramides and peptides on your skin before buying the full jar.",
         "ingredients": "Ceramide NP, AP, EOP, Cholesterol, Palmitoyl Tripeptide-1, Palmitoyl Tetrapeptide-7, Niacinamide, Panthenol.",
         "how_to_use": "Apply a small amount to clean skin morning and night for 5–7 days to evaluate tolerance.",
         "featured": false,
@@ -995,8 +989,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Dark Spots",
           "Trial Size"
         ],
-        "short_desc": "Trial mini of Spotless Glow Serum (10% Niacinamide + Zinc) to test before committing to full size.",
-        "description": "Dark spots and uneven tone are among the most common concerns in brown skin. Spotless Glow combines 10% niacinamide with zinc to visibly even tone, refine pores, and keep oil in check without harsh shortcuts.",
+        "short_desc": "Trial mini of Spotless Glow Serum (10% Niacinamide + Zinc) to test before buying full size.",
+        "description": "Dark spots and uneven tone are very common on South Asian skin. Spotless Glow pairs 10% niacinamide with zinc to even out tone, smooth pores, and control oil gently.",
         "ingredients": "Niacinamide (10%), Zinc PCA (1%), Hyaluronic Acid, Green Tea Extract, Aloe Vera Extract.",
         "how_to_use": "Apply a few drops onto clean skin morning and evening before moisturizer.",
         "featured": false,
@@ -1034,8 +1028,8 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
           "Acne Care",
           "Trial Size"
         ],
-        "short_desc": "Trial mini of our 2% Salicylic Acid clarifying cleanser that clears pores without stripping skin.",
-        "description": "A salicylic acid cleanser that clears out pores and excess oil without leaving skin tight or stripped. Made for brown skin—try this mini size in your routine first, then upgrade to full size when you're sure it's the one.",
+        "short_desc": "Trial mini of our 2% Salicylic Acid cleanser that clears pores without drying skin.",
+        "description": "A salicylic acid wash that clears pores and excess oil without leaving skin tight. Try the mini first, then move up to the full size once you know it suits you.",
         "ingredients": "Salicylic Acid (2%), Green Tea Extract, Bamboo Extract, Amino Acids, Vitamins C & E.",
         "how_to_use": "Massage a small amount on damp skin for 1–2 minutes, then rinse thoroughly.",
         "featured": false,
@@ -1170,7 +1164,7 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
     const inTwoDays = offsetDateISO(2);
     const now = new Date().toISOString();
     return {
-      version: 11,
+      version: 12,
       updatedAt: now,
       nextIds: {
         patients: 4,
@@ -1544,6 +1538,36 @@ If you are unsure which cleanser, moisturizer, or SPF texture suits your oily, c
               }
             });
             parsed.version = 11;
+            migrated = true;
+          }
+          // Migration v12: refresh default prose copy (blogs, services, products) while keeping custom edits, prices & stock
+          if ((parsed.version || 1) < 12) {
+            const freshBlogs = defaultBlogs();
+            (parsed.blogs || []).forEach(function (b) {
+              if (!b) return;
+              const match = freshBlogs.find(function (fb) { return fb.slug === b.slug; });
+              if (match) {
+                b.title = match.title;
+                b.excerpt = match.excerpt;
+                b.content = match.content;
+              }
+            });
+            const freshServices = defaultServices();
+            (parsed.services || []).forEach(function (s) {
+              if (!s) return;
+              const match = freshServices.find(function (fs) { return Number(fs.id) === Number(s.id) || fs.name === s.name; });
+              if (match) s.description = match.description;
+            });
+            const freshProducts = defaultProducts();
+            (parsed.products || []).forEach(function (p) {
+              if (!p) return;
+              const match = freshProducts.find(function (fp) { return fp.slug === p.slug; });
+              if (match) {
+                p.short_desc = match.short_desc;
+                p.description = match.description;
+              }
+            });
+            parsed.version = 12;
             migrated = true;
           }
           if (!Array.isArray(parsed.expense_categories) || !parsed.expense_categories.length) {

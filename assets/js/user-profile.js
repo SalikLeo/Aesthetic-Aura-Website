@@ -147,7 +147,7 @@
     if (!slot) return;
     const loaded = await loadGoogleGsiScript();
     if (!loaded || !window.google || !window.google.accounts || !window.google.accounts.id) {
-      slot.innerHTML = `<span style="font-size:12px; color:var(--ink-muted);">Google Sign-In unavailable offline — use Quick Sign-In below.</span>`;
+      slot.innerHTML = `<span style="font-size:12px; color:var(--ink-muted);">Google Sign-In needs an internet connection. Please try again when online.</span>`;
       return;
     }
     try {
@@ -223,7 +223,7 @@
         <div class="aa-profile-head">
           <div>
             <h2>My Account</h2>
-            <p id="aaProfileSub">Manage profile, orders, visits &amp; reviews</p>
+            <p id="aaProfileSub">Your profile, orders, visits, and reviews</p>
           </div>
           <button type="button" class="cart-close-btn" id="aaCloseProfileBtn" aria-label="Close account modal">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -534,7 +534,7 @@
         <div class="aa-review-done-box">
           <span class="aa-submitted-tag">&#10003; Clinic Review Submitted</span>
           <p style="margin:8px 0 0; font-size:13px; color:var(--ink-body); line-height:1.5;">
-            Thank you for sharing your clinic feedback. To review a skincare purchase, open the <strong>Orders &amp; Visits</strong> tab and click <strong>Write Review</strong> next to your order.
+            Thanks for sharing your clinic feedback. To review a product order, open <strong>Orders &amp; Visits</strong> and click <strong>Write Review</strong> next to your order.
           </p>
         </div>
       `;

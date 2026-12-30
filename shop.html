@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Skincare &amp; Beauty Shop — Aesthetic Aura Clinic</title>
-  <meta name="description" content="Shop dermatologist-curated sunscreens, brightening serums, ceramide moisturizers, cleansers, and post-laser aftercare from Aesthetic Aura Clinic by Dr. Maryum Qazi.">
+  <meta name="description" content="Shop sunscreens, serums, barrier creams, cleansers, and aftercare stocked at Aesthetic Aura Clinic by Dr. Maryum Qazi.">
   <meta name="theme-color" content="#FAF8F5">
   <link rel="icon" type="image/jpeg" href="assets/images/logo.jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,7 +19,7 @@
     <section class="page-banner shop-page-banner">
       <div class="site-container">
         <h1>Clinical Skincare &amp; Beauty Shop</h1>
-        <p>Dermatologist-selected daily essentials, barrier-repair creams, brightening serums, and post-laser care—delivered nationwide across Pakistan with complimentary shipping on orders above Rs. 5,000.</p>
+        <p>Daily sunscreens, serums, cleansers, and barrier creams chosen by Dr. Maryum Qazi. We deliver across Pakistan, with free shipping on orders over Rs. 5,000.</p>
       </div>
     </section>
 
@@ -35,7 +35,7 @@
 
             <div class="shop-sidebar-help">
               <h3>Unsure What Suits Your Skin?</h3>
-              <p>Message our Wah Cantt clinic reception or book a quick skin consultation with Dr. Maryum Qazi before choosing active serums.</p>
+              <p>Message our Wah Cantt desk or book a quick visit with Dr. Maryum Qazi if you are unsure which serum to pick.</p>
               <a href="https://wa.me/923000140566?text=Assalam-o-Alaikum%20Aesthetic%20Aura%20Clinic!%20I%20would%20like%20a%20skincare%20product%20recommendation." target="_blank" rel="noopener" class="btn btn-light btn-sm" style="margin-top:6px;">Ask on WhatsApp</a>
               <a href="book.html?service=Dermatology%20Consultation" class="btn btn-ghost-light btn-sm">Book Consultation</a>
             </div>
@@ -168,7 +168,7 @@
           ` : `
             <div style="grid-column:1/-1; background:#fff; border:1px solid var(--border-hairline); padding:56px 24px; text-align:center;">
               <h3 style="font-size:24px; margin-bottom:8px;">No matching skincare products found</h3>
-              <p style="color:var(--ink-muted); margin:0 auto 20px;">Try another keyword or reset your category filter to view our full clinical catalog.</p>
+              <p style="color:var(--ink-muted); margin:0 auto 20px;">Try another word, or reset the filter to see all products.</p>
               <button type="button" class="btn btn-primary btn-sm" id="resetShopFiltersBtn">Show All Skincare</button>
             </div>
           `;
@@ -210,7 +210,7 @@
                   <span class="product-size tabular">${esc(p.size || '')}</span>
                 </div>
                 <h2 class="product-title"><a href="${href}">${esc(p.name)}</a></h2>
-                <p class="product-short-desc">${esc(p.short_desc || p.description || 'Dermatologist-selected skincare formulation.')}</p>
+                <p class="product-short-desc">${esc(p.short_desc || p.description || 'Skincare product stocked at our clinic.')}</p>
                 <div class="product-price-row">
                   <span class="product-price tabular">${isVar && maxV > minV ? `From ${fmtRs(minV)}` : fmtRs(p.price)}</span>
                   ${hasDiscount ? `<span class="product-compare tabular">${fmtRs(p.compare_price)}</span>` : ''}
