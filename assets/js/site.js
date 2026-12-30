@@ -1014,10 +1014,12 @@
         }
       }
 
-      serviceSelect.innerHTML = simpleOptions.map(function (o) {
-        const sel = preselected && (o.value.toLowerCase() === preselected.toLowerCase() || o.label.toLowerCase() === preselected.toLowerCase()) ? 'selected' : '';
+      serviceSelect.innerHTML = simpleOptions.map(function (o, idx) {
+        const isMatch = preselected && (o.value.toLowerCase() === preselected.toLowerCase() || o.label.toLowerCase() === preselected.toLowerCase());
+        const sel = isMatch || (!preselected && idx === 0) ? 'selected' : '';
         return `<option value="${esc(o.value)}" ${sel}>${esc(o.label)}</option>`;
       }).join('');
+      if (!preselected) serviceSelect.value = 'Dermatology Consultation';
     }
 
     if (doctorSelect) {
