@@ -106,27 +106,91 @@
             </form>
           </div>
         </div>
+      </div>
+    </section>
 
-        <div class="contact-map-card" aria-label="Aesthetic Aura Clinic Google Map">
-          <div class="contact-map-head">
-            <div>
-              <span class="qual-pill">Directions</span>
-              <h2 class="contact-map-title">Find Us in New City Phase 2</h2>
-              <p class="contact-map-addr">Ground Floor, Shop #1, City Center Plaza, Gate #1, New City Phase 2, Wah Cantt</p>
-            </div>
-            <a href="https://www.google.com/maps/search/?api=1&amp;query=Aesthetic+Aura+QP3R%2BC5P+Wah+Cantt" target="_blank" rel="noopener" class="btn btn-primary contact-map-btn">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-              <span>Get Directions</span>
-            </a>
+    <section class="section clinic-map-section" id="clinicMapSection">
+      <div class="site-container">
+        <div class="clinic-map-head">
+          <div>
+            <span class="qual-pill">Location Map</span>
+            <h2 class="clinic-map-title">Find Us in New City Phase 2</h2>
+            <p class="clinic-map-sub">Right at Gate #1 off GT Road — quick access from Wah Cantt, Taxila, and Islamabad.</p>
           </div>
-          <div class="contact-map-frame">
-            <iframe
-              title="Aesthetic Aura Clinic — City Center Plaza, New City Phase 2, Wah Cantt"
-              src="https://maps.google.com/maps?q=QP3R%2BC5P%2C%20Wah%2C%20Pakistan&amp;t=&amp;z=16&amp;ie=UTF8&amp;iwloc=&amp;output=embed"
-              loading="lazy"
-              allowfullscreen
-              referrerpolicy="no-referrer-when-downgrade">
-            </iframe>
+          <div class="clinic-map-switch" role="tablist" aria-label="Map view mode">
+            <button type="button" class="clinic-map-tab active" data-map-mode="art" role="tab" aria-selected="true">Map Poster</button>
+            <button type="button" class="clinic-map-tab" data-map-mode="google" role="tab" aria-selected="false">Google Map</button>
+          </div>
+        </div>
+
+        <div class="clinic-map-shell">
+          <div class="clinic-map-stage" id="clinicMapStage" data-mode="art">
+            <div class="clinic-map-art" id="clinicMapArt">
+              <img
+                class="clinic-map-poster"
+                src="assets/images/clinic-map-wah.jpg"
+                alt="Cartographic map of New City Phase 2, Wah Cantt highlighting Aesthetic Aura Clinic at City Center Plaza, Gate 1"
+                width="1920"
+                height="1024"
+                loading="lazy"
+              >
+              <button
+                type="button"
+                class="clinic-map-pin"
+                id="clinicMapPinBtn"
+                aria-label="Aesthetic Aura Clinic pin — click to open interactive Google Map"
+              >
+                <span class="clinic-map-pin-card">
+                  <span class="clinic-map-pin-dot-sm" aria-hidden="true"></span>
+                  <span class="clinic-map-pin-text">
+                    <strong>Aesthetic Aura Clinic</strong>
+                    <span>City Center Plaza &middot; Gate #1</span>
+                  </span>
+                </span>
+                <span class="clinic-map-pin-beacon" aria-hidden="true">
+                  <span class="clinic-map-pin-ring"></span>
+                  <span class="clinic-map-pin-core"></span>
+                </span>
+              </button>
+            </div>
+
+            <div class="clinic-map-live" id="clinicMapLive" aria-hidden="true">
+              <iframe
+                id="clinicGoogleIframe"
+                title="Aesthetic Aura Clinic — City Center Plaza, Gate #1, New City Phase 2, Wah Cantt on Google Maps"
+                data-src="https://maps.google.com/maps?q=33.753587,72.740453+(Aesthetic%20Aura%20Clinic%20-%20City%20Center%20Plaza)&amp;t=&amp;z=16&amp;ie=UTF8&amp;iwloc=B&amp;output=embed"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen
+              ></iframe>
+            </div>
+          </div>
+
+          <div class="clinic-map-bar">
+            <div class="clinic-map-bar-info">
+              <div class="clinic-map-bar-address">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>Ground Floor, Shop #1, City Center Plaza, Gate #1, New City Phase 2, Wah Cantt</span>
+              </div>
+              <div class="clinic-map-bar-pills">
+                <span class="clinic-map-meta-pill tabular">Plus Code: QP3R+C5P</span>
+                <span class="clinic-map-meta-pill tabular">33.7536&deg; N, 72.7405&deg; E</span>
+                <span class="clinic-map-meta-pill">Mon &ndash; Sat &middot; 11 AM &ndash; 8 PM</span>
+              </div>
+            </div>
+
+            <div class="clinic-map-bar-actions">
+              <a
+                href="https://www.google.com/maps/search/?api=1&amp;query=33.753587,72.740453"
+                target="_blank"
+                rel="noopener"
+                class="btn btn-primary"
+              >
+                <span>Open in Google Maps</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+              </a>
+              <button type="button" class="btn btn-outline" id="copyClinicAddrBtn">Copy Address</button>
+            </div>
           </div>
         </div>
       </div>
@@ -152,6 +216,54 @@
       const text = encodeURIComponent(`Assalam-o-Alaikum Aesthetic Aura Clinic!\nName: ${name}\nPhone: ${phone}\nMessage: ${msg}`);
       window.open(`https://wa.me/${cfg.whatsapp}?text=${text}`, '_blank', 'noopener');
     });
+
+    (function () {
+      const stage = document.getElementById('clinicMapStage');
+      const liveWrap = document.getElementById('clinicMapLive');
+      const iframe = document.getElementById('clinicGoogleIframe');
+      const tabs = document.querySelectorAll('[data-map-mode]');
+      const pinBtn = document.getElementById('clinicMapPinBtn');
+      const copyBtn = document.getElementById('copyClinicAddrBtn');
+
+      function setMapMode(mode) {
+        if (!stage) return;
+        const isGoogle = mode === 'google';
+        stage.dataset.mode = isGoogle ? 'google' : 'art';
+        if (liveWrap) liveWrap.setAttribute('aria-hidden', isGoogle ? 'false' : 'true');
+        if (isGoogle && iframe && !iframe.getAttribute('src')) {
+          iframe.setAttribute('src', iframe.dataset.src || '');
+        }
+        tabs.forEach(function (btn) {
+          const active = btn.dataset.mapMode === (isGoogle ? 'google' : 'art');
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+      }
+
+      tabs.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMapMode(btn.dataset.mapMode);
+        });
+      });
+
+      if (pinBtn) {
+        pinBtn.addEventListener('click', function () {
+          setMapMode('google');
+        });
+      }
+
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          const addr = 'Ground Floor, Shop #1, City Center Plaza, Gate #1, New City Phase 2, Wah Cantt (Plus Code: QP3R+C5P)';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(addr).catch(function () {});
+          }
+          const orig = copyBtn.textContent;
+          copyBtn.textContent = 'Address Copied';
+          setTimeout(function () { copyBtn.textContent = orig; }, 2200);
+        });
+      }
+    })();
   </script>
 </body>
 </html>

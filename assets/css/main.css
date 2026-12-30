@@ -2532,80 +2532,6 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   }
 }
 
-/* ── Contact Page Google Map Section ── */
-.contact-map-card {
-  margin-top: 32px;
-  background: linear-gradient(160deg, #FFFFFF 0%, #FAF5EC 100%);
-  border: 1px solid rgba(154, 123, 62, 0.24);
-  border-top: 3px solid var(--gold);
-  border-radius: 14px;
-  box-shadow: 0 12px 32px -22px rgba(15, 32, 60, 0.2);
-  overflow: hidden;
-}
-
-.contact-map-head {
-  padding: 26px 32px 22px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 18px;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--border-hairline);
-}
-
-.contact-map-title {
-  font-size: 26px;
-  margin: 6px 0 4px;
-  color: var(--ink-navy);
-}
-
-.contact-map-addr {
-  margin: 0;
-  font-size: 14.5px;
-  color: var(--ink-muted);
-  line-height: 1.5;
-}
-
-.contact-map-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.contact-map-frame {
-  width: 100%;
-  height: 410px;
-  background: #EFECE6;
-}
-
-.contact-map-frame iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-@media (max-width: 600px) {
-  .contact-map-card {
-    margin-top: 22px;
-  }
-  .contact-map-head {
-    padding: 20px 18px 18px;
-    align-items: stretch;
-  }
-  .contact-map-title {
-    font-size: 22px;
-  }
-  .contact-map-btn {
-    width: 100%;
-    justify-content: center;
-  }
-  .contact-map-frame {
-    height: 300px;
-  }
-}
-
 /* ── Filter Bar (Treatments Page) ── */
 .filter-bar {
   display: flex;
@@ -7413,5 +7339,373 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   .qual-actions .btn {
     width: 100%;
     flex: none;
+  }
+}
+
+/* ── Contact Page: Bespoke MapToPoster & Live Google Map Section ── */
+.clinic-map-section {
+  padding-top: 8px;
+}
+
+.clinic-map-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.clinic-map-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 2.6vw, 2.15rem);
+  font-weight: 400;
+  color: var(--ink-navy);
+  margin: 4px 0 6px;
+  line-height: 1.15;
+}
+
+.clinic-map-sub {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--ink-muted);
+  max-width: 560px;
+}
+
+.clinic-map-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 32, 60, 0.14);
+  box-shadow: 0 10px 24px -16px rgba(15, 32, 60, 0.24);
+  gap: 4px;
+}
+
+.clinic-map-tab {
+  border: none;
+  background: transparent;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-family: var(--font-btn, 'Jost', sans-serif);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.clinic-map-tab:hover {
+  color: var(--ink-navy);
+}
+
+.clinic-map-tab.active {
+  background: linear-gradient(135deg, #162D52 0%, #0F203C 60%, #0A162B 100%);
+  color: #FAF8F5;
+  box-shadow: 0 8px 18px -8px rgba(15, 32, 60, 0.45);
+}
+
+.clinic-map-shell {
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 32, 60, 0.12);
+  background: #FFFFFF;
+  box-shadow: 0 26px 56px -28px rgba(15, 32, 60, 0.26);
+}
+
+.clinic-map-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 15 / 8;
+  background: #0C1A32;
+  overflow: hidden;
+}
+
+.clinic-map-art,
+.clinic-map-live {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.clinic-map-stage[data-mode="art"] .clinic-map-art {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.clinic-map-stage[data-mode="art"] .clinic-map-live {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.clinic-map-stage[data-mode="google"] .clinic-map-art {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.clinic-map-stage[data-mode="google"] .clinic-map-live {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.clinic-map-poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+}
+
+.clinic-map-live iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #ECEAE3;
+}
+
+/* Interactive Clinic Location Pin on Bespoke MapToPoster */
+.clinic-map-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -86%);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.clinic-map-pin-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: rgba(12, 26, 50, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(223, 190, 116, 0.55);
+  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.55);
+  text-align: left;
+  transition: transform 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+}
+
+.clinic-map-pin:hover .clinic-map-pin-card {
+  transform: translateY(-2px);
+  border-color: #F0D48A;
+  background: rgba(12, 26, 50, 0.96);
+}
+
+.clinic-map-pin-dot-sm {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #DFBE74;
+  box-shadow: 0 0 0 4px rgba(223, 190, 116, 0.22);
+  flex-shrink: 0;
+}
+
+.clinic-map-pin-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.clinic-map-pin-text strong {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 400;
+  color: #FAF8F5;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.clinic-map-pin-text span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #DFBE74;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.clinic-map-pin-beacon {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.clinic-map-pin-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #DFBE74;
+  opacity: 0.85;
+  will-change: transform, opacity;
+  animation: clinicPinPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.clinic-map-pin-core {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #F3DA94;
+  border: 2.5px solid #0C1A32;
+  box-shadow: 0 0 0 2px rgba(223, 190, 116, 0.55);
+}
+
+@keyframes clinicPinPulse {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+.clinic-map-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+  background: linear-gradient(180deg, #FDFBF7 0%, #FFFFFF 100%);
+  border-top: 1px solid rgba(15, 32, 60, 0.08);
+  flex-wrap: wrap;
+}
+
+.clinic-map-bar-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 380px;
+}
+
+.clinic-map-bar-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink-navy);
+  line-height: 1.4;
+}
+
+.clinic-map-bar-address svg {
+  color: var(--gold-text);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.clinic-map-bar-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.clinic-map-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4.5px 11px 3px;
+  border-radius: 999px;
+  background: #F6F1E7;
+  border: 1px solid rgba(154, 123, 62, 0.28);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-navy);
+  line-height: 1.15;
+}
+
+.clinic-map-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.clinic-map-bar-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 20px;
+}
+
+@media (max-width: 760px) {
+  .clinic-map-head {
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .clinic-map-switch {
+    width: 100%;
+  }
+  .clinic-map-tab {
+    flex: 1;
+    text-align: center;
+    padding: 9px 12px;
+  }
+  .clinic-map-stage[data-mode="google"] {
+    aspect-ratio: auto;
+    height: 360px;
+  }
+  .clinic-map-pin-card {
+    padding: 6px 10px;
+    gap: 7px;
+  }
+  .clinic-map-pin-text strong {
+    font-size: 11.5px;
+  }
+  .clinic-map-pin-text span {
+    font-size: 9.5px;
+  }
+  .clinic-map-bar {
+    padding: 16px 16px;
+    gap: 14px;
+  }
+  .clinic-map-bar-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .clinic-map-bar-actions .btn {
+    width: 100%;
+    justify-content: center;
+    padding: 0 10px;
+    font-size: 10.5px;
+  }
+}
+
+@media (max-width: 440px) {
+  .clinic-map-bar-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clinic-map-pin-ring {
+    animation: none;
   }
 }
