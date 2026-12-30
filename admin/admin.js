@@ -14,6 +14,7 @@
   const fmtRs = DB.formatCurrency;
   const fmtDate = DB.formatDateDisplay;
   const fmtTime = DB.formatTime12h;
+  const fmtDateTime = DB.formatDateTimeDisplay || function (d) { return fmtDate(d); };
 
   const SESSION_AUTH_KEY = 'aa_admin_unlocked_v1';
 
@@ -94,6 +95,7 @@
       online_amount: 0,
       status: 'paid',
       date: DB.todayISO(),
+      time: DB.nowTime24 ? DB.nowTime24() : '12:00',
     },
   };
 
@@ -1377,12 +1379,12 @@
 
           ${tab === 'invoices' ? (invoices.length ? `
             <table class="data-table">
-              <thead><tr><th>Invoice #</th><th>Date</th><th>Items</th><th>Method</th><th>Total</th><th>Status</th><th style="text-align:right;">Receipt</th></tr></thead>
+              <thead><tr><th>Invoice #</th><th>Date &amp; Time</th><th>Items</th><th>Method</th><th>Total</th><th>Status</th><th style="text-align:right;">Receipt</th></tr></thead>
               <tbody>
                 ${invoices.map(function (inv) {
                   return `<tr>
                     <td class="cell-primary tabular">${esc(inv.invoice_number)}</td>
-                    <td class="tabular">${fmtDate(inv.date)}</td>
+                    <td class="tabular">${fmtDateTime(inv.date, inv.time, inv.created_at)}</td>
                     <td>${(inv.items || []).map(function (x) { return esc(x.name); }).join(', ')}</td>
                     <td>${esc(inv.payment_method)}</td>
                     <td class="cell-primary tabular">${maskAmt(inv.total)}</td>
@@ -1828,12 +1830,15 @@
       const hasTreatment = items.some(function (it) { return it.type !== 'product'; }) || !items.length;
       const hasProduct = items.some(function (it) { return it.type === 'product'; });
       const categoryLabel = hasTreatment && hasProduct ? 'Treatment + Product' : (hasProduct ? 'Product Sale (POS)' : 'Treatment Charge');
+      const invTime = DB.extractTime24 ? DB.extractTime24(inv.time, inv.created_at) : (inv.time || '');
       rows.push({
         kind: 'invoice',
         id: inv.id,
         ref: inv.invoice_number,
         date: inv.date || '',
-        sortKey: `${inv.date || ''} 1 ${String(inv.id).padStart(6, '0')}`,
+        time: inv.time || '',
+        created_at: inv.created_at || '',
+        sortKey: `${inv.date || ''} ${invTime || '00:00'} 1 ${String(inv.id).padStart(6, '0')}`,
         customer: inv.patient_name || 'Walk-in Patient',
         sub: inv.address || '',
         categoryLabel: categoryLabel,
@@ -1852,12 +1857,15 @@
 
     periodOrders.forEach(function (o) {
       const items = Array.isArray(o.items) ? o.items : [];
+      const ordTime = DB.extractTime24 ? DB.extractTime24(o.time, o.created_at) : (o.time || '');
       rows.push({
         kind: 'order',
         id: o.id,
         ref: o.order_number,
         date: o.date || '',
-        sortKey: `${o.date || ''} 2 ${String(o.id).padStart(6, '0')}`,
+        time: o.time || '',
+        created_at: o.created_at || '',
+        sortKey: `${o.date || ''} ${ordTime || '00:00'} 2 ${String(o.id).padStart(6, '0')}`,
         customer: o.customer_name || 'Online Customer',
         sub: `${o.customer_phone || ''} · ${o.city || ''}`,
         categoryLabel: 'Online Shop Order',
@@ -1952,7 +1960,7 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Ref # &amp; Date</th>
+                  <th>Ref # &amp; Date/Time</th>
                   <th>Type</th>
                   <th>Customer / Patient</th>
                   <th>Items</th>
@@ -1970,7 +1978,7 @@
                       <tr>
                         <td class="tabular">
                           <div class="cell-primary">${esc(r.ref)}</div>
-                          <div class="cell-sub">${fmtDate(r.date)}</div>
+                          <div class="cell-sub">${fmtDateTime(r.date, r.time, r.created_at)}</div>
                         </td>
                         <td><span class="badge badge-gold">Online Shop</span></td>
                         <td>
@@ -2009,7 +2017,7 @@
                     <tr>
                       <td class="tabular">
                         <div class="cell-primary">${esc(r.ref)}</div>
-                        <div class="cell-sub">${fmtDate(r.date)}</div>
+                        <div class="cell-sub">${fmtDateTime(r.date, r.time, r.created_at)}</div>
                       </td>
                       <td><span class="badge ${r.hasProduct && !r.hasTreatment ? 'badge-success' : 'badge-info'}">${esc(r.categoryLabel)}</span></td>
                       <td>
@@ -2060,6 +2068,7 @@
       online_amount: 0,
       status: 'paid',
       date: DB.todayISO(),
+      time: DB.nowTime24 ? DB.nowTime24() : '12:00',
     };
 
     if (preselectServiceName) {
@@ -2218,6 +2227,10 @@
           <input type="date" class="input tabular" value="${d.date}" onchange="AAAdmin.invSetSilent('date', this.value)">
         </div>
         <div class="field">
+          <label>Invoice Time</label>
+          <input type="time" class="input tabular" value="${esc(d.time || (DB.nowTime24 ? DB.nowTime24() : '12:00'))}" onchange="AAAdmin.invSetSilent('time', this.value)">
+        </div>
+        <div class="field full">
           <label>Extra Bill Discount (Rs.)</label>
           <input type="number" min="0" class="input tabular" placeholder="0" value="${Number(d.discount || 0) > 0 ? d.discount : ''}" onchange="AAAdmin.invSet('discount', Number(this.value)||0)">
         </div>
@@ -2277,6 +2290,7 @@
         patient_name: patientNameVal,
         address: addressVal,
         date: d.date,
+        time: d.time || (DB.nowTime24 ? DB.nowTime24() : ''),
         items: d.items,
         discount: Number(d.discount || 0),
         payment_method: d.payment_method,
@@ -2400,7 +2414,7 @@
       paymentMethod: inv.payment_method || 'Cash',
       refLabel: 'Invoice #',
       refValue: inv.invoice_number,
-      dateText: fmtDate(inv.date),
+      dateText: fmtDateTime(inv.date, inv.time, inv.created_at),
       customerLabel: 'Patient',
       customerName: inv.patient_name || 'Walk-in Patient',
       address: inv.address || '',
@@ -3128,7 +3142,7 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Order # &amp; Date</th>
+                  <th>Order # &amp; Date/Time</th>
                   <th>Customer &amp; Delivery</th>
                   <th>Items</th>
                   <th>Payment</th>
@@ -3143,7 +3157,7 @@
                     <tr>
                       <td class="tabular">
                         <div class="cell-primary">${esc(o.order_number)}</div>
-                        <div class="cell-sub">${fmtDate(o.date)}</div>
+                        <div class="cell-sub">${fmtDateTime(o.date, o.time, o.created_at)}</div>
                       </td>
                       <td>
                         <div class="cell-primary">${esc(o.customer_name)}</div>
@@ -3192,7 +3206,7 @@
       paymentMethod: o.payment_method === 'COD' ? 'COD' : 'Online',
       refLabel: 'Order #',
       refValue: o.order_number,
-      dateText: fmtDate(o.date),
+      dateText: fmtDateTime(o.date, o.time, o.created_at),
       customerLabel: 'Customer',
       customerName: o.customer_name,
       phone: o.customer_phone,
@@ -3356,7 +3370,11 @@
       if (state.expCat !== 'All' && e.category !== state.expCat) return false;
       if (q && !e.title.toLowerCase().includes(q) && !(e.category || '').toLowerCase().includes(q)) return false;
       return true;
-    }).sort(function (a, b) { return `${b.date} ${b.id}`.localeCompare(`${a.date} ${a.id}`); });
+    }).sort(function (a, b) {
+      const ta = DB.extractTime24 ? DB.extractTime24(a.time, a.created_at) : (a.time || '');
+      const tb = DB.extractTime24 ? DB.extractTime24(b.time, b.created_at) : (b.time || '');
+      return `${b.date} ${tb || '00:00'} ${String(b.id).padStart(6, '0')}`.localeCompare(`${a.date} ${ta || '00:00'} ${String(a.id).padStart(6, '0')}`);
+    });
 
     const total = periodExp.reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
     const salaries = periodExp.filter(function (e) { return e.category === 'Salary'; }).reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
@@ -3392,11 +3410,11 @@
         <div class="table-wrap">
           ${filtered.length ? `
             <table class="data-table">
-              <thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Amount</th><th style="text-align:right;">Actions</th></tr></thead>
+              <thead><tr><th>Date &amp; Time</th><th>Title</th><th>Category</th><th>Amount</th><th style="text-align:right;">Actions</th></tr></thead>
               <tbody>
                 ${filtered.map(function (e) {
                   return `<tr>
-                    <td class="tabular">${fmtDate(e.date)}</td>
+                    <td class="tabular">${fmtDateTime(e.date, e.time, e.created_at)}</td>
                     <td class="cell-primary">${esc(e.title)}</td>
                     <td><span class="badge badge-neutral">${esc(e.category)}</span></td>
                     <td class="cell-primary tabular">${maskAmt(e.amount)}</td>
@@ -3431,6 +3449,7 @@
             </select>
           </div>
           <div class="field"><label>Date</label><input name="date" type="date" class="input tabular" value="${e ? e.date : DB.todayISO()}"></div>
+          <div class="field"><label>Time</label><input name="time" type="time" class="input tabular" value="${esc(e ? (e.time || (DB.extractTime24 ? DB.extractTime24('', e.created_at) : '') || (DB.nowTime24 ? DB.nowTime24() : '12:00')) : (DB.nowTime24 ? DB.nowTime24() : '12:00'))}"></div>
         </div>
       </form>
     `;
@@ -3452,6 +3471,7 @@
       amount: Number(fd.get('amount') || 0),
       category: fd.get('category'),
       date: fd.get('date') || DB.todayISO(),
+      time: fd.get('time') || (DB.nowTime24 ? DB.nowTime24() : ''),
     };
     confirmAction({
       title: id ? 'Confirm Expense Update' : 'Confirm Record Expense',

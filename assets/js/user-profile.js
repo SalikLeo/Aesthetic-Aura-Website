@@ -41,6 +41,13 @@
     return iso || '—';
   }
 
+  function fmtDateTime(iso, time, createdAt) {
+    if (window.ClinicDB && window.ClinicDB.formatDateTimeDisplay) {
+      return window.ClinicDB.formatDateTimeDisplay(iso, time, createdAt);
+    }
+    return fmtDate(iso);
+  }
+
   function getStoredUser() {
     try {
       const raw = localStorage.getItem(STORAGE_USER_KEY);
@@ -409,7 +416,7 @@
                 <strong class="tabular">${esc(o.order_number)}</strong>
                 <span class="aa-status-pill">${esc(String(o.status || 'pending').toUpperCase())}</span>
               </div>
-              <div class="aa-history-meta">${fmtDate(o.date)} &middot; ${esc(itemSummary)}</div>
+              <div class="aa-history-meta">${fmtDateTime(o.date, o.time, o.created_at)} &middot; ${esc(itemSummary)}</div>
               <div class="aa-history-foot">
                 <strong class="tabular">${fmtRs(o.total)}</strong>
                 ${googleSignedIn

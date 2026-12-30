@@ -51,6 +51,25 @@
     return `${y}-${m}`;
   }
 
+  function nowTime24(dateObj) {
+    const d = dateObj || new Date();
+    const h = String(d.getHours()).padStart(2, '0');
+    const m = String(d.getMinutes()).padStart(2, '0');
+    return `${h}:${m}`;
+  }
+
+  function extractTime24(timeStr, createdAt) {
+    if (timeStr && /^\d{1,2}:\d{2}/.test(String(timeStr).trim())) {
+      const parts = String(timeStr).trim().split(':');
+      return `${String(parseInt(parts[0], 10)).padStart(2, '0')}:${parts[1].slice(0, 2)}`;
+    }
+    if (createdAt) {
+      const d = new Date(createdAt);
+      if (!Number.isNaN(d.getTime())) return nowTime24(d);
+    }
+    return '';
+  }
+
   function formatDateDisplay(isoStr) {
     if (!isoStr) return '—';
     const d = new Date(isoStr.length === 10 ? isoStr + 'T00:00:00' : isoStr);
@@ -68,6 +87,19 @@
     const ampm = h >= 12 ? 'PM' : 'AM';
     h = h % 12 || 12;
     return `${h}:${m} ${ampm}`;
+  }
+
+  function formatDateTimeDisplay(dateStr, timeStr, createdAt) {
+    const datePart = formatDateDisplay(dateStr);
+    let t24 = extractTime24(timeStr, createdAt);
+    if (!t24 && dateStr && String(dateStr).includes('T')) {
+      const d = new Date(dateStr);
+      if (!Number.isNaN(d.getTime()) && (d.getHours() || d.getMinutes())) {
+        t24 = nowTime24(d);
+      }
+    }
+    if (!t24) return datePart;
+    return `${datePart} · ${formatTime12h(t24)}`;
   }
 
   function normalizePhone(phone) {
@@ -1065,6 +1097,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
         payment_status: 'paid',
         status: 'confirmed',
         date: today,
+        time: '13:15',
         created_at: now,
       },
       {
@@ -1088,6 +1121,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
         payment_status: 'paid',
         status: 'delivered',
         date: yesterday,
+        time: '16:40',
         created_at: now,
       },
     ];
@@ -1338,6 +1372,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
           patient_id: 1,
           patient_name: 'Ayesha Tariq',
           date: today,
+          time: '11:45',
           subtotal: 11450,
           item_discount: 450,
           discount: 0,
@@ -1359,6 +1394,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
           patient_id: 2,
           patient_name: 'Hina Kamran',
           date: today,
+          time: '15:20',
           subtotal: 14000,
           item_discount: 1000,
           discount: 0,
@@ -1384,8 +1420,8 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
         { id: 2, employee_id: 2, date: today, status: 'Present', created_at: now },
       ],
       expenses: [
-        { id: 1, title: 'Medical Consumables & PRP Kits', amount: 18500, category: 'Supplies', date: today, created_at: now },
-        { id: 2, title: 'Clinic Electricity & Utility Bill', amount: 14200, category: 'Utility', date: today, created_at: now },
+        { id: 1, title: 'Medical Consumables & PRP Kits', amount: 18500, category: 'Supplies', date: today, time: '10:30', created_at: now },
+        { id: 2, title: 'Clinic Electricity & Utility Bill', amount: 14200, category: 'Utility', date: today, time: '12:10', created_at: now },
       ],
     };
   }
@@ -1752,8 +1788,11 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
     todayISO,
     offsetDateISO,
     monthISO,
+    nowTime24,
+    extractTime24,
     formatDateDisplay,
     formatTime12h,
+    formatDateTimeDisplay,
     normalizePhone,
     toWhatsAppPhone,
     slugify,
@@ -2305,6 +2344,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
         payment_status: payload.payment_method === 'Online' && payload.payment_ref ? 'paid' : 'pending',
         status: 'pending',
         date: todayISO(),
+        time: nowTime24(nowDate),
         created_at: nowDate.toISOString(),
       };
 
@@ -2781,12 +2821,14 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
         }
       }
 
+      const nowDate = new Date();
       const invoice = {
         id: id,
         invoice_number: `INV-${1000 + id}`,
         patient_id: data.patient_id ? Number(data.patient_id) : null,
         patient_name: patientName,
         date: data.date || todayISO(),
+        time: data.time || nowTime24(nowDate),
         subtotal: subtotal,
         item_discount: itemDiscount,
         discount: extraDiscount,
@@ -2797,7 +2839,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
         address: address,
         status: data.status || 'paid',
         items: items,
-        created_at: new Date().toISOString(),
+        created_at: nowDate.toISOString(),
       };
 
       state.invoices.unshift(invoice);
@@ -2928,13 +2970,15 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
       });
       if (alreadyPaid) return null;
       const payDate = targetMonth === monthISO() ? todayISO() : `${targetMonth}-28`;
+      const nowDate = new Date();
       const expense = {
         id: nextId(state, 'expenses'),
         title: title,
         amount: Number(emp.salary || 0),
         category: 'Salary',
         date: payDate,
-        created_at: new Date().toISOString(),
+        time: nowTime24(nowDate),
+        created_at: nowDate.toISOString(),
       };
       state.expenses.unshift(expense);
       saveState(state);
@@ -2951,21 +2995,25 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
       if (data.id) {
         const idx = state.expenses.findIndex(function (e) { return Number(e.id) === Number(data.id); });
         if (idx >= 0) {
-          state.expenses[idx] = Object.assign({}, state.expenses[idx], data, {
+          const prev = state.expenses[idx];
+          state.expenses[idx] = Object.assign({}, prev, data, {
             id: Number(data.id),
             amount: Number(data.amount || 0),
+            time: data.time || prev.time || extractTime24('', prev.created_at) || nowTime24(),
           });
           saveState(state);
           return state.expenses[idx];
         }
       }
+      const nowDate = new Date();
       const record = {
         id: nextId(state, 'expenses'),
         title: String(data.title || '').trim(),
         amount: Number(data.amount || 0),
         category: String(data.category || 'General').trim(),
         date: data.date || todayISO(),
-        created_at: new Date().toISOString(),
+        time: data.time || nowTime24(nowDate),
+        created_at: nowDate.toISOString(),
       };
       state.expenses.unshift(record);
       saveState(state);

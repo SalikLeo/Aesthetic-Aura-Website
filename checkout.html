@@ -50,7 +50,9 @@
 
       function buildOrderReceiptHtml(order) {
         const esc = window.ClinicDB.escapeHtml;
-        const dateText = window.ClinicDB.formatDateDisplay ? window.ClinicDB.formatDateDisplay(order.date) : order.date;
+        const dateText = window.ClinicDB.formatDateTimeDisplay
+          ? window.ClinicDB.formatDateTimeDisplay(order.date, order.time, order.created_at)
+          : (window.ClinicDB.formatDateDisplay ? window.ClinicDB.formatDateDisplay(order.date) : order.date);
         const payLabel = order.payment_method === 'COD' ? 'CASH ON DELIVERY' : 'ONLINE TRANSFER';
 
         const rowsHtml = (order.items || []).map(function (it) {
@@ -154,7 +156,9 @@
           }
 
           const cfg = window.ClinicDB.getSettings();
-          const dateText = window.ClinicDB.formatDateDisplay ? window.ClinicDB.formatDateDisplay(order.date) : order.date;
+          const dateText = window.ClinicDB.formatDateTimeDisplay
+            ? window.ClinicDB.formatDateTimeDisplay(order.date, order.time, order.created_at)
+            : (window.ClinicDB.formatDateDisplay ? window.ClinicDB.formatDateDisplay(order.date) : order.date);
           const payLabel = order.payment_method === 'COD'
             ? 'CASH ON DELIVERY'
             : `ONLINE TRANSFER · ${String(order.payment_status || 'PENDING').toUpperCase()}`;
