@@ -117,6 +117,17 @@
       </div>
     </section>
 
+    <!-- ═══ 1b. SHOP BY PRODUCT CATEGORY (SIMPLE & CLEAN) ═══════════ -->
+    <section class="home-categories-band" id="home-categories" aria-label="Product Categories">
+      <div class="site-container">
+        <div class="home-cats-head">
+          <h2 class="home-cats-title">Shop by Category</h2>
+          <a href="shop.html" class="home-cats-link">View All Products &rarr;</a>
+        </div>
+        <div class="home-cats-grid" id="homeCategoriesGrid"></div>
+      </div>
+    </section>
+
     <!-- ═══ 2. MORPHIC-STYLE MINIMAL BEFORE / AFTER SKIN SLIDER ══════ -->
     <section class="section section-white" id="skin-transformation">
       <div class="site-container">
@@ -1088,6 +1099,44 @@
         if (window.SiteUI && window.SiteUI.initLuxuryMotion) window.SiteUI.initLuxuryMotion();
       }
 
+      // ── 3a. Simple Product Categories Strip (directly after hero) ──
+      function renderHomeCategories() {
+        const grid = document.getElementById('homeCategoriesGrid');
+        if (!grid || !window.ClinicDB || !window.ClinicDB.getProducts) return;
+        const esc = window.ClinicDB.escapeHtml;
+        const products = window.ClinicDB.getProducts(true);
+
+        const order = [];
+        const map = {};
+        products.forEach(function (p) {
+          const cat = String(p.category || 'Skincare').trim();
+          if (!map[cat]) {
+            const gallery = Array.isArray(p.images) && p.images.length ? p.images : [];
+            map[cat] = {
+              name: cat,
+              count: 0,
+              image: p.image || gallery[0] || 'assets/images/shop/prod-flatlay.jpg',
+            };
+            order.push(cat);
+          }
+          map[cat].count += 1;
+        });
+
+        grid.innerHTML = order.map(function (cat) {
+          const item = map[cat];
+          const href = `shop.html?category=${encodeURIComponent(item.name)}`;
+          return `
+            <a href="${href}" class="home-cat-card">
+              <div class="home-cat-media">
+                <img src="${esc(item.image)}" alt="${esc(item.name)}" loading="lazy" width="320" height="320">
+              </div>
+              <span class="home-cat-name">${esc(item.name)}</span>
+              <span class="home-cat-count tabular">${item.count} ${item.count === 1 ? 'product' : 'products'}</span>
+            </a>
+          `;
+        }).join('');
+      }
+
       // ── 3b. Featured Skincare Shop Showcase (6 products: 2x3 desktop, 3x2 mobile) ──
       function renderHomeShop() {
         const grid = document.getElementById('homeShopGrid');
@@ -1269,6 +1318,7 @@
       }
 
       function renderAllDynamic() {
+        renderHomeCategories();
         renderHomeShop();
         renderBentoTreatments();
         renderHomeBlogs();
