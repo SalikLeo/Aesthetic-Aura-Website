@@ -5527,6 +5527,16 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   flex-wrap: wrap;
   margin-top: 8px;
 }
+.pdp-buy-row .fav-star-btn {
+  width: 46px;
+  height: 46px;
+  min-height: 46px;
+  flex-shrink: 0;
+}
+.pdp-buy-row .fav-star-btn svg {
+  width: 18px;
+  height: 18px;
+}
 .pdp-sizes-wrap {
   display: flex;
   flex-direction: column;

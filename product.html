@@ -156,6 +156,7 @@
                 ` : `
                   <button type="button" class="btn btn-outline" disabled style="opacity:0.55;">Out of Stock</button>
                 `}
+                ${window.SiteUI && window.SiteUI.favButtonHtml ? window.SiteUI.favButtonHtml(prod.id) : ''}
               </div>
 
               <div class="pdp-specs">
