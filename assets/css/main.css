@@ -5147,18 +5147,36 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   margin-top: 12px;
-  padding-top: 10px;
+  padding-top: 12px;
   border-top: 1px solid var(--border-hairline);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-muted);
 }
 .skin-compare-caption strong {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.skin-compare-caption > span:first-child strong {
+  background: linear-gradient(135deg, #F7F9FC 0%, #EDF2F8 100%);
+  border: 1px solid rgba(15, 32, 60, 0.16);
   color: var(--ink-navy);
+}
+.skin-compare-caption > span:last-child strong {
+  background: linear-gradient(135deg, #FBF7EE 0%, #F2E8D2 100%);
+  border: 1px solid rgba(154, 123, 62, 0.38);
+  color: var(--gold-text);
 }
 
 .skin-compare-points {
@@ -6123,7 +6141,7 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 }
 .home-cats-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 22px;
@@ -6137,17 +6155,28 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   margin: 0;
 }
 .home-cats-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FBF7EE 0%, #F2E8D2 100%);
+  border: 1px solid rgba(154, 123, 62, 0.38);
   font-family: var(--font-btn);
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--gold-text);
+  line-height: 1.15;
   white-space: nowrap;
-  transition: color 0.2s ease, transform 0.2s ease;
+  transition: background 0.22s var(--ease-out), border-color 0.22s var(--ease-out), color 0.22s var(--ease-out), transform 0.22s var(--ease-out);
 }
 .home-cats-link:hover {
-  color: var(--ink-navy);
+  background: linear-gradient(135deg, #162E54 0%, #0F203C 100%);
+  border-color: var(--ink-navy);
+  color: #FAF8F5;
+  transform: translateY(-1px);
 }
 .home-cats-grid {
   display: grid;
