@@ -395,13 +395,23 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   overflow: hidden;
   transform: translateZ(0);
   animation: pillNavbarEnter 0.55s var(--ease-out) both;
-  transition: background-color 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+  transition: background-color 0.32s ease, box-shadow 0.32s ease, max-width 0.38s var(--ease-out), height 0.32s var(--ease-out), border-color 0.3s ease;
+}
+
+@keyframes pillNavbarEnter {
+  0% { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.96); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 .pill-navbar.is-scrolled {
+  max-width: 1140px;
+  height: 54px;
   background: rgba(250, 248, 245, 0.94);
-  border-color: rgba(15, 32, 60, 0.15);
-  box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.13);
+  border-color: rgba(15, 32, 60, 0.16);
+  box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.14);
+}
+.pill-navbar.is-scrolled .header-nav {
+  gap: 24px;
 }
 
 .pill-cta-btn {
@@ -552,6 +562,7 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   display: flex;
   align-items: center;
   gap: 32px;
+  transition: gap 0.35s var(--ease-out);
 }
 
 .nav-link {
@@ -562,6 +573,7 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   color: #1B2B45;
   padding: 6px 0;
   position: relative;
+  white-space: nowrap;
   transition: color 0.2s var(--ease-out);
 }
 
@@ -2984,6 +2996,7 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
     -webkit-backdrop-filter: none;
   }
   .pill-navbar.is-scrolled {
+    height: 50px;
     background: rgba(250, 248, 245, 0.98);
   }
   .brand-link {
@@ -5302,6 +5315,10 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
     height: 64px;
     padding: 0 12px 0 24px;
   }
+  .pill-navbar.is-scrolled {
+    max-width: 1200px;
+    height: 56px;
+  }
   .ms-hero-title {
     font-size: clamp(3.25rem, 3.2vw, 3.8rem);
   }
@@ -5336,6 +5353,10 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
     max-width: 1540px;
     height: 70px;
     padding: 0 13px 0 28px;
+  }
+  .pill-navbar.is-scrolled {
+    max-width: 1380px;
+    height: 60px;
   }
   .brand-mark {
     width: 44px;
