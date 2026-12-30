@@ -1600,6 +1600,11 @@
         });
 
         stage.addEventListener('click', function (ev) {
+          if (suppressNextClick) {
+            suppressNextClick = false;
+            ev.preventDefault();
+            return;
+          }
           const card = ev.target.closest('.rev-card');
           if (!card) return;
           const idx = Number(card.getAttribute('data-rev-idx'));
@@ -1618,29 +1623,135 @@
           else if (ev.key === 'ArrowRight') { ev.preventDefault(); goTo(activeIdx + 1); restartAutoplay(); }
         });
 
-        // Touch / pointer swipe support
+        // Live click-to-drag & touch swipe with real-time 3D depth tracking
         let dragStartX = null;
         let dragDeltaX = 0;
+        let dragPointerId = null;
+        let pointerCaptured = false;
+        let dragRaf = null;
+        let isDragging = false;
+        let suppressNextClick = false;
+
+        function getDragMetrics() {
+          const vw = window.innerWidth || 1440;
+          if (vw <= 760) return { stepX: 86, ySide: 12, zSide: -90, scaleSide: 0.84, rotSide: 7, opSide: 0.42 };
+          if (vw <= 980) return { stepX: 76, ySide: 12, zSide: -90, scaleSide: 0.84, rotSide: 8, opSide: 0.72 };
+          return { stepX: 96, ySide: 14, zSide: -110, scaleSide: 0.84, rotSide: 9, opSide: 0.78 };
+        }
+
+        function lerp(a, b, t) { return a + (b - a) * t; }
+
+        function applyDragFrame() {
+          dragRaf = null;
+          if (dragStartX === null) return;
+          const m = getDragMetrics();
+          const cardW = (cards[activeIdx] && cards[activeIdx].offsetWidth) || 410;
+          const unit = Math.max(180, cardW * (m.stepX / 100));
+          const progress = Math.max(-1.35, Math.min(1.35, dragDeltaX / unit));
+
+          cards.forEach(function (card, idx) {
+            const slot = shortestDelta(idx, activeIdx) + progress;
+            const absS = Math.abs(slot);
+            if (absS > 2.3) {
+              card.style.transform = 'translate3d(0, 26px, -260px) scale(0.66)';
+              card.style.opacity = '0';
+              card.style.zIndex = '0';
+              return;
+            }
+            let xPct, yPx, zPx, sc, rotY, op, zIdx;
+            if (absS <= 1) {
+              const sgn = slot < 0 ? -1 : 1;
+              xPct = slot * m.stepX;
+              yPx = lerp(0, m.ySide, absS);
+              zPx = lerp(0, m.zSide, absS);
+              sc = lerp(1, m.scaleSide, absS);
+              rotY = -sgn * lerp(0, m.rotSide, absS);
+              op = lerp(1, m.opSide, absS);
+              zIdx = absS < 0.5 ? 5 : 3;
+            } else {
+              const t = Math.min(1, absS - 1);
+              const sgn = slot < 0 ? -1 : 1;
+              xPct = sgn * lerp(m.stepX, 148, t);
+              yPx = lerp(m.ySide, 24, t);
+              zPx = lerp(m.zSide, -210, t);
+              sc = lerp(m.scaleSide, 0.72, t);
+              rotY = -sgn * lerp(m.rotSide, 16, t);
+              op = lerp(m.opSide, 0, t);
+              zIdx = 1;
+            }
+            card.style.transform = `translate3d(${xPct.toFixed(2)}%, ${yPx.toFixed(1)}px, ${zPx.toFixed(1)}px) scale(${sc.toFixed(3)}) rotateY(${rotY.toFixed(2)}deg)`;
+            card.style.opacity = op.toFixed(3);
+            card.style.zIndex = String(zIdx);
+          });
+        }
+
+        function clearDragStyles() {
+          cards.forEach(function (card) {
+            card.style.transform = '';
+            card.style.opacity = '';
+            card.style.zIndex = '';
+          });
+        }
+
+        stage.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
+
         stage.addEventListener('pointerdown', function (ev) {
           if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+          if (ev.target.closest('button, a, input, select, textarea')) return;
           dragStartX = ev.clientX;
           dragDeltaX = 0;
+          dragPointerId = ev.pointerId;
+          pointerCaptured = false;
+          isDragging = true;
+          stopAutoplay();
         });
+
         stage.addEventListener('pointermove', function (ev) {
-          if (dragStartX === null) return;
+          if (!isDragging || dragStartX === null) return;
           dragDeltaX = ev.clientX - dragStartX;
-        });
-        function finishSwipe() {
-          if (dragStartX === null) return;
-          if (Math.abs(dragDeltaX) > 48) {
-            goTo(dragDeltaX < 0 ? activeIdx + 1 : activeIdx - 1);
-            restartAutoplay();
+          if (!pointerCaptured && Math.abs(dragDeltaX) > 6) {
+            pointerCaptured = true;
+            stage.classList.add('is-dragging');
+            if (stage.setPointerCapture && dragPointerId !== null) {
+              try { stage.setPointerCapture(dragPointerId); } catch (e) {}
+            }
           }
+          if (pointerCaptured && !reduced && !dragRaf) {
+            dragRaf = requestAnimationFrame(applyDragFrame);
+          }
+        });
+
+        function finishSwipe() {
+          if (!isDragging && dragStartX === null) return;
+          if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = null; }
+          const moved = dragDeltaX;
+          const hadPointer = dragPointerId;
+          const wasCaptured = pointerCaptured;
+          isDragging = false;
           dragStartX = null;
           dragDeltaX = 0;
+          dragPointerId = null;
+          pointerCaptured = false;
+          stage.classList.remove('is-dragging');
+          if (wasCaptured && hadPointer !== null && stage.releasePointerCapture) {
+            try { stage.releasePointerCapture(hadPointer); } catch (e) {}
+          }
+          clearDragStyles();
+          if (Math.abs(moved) > 6) {
+            suppressNextClick = true;
+            setTimeout(function () { suppressNextClick = false; }, 80);
+          }
+          if (Math.abs(moved) > 48) {
+            goTo(moved < 0 ? activeIdx + 1 : activeIdx - 1);
+          } else if (wasCaptured) {
+            applyPositions();
+          }
+          restartAutoplay();
         }
         stage.addEventListener('pointerup', finishSwipe);
         stage.addEventListener('pointercancel', finishSwipe);
+        window.addEventListener('pointerup', finishSwipe);
+        window.addEventListener('pointercancel', finishSwipe);
 
         if ('IntersectionObserver' in window) {
           const io = new IntersectionObserver(function (entries) {
