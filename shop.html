@@ -57,6 +57,11 @@
                   <option value="price-high">Price: High to Low</option>
                   <option value="newest">Sort: Newest</option>
                 </select>
+                <button type="button" id="shopFavFilterBtn" class="shop-fav-filter-btn" aria-pressed="false" title="Show favourite products">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  <span>Favourites</span>
+                  <span class="shop-fav-count tabular" id="shopFavCount">0</span>
+                </button>
               </div>
             </div>
 
@@ -82,12 +87,26 @@
       let activeCategory = new URLSearchParams(window.location.search).get('category') || 'All';
       let searchQuery = '';
       let sortMode = 'featured';
+      let onlyFavourites = false;
+
+      function syncFavFilterUI() {
+        const favIds = (window.SiteUI && window.SiteUI.getFavourites) ? window.SiteUI.getFavourites() : [];
+        const cnt = document.getElementById('shopFavCount');
+        const btn = document.getElementById('shopFavFilterBtn');
+        if (cnt) cnt.textContent = String(favIds.length);
+        if (btn) {
+          btn.classList.toggle('is-active', onlyFavourites);
+          btn.setAttribute('aria-pressed', onlyFavourites ? 'true' : 'false');
+        }
+        return favIds;
+      }
 
       function renderShop() {
         if (!window.ClinicDB) return;
         const esc = window.ClinicDB.escapeHtml;
         const fmtRs = window.ClinicDB.formatCurrency;
         const allProducts = window.ClinicDB.getProducts(true);
+        const favIds = syncFavFilterUI();
 
         // Categories Sidebar
         const catCounts = { All: allProducts.length };
@@ -113,13 +132,14 @@
         // Filter & Sort
         const q = searchQuery.trim().toLowerCase();
         const filtered = allProducts.filter(function (p) {
-          const matchCat = activeCategory === 'All' || (p.category || 'Skincare') === activeCategory;
+          const matchFav = !onlyFavourites || favIds.includes(Number(p.id));
+          const matchCat = onlyFavourites || activeCategory === 'All' || (p.category || 'Skincare') === activeCategory;
           const matchQ = !q ||
             p.name.toLowerCase().includes(q) ||
             (p.category || '').toLowerCase().includes(q) ||
             (p.short_desc || '').toLowerCase().includes(q) ||
             (p.skin_type || '').toLowerCase().includes(q);
-          return matchCat && matchQ;
+          return matchFav && matchCat && matchQ;
         }).sort(function (a, b) {
           if (sortMode === 'price-low') return Number(a.price) - Number(b.price);
           if (sortMode === 'price-high') return Number(b.price) - Number(a.price);
@@ -134,7 +154,13 @@
         if (!grid) return;
 
         if (!filtered.length) {
-          grid.innerHTML = `
+          grid.innerHTML = onlyFavourites ? `
+            <div style="grid-column:1/-1; background:#fff; border:1px solid var(--border-hairline); padding:56px 24px; text-align:center;">
+              <h3 style="font-size:24px; margin-bottom:8px;">No favourites saved yet</h3>
+              <p style="color:var(--ink-muted); margin:0 auto 20px;">Tap the star icon next to View on any product to save it here.</p>
+              <button type="button" class="btn btn-primary btn-sm" id="resetShopFiltersBtn">Show All Skincare</button>
+            </div>
+          ` : `
             <div style="grid-column:1/-1; background:#fff; border:1px solid var(--border-hairline); padding:56px 24px; text-align:center;">
               <h3 style="font-size:24px; margin-bottom:8px;">No matching skincare products found</h3>
               <p style="color:var(--ink-muted); margin:0 auto 20px;">Try another keyword or reset your category filter to view our full clinical catalog.</p>
@@ -146,6 +172,7 @@
             resetBtn.addEventListener('click', function () {
               activeCategory = 'All';
               searchQuery = '';
+              onlyFavourites = false;
               const inp = document.getElementById('shopSearchInput');
               if (inp) inp.value = '';
               renderShop();
@@ -190,6 +217,7 @@
                         ? `<a href="${href}" class="btn btn-primary btn-sm">Select Size</a>`
                         : `<button type="button" class="btn btn-primary btn-sm" onclick="SiteUI.quickAddToCart(${p.id}, 1)">Add to Bag</button>`)}
                   <a href="${href}" class="btn btn-outline btn-sm">View</a>
+                  ${window.SiteUI && window.SiteUI.favButtonHtml ? window.SiteUI.favButtonHtml(p.id) : ''}
                 </div>
               </div>
             </article>
@@ -205,6 +233,7 @@
             const btn = ev.target.closest('.shop-cat-btn');
             if (!btn) return;
             activeCategory = btn.getAttribute('data-cat') || 'All';
+            onlyFavourites = false;
             renderShop();
           });
         }
@@ -222,9 +251,20 @@
             renderShop();
           });
         }
+        const favBtn = document.getElementById('shopFavFilterBtn');
+        if (favBtn) {
+          favBtn.addEventListener('click', function () {
+            onlyFavourites = !onlyFavourites;
+            renderShop();
+          });
+        }
       });
 
       window.addEventListener('aa-db-update', renderShop);
+      window.addEventListener('aa-favs-update', function () {
+        if (onlyFavourites) renderShop();
+        else syncFavFilterUI();
+      });
     })();
   </script>
 </body>

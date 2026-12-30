@@ -1067,6 +1067,59 @@
     });
   }
 
+  // ── Persistent Product Favourites (localStorage) ──
+  const FAV_STORAGE_KEY = 'aa_favourites_v1';
+
+  function getFavourites() {
+    try {
+      const raw = localStorage.getItem(FAV_STORAGE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.map(Number).filter(function (n) { return !isNaN(n) && n > 0; }) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function isFavourite(productId) {
+    return getFavourites().includes(Number(productId));
+  }
+
+  function saveFavourites(list) {
+    try { localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
+  function toggleFavourite(productId) {
+    const id = Number(productId);
+    if (!id) return false;
+    const favs = getFavourites();
+    const idx = favs.indexOf(id);
+    let added = false;
+    if (idx >= 0) {
+      favs.splice(idx, 1);
+    } else {
+      favs.push(id);
+      added = true;
+    }
+    saveFavourites(favs);
+
+    document.querySelectorAll(`.fav-star-btn[data-fav-id="${id}"]`).forEach(function (btn) {
+      btn.classList.toggle('is-active', added);
+      btn.setAttribute('aria-pressed', added ? 'true' : 'false');
+      btn.setAttribute('title', added ? 'Remove from favourites' : 'Add to favourites');
+      btn.setAttribute('aria-label', added ? 'Remove from favourites' : 'Add to favourites');
+    });
+
+    showToast(added ? 'Added to favourites' : 'Removed from favourites');
+    window.dispatchEvent(new CustomEvent('aa-favs-update', { detail: { count: favs.length, id: id, added: added } }));
+    return added;
+  }
+
+  function favButtonHtml(productId) {
+    const id = Number(productId);
+    const active = isFavourite(id);
+    return `<button type="button" class="fav-star-btn ${active ? 'is-active' : ''}" data-fav-id="${id}" aria-pressed="${active ? 'true' : 'false'}" aria-label="${active ? 'Remove from favourites' : 'Add to favourites'}" title="${active ? 'Remove from favourites' : 'Add to favourites'}" onclick="SiteUI.toggleFavourite(${id})"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>`;
+  }
+
   window.SiteUI = {
     renderHeaderFooter: renderHeaderFooter,
     initLuxuryMotion: initLuxuryMotion,
@@ -1078,6 +1131,10 @@
     quickAddToCart: quickAddToCart,
     updateDrawerQty: updateDrawerQty,
     showToast: showToast,
+    getFavourites: getFavourites,
+    isFavourite: isFavourite,
+    toggleFavourite: toggleFavourite,
+    favButtonHtml: favButtonHtml,
   };
 
   // Auto-load user profile, Google Sign-In & reviews module on every public page
