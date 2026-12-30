@@ -1141,7 +1141,7 @@
         }).join('');
       }
 
-      // ── 3b. Featured Skincare Shop Showcase (6 products: 2x3 desktop, 3x2 mobile) ──
+      // ── 3b. Featured Skincare Shop Showcase (3 products in one sleek row on home) ──
       function renderHomeShop() {
         const grid = document.getElementById('homeShopGrid');
         if (!grid || !window.ClinicDB || !window.ClinicDB.getProducts) return;
@@ -1150,7 +1150,7 @@
         const products = window.ClinicDB.getProducts(true)
           .slice()
           .sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || Number(a.id) - Number(b.id); })
-          .slice(0, 6);
+          .slice(0, 3);
 
         grid.innerHTML = products.map(function (p) {
           const href = `product.html?slug=${encodeURIComponent(p.slug || p.id)}`;
