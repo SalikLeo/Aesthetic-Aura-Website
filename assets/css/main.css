@@ -2253,26 +2253,58 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 }
 
 .info-box {
-  background: var(--bg-white);
-  border: 1px solid var(--border-hairline);
+  background: linear-gradient(155deg, #FFFFFF 0%, #FAF7F0 100%);
+  border: 1px solid rgba(15, 32, 60, 0.09);
+  border-top: 3px solid var(--gold-accent);
   border-radius: var(--radius-md);
   padding: 28px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  box-shadow: 0 12px 32px -22px rgba(15, 32, 60, 0.2);
 }
-
+.info-box-featured {
+  padding: 32px;
+  gap: 20px;
+}
+.info-box-head {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.info-box-lead {
+  font-size: 14.5px;
+  color: var(--ink-muted);
+  margin: 0;
+  line-height: 1.5;
+}
+.info-items-grid {
+  display: grid;
+  gap: 12px;
+}
 .info-item {
   display: flex;
   align-items: flex-start;
   gap: 14px;
 }
+.info-box-featured .info-item {
+  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 32, 60, 0.08);
+  border-radius: 6px;
+  transition: transform 0.22s var(--ease-out), border-color 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out);
+}
+.info-box-featured .info-item:hover {
+  transform: translateY(-1px);
+  border-color: rgba(184, 138, 46, 0.42);
+  box-shadow: 0 8px 20px -16px rgba(15, 32, 60, 0.18);
+}
 
 .info-item-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-sm);
-  background: var(--gold-tint);
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FBF7EE 0%, #F2E8D2 100%);
+  border: 1px solid rgba(154, 123, 62, 0.3);
   color: var(--gold-text);
   display: flex;
   align-items: center;
@@ -2282,21 +2314,46 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 
 .info-item h3 {
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 11.5px;
   font-weight: 700;
-  color: var(--ink-navy);
-  margin-bottom: 2px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-text);
+  margin: 0 0 3px;
 }
 
 .info-item p,
 .info-item a {
   font-size: 14.5px;
-  color: var(--ink-body);
-  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink-navy);
+  line-height: 1.48;
+  margin: 0;
 }
 .info-item a:hover {
   color: var(--gold-text);
   text-decoration: underline;
+}
+.info-box-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+.info-box-actions .btn {
+  flex: 1 1 180px;
+}
+@media (max-width: 600px) {
+  .info-box-featured {
+    padding: 22px 18px;
+  }
+  .info-box-actions {
+    flex-direction: column;
+  }
+  .info-box-actions .btn {
+    width: 100%;
+    flex: none;
+  }
 }
 
 /* ── Filter Bar (Treatments Page) ── */
