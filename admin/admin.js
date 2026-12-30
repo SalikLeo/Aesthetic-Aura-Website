@@ -621,11 +621,11 @@
     const period = state.dashPeriod;
     const customRange = state.dashCustom;
     const invoices = DB.getInvoices().filter(function (i) {
-      return i.status === 'paid' && DB.matchesPeriod(i.date, period, customRange);
+      return DB.matchesPeriod(i.date, period, customRange);
     });
     const allOrders = DB.getOrders ? DB.getOrders() : [];
     const periodPaidOrders = allOrders.filter(function (o) {
-      return o.status !== 'cancelled' && (o.payment_status === 'paid' || o.status === 'delivered') && DB.matchesPeriod(o.date, period, customRange);
+      return o.status !== 'cancelled' && DB.matchesPeriod(o.date, period, customRange);
     });
     const pendingOrdersCount = allOrders.filter(function (o) { return o.status === 'pending'; }).length;
     const expenses = DB.getExpenses().filter(function (e) {
@@ -1274,7 +1274,7 @@
     const sessions = DB.getSessions().filter(function (s) { return Number(s.patient_id) === Number(p.id); });
     const invoices = DB.getInvoices().filter(function (i) { return Number(i.patient_id) === Number(p.id); });
     const appointments = DB.getAppointments().filter(function (a) { return Number(a.patient_id) === Number(p.id); });
-    const totalSpent = invoices.filter(function (i) { return i.status === 'paid'; }).reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+    const totalSpent = invoices.reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
     const energySummary = DB.getPatientEnergySummary ? DB.getPatientEnergySummary(p.id) : [];
     const tab = state.patientProfileTab;
 
@@ -1379,7 +1379,7 @@
 
           ${tab === 'invoices' ? (invoices.length ? `
             <table class="data-table">
-              <thead><tr><th>Invoice #</th><th>Date &amp; Time</th><th>Items</th><th>Method</th><th>Total</th><th>Status</th><th style="text-align:right;">Receipt</th></tr></thead>
+              <thead><tr><th>Invoice #</th><th>Date &amp; Time</th><th>Items</th><th>Method</th><th>Total</th><th style="text-align:right;">Receipt</th></tr></thead>
               <tbody>
                 ${invoices.map(function (inv) {
                   return `<tr>
@@ -1388,7 +1388,6 @@
                     <td>${(inv.items || []).map(function (x) { return esc(x.name); }).join(', ')}</td>
                     <td>${esc(inv.payment_method)}</td>
                     <td class="cell-primary tabular">${maskAmt(inv.total)}</td>
-                    <td>${statusBadge(inv.status)}</td>
                     <td style="text-align:right;"><button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openThermalReceipt(${inv.id})">80mm Receipt</button></td>
                   </tr>`;
                 }).join('')}
@@ -1794,10 +1793,8 @@
     // Helper: split invoice revenue into Treatment Charges vs POS Product Sales
     let treatmentRev = 0;
     let posProductRev = 0;
-    let paidInvCount = 0;
+    const clinicBillCount = periodInv.length;
     periodInv.forEach(function (inv) {
-      if (inv.status !== 'paid') return;
-      paidInvCount++;
       const items = Array.isArray(inv.items) ? inv.items : [];
       if (!items.length) {
         treatmentRev += Number(inv.total || 0);
@@ -1815,7 +1812,7 @@
     });
 
     const onlineProductRev = periodOrders
-      .filter(function (o) { return o.status !== 'cancelled' && (o.payment_status === 'paid' || o.status === 'delivered'); })
+      .filter(function (o) { return o.status !== 'cancelled'; })
       .reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
     const totalProductRev = posProductRev + onlineProductRev;
     const totalCombinedRev = treatmentRev + totalProductRev;
@@ -1848,7 +1845,6 @@
         itemCount: items.reduce(function (s, i) { return s + Number(i.quantity || 1); }, 0) || 1,
         payment: inv.payment_method || 'Cash',
         paymentSub: inv.payment_method === 'Mixed' ? `Cash ${fmtRs(inv.cash_amount)} / Online ${fmtRs(inv.online_amount)}` : '',
-        payStatus: inv.status === 'paid' ? 'paid' : 'unpaid',
         status: inv.status,
         total: Number(inv.total || 0),
         raw: inv,
@@ -1874,8 +1870,7 @@
         itemsSummary: items.map(function (it) { return `${it.name} ×${it.quantity || 1}`; }).join(', ') || 'Skincare order',
         itemCount: items.reduce(function (s, i) { return s + Number(i.quantity || 1); }, 0) || 1,
         payment: o.payment_method || 'COD',
-        paymentSub: o.payment_ref ? `Ref: ${o.payment_ref}` : '',
-        payStatus: o.payment_status || 'pending',
+        paymentSub: '',
         status: o.status || 'pending',
         total: Number(o.total || 0),
         raw: o,
@@ -1951,7 +1946,7 @@
           </select>
           <input type="search" class="input" placeholder="Search ref #, patient, customer, item..." value="${esc(state.salesSearch)}" oninput="AAAdmin.setSalesFilter('salesSearch', this.value)">
         </div>
-        <span class="cell-sub tabular">${filtered.length} record${filtered.length === 1 ? '' : 's'} · ${paidInvCount} paid clinic bill${paidInvCount === 1 ? '' : 's'}</span>
+        <span class="cell-sub tabular">${filtered.length} record${filtered.length === 1 ? '' : 's'} · ${clinicBillCount} clinic bill${clinicBillCount === 1 ? '' : 's'}</span>
       </div>
 
       <div class="panel">
@@ -1990,8 +1985,7 @@
                           <div class="cell-sub">${esc(r.itemsSummary.slice(0, 54))}</div>
                         </td>
                         <td>
-                          <div><strong>${esc(r.payment)}</strong> ${statusBadge(r.payStatus)}</div>
-                          ${r.paymentSub ? `<div class="cell-sub tabular">${esc(r.paymentSub)}</div>` : ''}
+                          <div><strong>${esc(r.payment)}</strong></div>
                         </td>
                         <td class="cell-primary tabular">${maskAmt(r.total)}</td>
                         <td>
@@ -2004,7 +1998,6 @@
                         <td style="text-align:right;">
                           <div class="actions-cell">
                             <button type="button" class="wa-remind-btn" title="Send WhatsApp update" onclick="AAAdmin.sendOrderWhatsApp(${o.id})">${WA_ICON_SVG}</button>
-                            <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleOrderPayment(${o.id})">${o.payment_status === 'paid' ? 'Unpaid' : 'Paid'}</button>
                             <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.viewOrderSlip(${o.id})">Receipt</button>
                             <button type="button" class="btn-icon danger" title="Delete Order" onclick="AAAdmin.deleteOrder(${o.id})">&times;</button>
                           </div>
@@ -2033,10 +2026,9 @@
                         ${r.paymentSub ? `<div class="cell-sub tabular">${esc(r.paymentSub)}</div>` : ''}
                       </td>
                       <td class="cell-primary tabular">${maskAmt(r.total)}</td>
-                      <td>${statusBadge(inv.status)}</td>
+                      <td><span class="cell-sub">—</span></td>
                       <td style="text-align:right;">
                         <div class="actions-cell">
-                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleInvoicePaid(${inv.id})">${inv.status === 'paid' ? 'Unpaid' : 'Paid'}</button>
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openThermalReceipt(${inv.id})">Receipt</button>
                           <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteInvoice(${inv.id})">&times;</button>
                         </div>
@@ -2212,11 +2204,8 @@
           </select>
         </div>
         <div class="field">
-          <label>Invoice Status</label>
-          <select class="select" onchange="AAAdmin.invSetSilent('status', this.value)">
-            <option value="paid" ${d.status === 'paid' ? 'selected' : ''}>Paid</option>
-            <option value="unpaid" ${d.status === 'unpaid' ? 'selected' : ''}>Unpaid</option>
-          </select>
+          <label>Extra Bill Discount (Rs.)</label>
+          <input type="number" min="0" class="input tabular" placeholder="0" value="${Number(d.discount || 0) > 0 ? d.discount : ''}" onchange="AAAdmin.invSet('discount', Number(this.value)||0)">
         </div>
         ${d.payment_method === 'Mixed' ? `
           <div class="field"><label>Cash Portion (Rs.)</label><input type="number" min="0" class="input tabular" placeholder="0" value="${Number(d.cash_amount || 0) > 0 ? d.cash_amount : ''}" oninput="AAAdmin.invSetSilent('cash_amount', Number(this.value)||0)"></div>
@@ -2229,10 +2218,6 @@
         <div class="field">
           <label>Invoice Time</label>
           <input type="time" class="input tabular" value="${esc(d.time || (DB.nowTime24 ? DB.nowTime24() : '12:00'))}" onchange="AAAdmin.invSetSilent('time', this.value)">
-        </div>
-        <div class="field full">
-          <label>Extra Bill Discount (Rs.)</label>
-          <input type="number" min="0" class="input tabular" placeholder="0" value="${Number(d.discount || 0) > 0 ? d.discount : ''}" onchange="AAAdmin.invSet('discount', Number(this.value)||0)">
         </div>
       </div>
 
@@ -2268,7 +2253,7 @@
 
     confirmAction({
       title: 'Create Bill?',
-      message: `Save ${d.status === 'paid' ? 'paid' : 'unpaid'} bill for ${displayPat} — ${fmtRs(total)} (${d.payment_method})?`,
+      message: `Save bill for ${displayPat} — ${fmtRs(total)} (${d.payment_method})?`,
       detail: `${d.items.length} item${d.items.length === 1 ? '' : 's'}. Any products on this bill will be taken out of stock automatically.`,
       confirmText: 'Save Bill',
     }, function () {
@@ -2439,7 +2424,7 @@
   // =========================================================================
   function renderServices() {
     const services = DB.getServices();
-    const invoices = DB.getInvoices().filter(function (i) { return i.status === 'paid'; });
+    const invoices = DB.getInvoices();
     const q = state.servSearch.trim().toLowerCase();
 
     const usageMap = {};
@@ -3088,7 +3073,7 @@
     const pendingFulfill = allOrders.filter(function (o) { return o.status === 'pending' || o.status === 'confirmed' || o.status === 'packed'; }).length;
     const deliveredCount = allOrders.filter(function (o) { return o.status === 'delivered'; }).length;
     const paidRev = allOrders
-      .filter(function (o) { return o.status !== 'cancelled' && (o.payment_status === 'paid' || o.status === 'delivered'); })
+      .filter(function (o) { return o.status !== 'cancelled'; })
       .reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
 
     const filtered = allOrders.filter(function (o) {
@@ -3168,8 +3153,7 @@
                         <div class="cell-sub">${(o.items || []).map(function (i) { return `${esc(i.name)} ×${i.quantity}`; }).join(', ').slice(0, 56)}</div>
                       </td>
                       <td>
-                        <div><strong>${esc(o.payment_method)}</strong> ${statusBadge(o.payment_status || 'pending')}</div>
-                        ${o.payment_ref ? `<div class="cell-sub tabular">Ref: ${esc(o.payment_ref)}</div>` : ''}
+                        <div><strong>${esc(o.payment_method)}</strong></div>
                       </td>
                       <td class="cell-primary tabular">${maskAmt(o.total)}</td>
                       <td>
@@ -3182,7 +3166,6 @@
                       <td style="text-align:right;">
                         <div class="actions-cell">
                           <button type="button" class="wa-remind-btn" title="Send WhatsApp status update to customer" onclick="AAAdmin.sendOrderWhatsApp(${o.id})">${WA_ICON_SVG}<span>WhatsApp</span></button>
-                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleOrderPayment(${o.id})">${o.payment_status === 'paid' ? 'Unpaid' : 'Mark Paid'}</button>
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.viewOrderSlip(${o.id})">Slip</button>
                           <button type="button" class="btn-icon danger" title="Delete Order" onclick="AAAdmin.deleteOrder(${o.id})">&times;</button>
                         </div>
@@ -3201,7 +3184,6 @@
   function viewOrderSlip(id) {
     const o = DB.getOrderById(id);
     if (!o) return;
-    const payLabel = o.payment_method === 'COD' ? 'CASH ON DELIVERY' : `ONLINE TRANSFER · ${String(o.payment_status || 'PENDING').toUpperCase()}`;
     const html = renderHussnainReceiptHtml({
       paymentMethod: o.payment_method === 'COD' ? 'COD' : 'Online',
       refLabel: 'Order #',
@@ -3217,7 +3199,6 @@
       showShipping: true,
       shipping: o.shipping,
       total: o.total,
-      paymentDetail: o.payment_ref ? `Ref: ${o.payment_ref}` : '',
       thanks: 'Thank you for ordering!',
     });
     openModal(`Order Receipt · ${o.order_number}`, html, `
@@ -3232,7 +3213,7 @@
   function renderDoctors() {
     const doctors = DB.getDoctors();
     const sessions = DB.getSessions();
-    const invoices = DB.getInvoices().filter(function (i) { return i.status === 'paid'; });
+    const invoices = DB.getInvoices();
     const q = state.docSearch.trim().toLowerCase();
 
     const filtered = doctors.filter(function (d) {
@@ -3551,10 +3532,10 @@
   function renderReports() {
     const period = state.repPeriod;
     const invoices = DB.getInvoices().filter(function (i) {
-      return i.status === 'paid' && DB.matchesPeriod(i.date, period, state.repCustom);
+      return DB.matchesPeriod(i.date, period, state.repCustom);
     });
     const paidOrders = (DB.getOrders ? DB.getOrders() : []).filter(function (o) {
-      return o.status !== 'cancelled' && (o.payment_status === 'paid' || o.status === 'delivered') && DB.matchesPeriod(o.date, period, state.repCustom);
+      return o.status !== 'cancelled' && DB.matchesPeriod(o.date, period, state.repCustom);
     });
     const expenses = DB.getExpenses().filter(function (e) {
       return DB.matchesPeriod(e.date, period, state.repCustom);
@@ -4475,20 +4456,6 @@
     },
     submitInvoice: submitInvoice,
     openThermalReceipt: openThermalReceipt,
-    toggleInvoicePaid: function (id) {
-      const inv = DB.getInvoices().find(function (i) { return Number(i.id) === Number(id); });
-      const next = inv && inv.status === 'paid' ? 'unpaid' : 'paid';
-      confirmAction({
-        title: 'Confirm Invoice Payment Status',
-        message: `Mark invoice ${inv ? inv.invoice_number : '#' + id} as ${next.toUpperCase()}?`,
-        confirmText: next === 'paid' ? 'Mark Paid' : 'Mark Unpaid',
-        danger: next === 'unpaid',
-      }, function () {
-        DB.toggleInvoiceStatus(id);
-        toast('Invoice status updated', 'success');
-        render();
-      });
-    },
     deleteInvoice: function (id) {
       const inv = DB.getInvoices().find(function (i) { return Number(i.id) === Number(id); });
       confirmAction({
@@ -4599,7 +4566,7 @@
         message: `Change order ${ord.order_number} (${ord.customer_name}) from "${ord.status}" to "${status}"?`,
         detail: status === 'cancelled'
           ? 'Cancelling this order will automatically restore its items back into product stock.'
-          : (status === 'delivered' ? 'Marking delivered will also record payment as paid.' : ''),
+          : '',
         confirmText: 'Update Order',
         danger: status === 'cancelled',
       }, function () {
@@ -4607,21 +4574,6 @@
         if (updated) toast(`Order ${updated.order_number} marked ${status}`, 'success');
         render();
       }, function () { render(); });
-    },
-    toggleOrderPayment: function (id) {
-      const ord = DB.getOrderById(id);
-      if (!ord) return;
-      const next = ord.payment_status === 'paid' ? 'pending' : 'paid';
-      confirmAction({
-        title: 'Confirm Order Payment Update',
-        message: `Mark order ${ord.order_number} (${fmtRs(ord.total)}) payment as ${next.toUpperCase()}?`,
-        confirmText: next === 'paid' ? 'Mark Paid' : 'Mark Pending',
-        danger: next === 'pending',
-      }, function () {
-        const updated = DB.toggleOrderPayment(id);
-        if (updated) toast(`Order ${updated.order_number} payment: ${updated.payment_status}`, 'success');
-        render();
-      });
     },
     sendOrderWhatsApp: function (id) {
       const ord = DB.getOrderById(id);

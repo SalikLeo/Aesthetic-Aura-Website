@@ -1093,8 +1093,6 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
         shipping: 0,
         total: 5650,
         payment_method: 'Online',
-        payment_ref: 'JC-894120',
-        payment_status: 'paid',
         status: 'confirmed',
         date: today,
         time: '13:15',
@@ -1117,8 +1115,6 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
         shipping: 250,
         total: 5000,
         payment_method: 'COD',
-        payment_ref: '',
-        payment_status: 'paid',
         status: 'delivered',
         date: yesterday,
         time: '16:40',
@@ -1198,7 +1194,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
     const inTwoDays = offsetDateISO(2);
     const now = new Date().toISOString();
     return {
-      version: 12,
+      version: 13,
       updatedAt: now,
       nextIds: {
         patients: 4,
@@ -1604,6 +1600,19 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
               }
             });
             parsed.version = 12;
+            migrated = true;
+          }
+          // Migration v13: remove payment_ref and payment_status (all transactions are settled on the spot)
+          if ((parsed.version || 1) < 13) {
+            (parsed.orders || []).forEach(function (o) {
+              if (!o) return;
+              if ('payment_ref' in o) delete o.payment_ref;
+              if ('payment_status' in o) delete o.payment_status;
+            });
+            (parsed.invoices || []).forEach(function (inv) {
+              if (inv) inv.status = 'paid';
+            });
+            parsed.version = 13;
             migrated = true;
           }
           if (!Array.isArray(parsed.expense_categories) || !parsed.expense_categories.length) {
@@ -2340,8 +2349,6 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
         shipping: shipping,
         total: total,
         payment_method: payload.payment_method === 'Online' ? 'Online' : 'COD',
-        payment_ref: String(payload.payment_ref || '').trim(),
-        payment_status: payload.payment_method === 'Online' && payload.payment_ref ? 'paid' : 'pending',
         status: 'pending',
         date: todayISO(),
         time: nowTime24(nowDate),
@@ -2397,18 +2404,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
         });
       }
       order.status = newStatus;
-      if (newStatus === 'delivered') order.payment_status = 'paid';
       saveState(state);
-      return order;
-    },
-
-    toggleOrderPayment: function (id) {
-      const state = loadState();
-      const order = (state.orders || []).find(function (o) { return Number(o.id) === Number(id); });
-      if (order) {
-        order.payment_status = order.payment_status === 'paid' ? 'pending' : 'paid';
-        saveState(state);
-      }
       return order;
     },
 
@@ -2436,7 +2432,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
         msg = `Assalam-o-Alaikum ${order.customer_name}! Update from ${cfg.clinicName} (${cfg.subtitle}) regarding your skincare order ${order.order_number}:\nStatus: ${String(order.status || 'pending').toUpperCase()}\n${lines}\nTotal: ${formatCurrency(order.total)} (${order.payment_method})\nDelivery: ${order.address}, ${order.city}. Thank you for choosing Aesthetic Aura!`;
         return `https://wa.me/${toWhatsAppPhone(order.customer_phone, cfg.whatsapp)}?text=${encodeURIComponent(msg)}`;
       }
-      msg = `Assalam-o-Alaikum Aesthetic Aura Clinic! I just placed an online skincare order:\nOrder #: ${order.order_number}\nName: ${order.customer_name}\nPhone: ${order.customer_phone}\nCity: ${order.city}\nAddress: ${order.address}\nItems:\n${lines}\nTotal: ${formatCurrency(order.total)} (${order.payment_method}${order.payment_ref ? ' · Ref: ' + order.payment_ref : ''})`;
+      msg = `Assalam-o-Alaikum Aesthetic Aura Clinic! I just placed an online skincare order:\nOrder #: ${order.order_number}\nName: ${order.customer_name}\nPhone: ${order.customer_phone}\nCity: ${order.city}\nAddress: ${order.address}\nItems:\n${lines}\nTotal: ${formatCurrency(order.total)} (${order.payment_method})`;
       return `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(msg)}`;
     },
 
@@ -2446,7 +2442,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
       let posRevenue = 0;
       let onlineRevenue = 0;
 
-      (state.invoices || []).filter(function (i) { return i.status === 'paid'; }).forEach(function (inv) {
+      (state.invoices || []).forEach(function (inv) {
         (inv.items || []).forEach(function (it) {
           if (it.type === 'product') {
             const net = Math.max(0, (Number(it.price || 0) * Number(it.quantity || 1)) - Number(it.discount || 0));
@@ -2461,7 +2457,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
       (state.orders || []).filter(function (o) { return o.status !== 'cancelled'; }).forEach(function (ord) {
         (ord.items || []).forEach(function (it) {
           const net = Number(it.price || 0) * Number(it.quantity || 1);
-          if (ord.payment_status === 'paid' || ord.status === 'delivered') onlineRevenue += net;
+          onlineRevenue += net;
           if (!map[it.product_id]) map[it.product_id] = { units: 0, revenue: 0 };
           map[it.product_id].units += Number(it.quantity || 1);
           map[it.product_id].revenue += net;
@@ -2847,16 +2843,6 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
       return invoice;
     },
 
-    toggleInvoiceStatus: function (id) {
-      const state = loadState();
-      const inv = state.invoices.find(function (i) { return Number(i.id) === Number(id); });
-      if (inv) {
-        inv.status = inv.status === 'paid' ? 'unpaid' : 'paid';
-        saveState(state);
-      }
-      return inv;
-    },
-
     deleteInvoice: function (id) {
       const state = loadState();
       const numId = Number(id);
@@ -3199,7 +3185,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
         const pInv = invoices.filter(function (i) { return Number(i.patient_id) === Number(p.id); });
         const hasSvc = pSess.length > 0 || pApps.length > 0 || pInv.some(function (i) { return (i.items || []).some(function (it) { return it.type !== 'product'; }); });
         const hasPosProd = pInv.some(function (i) { return (i.items || []).some(function (it) { return it.type === 'product'; }); });
-        const spent = pInv.filter(function (i) { return i.status === 'paid'; }).reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+        const spent = pInv.reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
         map.set(k, {
           patient_id: p.id,
           is_patient: true,
@@ -3226,7 +3212,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
       orders.forEach(function (o) {
         if (o.status === 'cancelled') return;
         const k = keyFor(o.customer_phone, o.email, o.customer_name);
-        const orderPaid = o.payment_status === 'paid' || o.status === 'delivered' ? Number(o.total || 0) : 0;
+        const orderPaid = Number(o.total || 0);
         if (map.has(k)) {
           const ex = map.get(k);
           ex.orders_count += 1;

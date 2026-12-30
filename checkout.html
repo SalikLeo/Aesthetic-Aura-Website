@@ -111,7 +111,6 @@
               <div class="co-tr-sum-row with-border"><span>Delivery</span><span class="tabular">${Number(order.shipping || 0) === 0 ? 'Free' : fmtRsPlain(order.shipping)}</span></div>
               <div class="co-tr-total"><span>TOTAL</span><span class="tabular">${fmtRsPlain(order.total)}</span></div>
               <div class="co-tr-pay"><span>Payment Method</span><span>${esc(payLabel)}</span></div>
-              ${order.payment_ref ? `<div style="font-size:11px; font-weight:600; margin-top:4px; text-align:right;">Ref: ${esc(order.payment_ref)}</div>` : ''}
             </div>
 
             <div class="co-tr-foot">
@@ -161,7 +160,7 @@
             : (window.ClinicDB.formatDateDisplay ? window.ClinicDB.formatDateDisplay(order.date) : order.date);
           const payLabel = order.payment_method === 'COD'
             ? 'CASH ON DELIVERY'
-            : `ONLINE TRANSFER · ${String(order.payment_status || 'PENDING').toUpperCase()}`;
+            : 'ONLINE TRANSFER';
 
           // High-resolution 1080px wide PNG canvas (crisp on Retina/mobile/print)
           const W = 1080;
@@ -193,7 +192,7 @@
             };
           });
 
-          const totalH = 1032 + addrLines.length * 30 + itemsHeight + (order.payment_ref ? 36 : 0);
+          const totalH = 1032 + addrLines.length * 30 + itemsHeight;
           const canvas = document.createElement('canvas');
           canvas.width = W;
           canvas.height = totalH;
@@ -369,7 +368,7 @@
           y += 22;
 
           // Gray Summary Box (exact Electron app style)
-          const sumBoxH = 186 + (order.payment_ref ? 36 : 0);
+          const sumBoxH = 186;
           ctx.fillStyle = '#F3F4F6';
           ctx.fillRect(leftX, y, textW, sumBoxH);
           let sy = y + 36;
@@ -404,13 +403,6 @@
           ctx.fillText('PAYMENT METHOD', leftX + 20, sy);
           ctx.textAlign = 'right';
           ctx.fillText(order.payment_method === 'COD' ? 'COD' : 'ONLINE TRANSFER', rightX - 20, sy);
-          sy += 30;
-
-          if (order.payment_ref) {
-            ctx.textAlign = 'right';
-            ctx.font = '600 18px "Manrope", Arial, sans-serif';
-            ctx.fillText(`Ref: ${order.payment_ref}`, rightX - 20, sy);
-          }
 
           y += sumBoxH + 26;
           drawDashLine(y);
@@ -543,7 +535,7 @@
             <div class="co-tr-row"><span>Customer</span><strong>${esc(payload.customer_name)}</strong></div>
             <div class="co-tr-row"><span>Phone / WhatsApp</span><strong class="tabular">${esc(payload.customer_phone)}</strong></div>
             <div class="co-tr-row"><span>Delivery Address</span><strong style="text-align:right; max-width:62%;">${esc(payload.address)}, ${esc(payload.city)}</strong></div>
-            <div class="co-tr-row"><span>Payment Method</span><strong>${payload.payment_method === 'COD' ? 'Cash on Delivery' : 'Online Transfer'}${payload.payment_ref ? ` (${esc(payload.payment_ref)})` : ''}</strong></div>
+            <div class="co-tr-row"><span>Payment Method</span><strong>${payload.payment_method === 'COD' ? 'Cash on Delivery' : 'Online Transfer'}</strong></div>
           </div>
           <div class="co-confirm-items">
             ${(totals.items || []).map(function (it) {
@@ -667,14 +659,10 @@
 
                 <div class="payment-bank-box" id="onlineTransferBox" style="display:none;">
                   <div style="font-size:14px; font-weight:700; color:var(--ink-navy); margin-bottom:8px;">Clinic Transfer Account Details</div>
-                  <div style="font-size:13.5px; color:var(--ink-body); line-height:1.65; margin-bottom:12px;">
+                  <div style="font-size:13.5px; color:var(--ink-body); line-height:1.65;">
                     <div><strong>Account Title:</strong> ${esc(cfg.bank_account_title || 'Aesthetic Aura Clinic, Dr. Maryum Qazi')}</div>
                     <div><strong>JazzCash / Easypaisa / Raast:</strong> <span class="tabular">${esc(cfg.bank_wallet || cfg.phone)}</span></div>
                     <div>Share your transfer screenshot via WhatsApp (<span class="tabular">${esc(cfg.phone)}</span>) after placing your order.</div>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label" for="coPaymentRef">Transaction ID / Reference (Optional)</label>
-                    <input id="coPaymentRef" name="payment_ref" type="text" class="form-input" placeholder="e.g. TID-849201">
                   </div>
                 </div>
               </div>
@@ -751,7 +739,6 @@
             address: address,
             notes: fd.get('notes'),
             payment_method: fd.get('payment_method'),
-            payment_ref: fd.get('payment_ref'),
           };
           openConfirmModal(payload, totals);
         });
