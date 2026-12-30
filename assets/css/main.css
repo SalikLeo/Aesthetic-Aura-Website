@@ -2011,6 +2011,16 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   border: 1px solid rgba(250, 248, 245, 0.14);
   aspect-ratio: 4 / 3;
 }
+.doctor-portrait {
+  aspect-ratio: 4 / 5;
+  max-width: 440px;
+  width: 100%;
+  justify-self: center;
+  margin: 0 auto;
+}
+.doctor-portrait img {
+  object-position: center 22%;
+}
 
 .hero-frame {
   border-color: var(--border-hairline);
