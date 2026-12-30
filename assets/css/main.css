@@ -4416,18 +4416,25 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 }
 .shop-cat-btn {
   width: 100%;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px;
+  padding: 2px 12px 0;
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-body);
   font-size: 14px;
   font-weight: 500;
+  line-height: 1;
   cursor: pointer;
   text-align: left;
   transition: background-color 0.18s, color 0.18s, border-color 0.18s;
+}
+.shop-cat-btn > span {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
 }
 .shop-cat-btn:hover {
   background: var(--bg-porcelain);
@@ -4440,6 +4447,7 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 }
 .shop-cat-count {
   font-size: 12px;
+  line-height: 1;
   opacity: 0.78;
 }
 .shop-sidebar-help {
@@ -5078,10 +5086,12 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   }
   .shop-cat-btn {
     width: auto;
+    min-height: 36px;
     flex-shrink: 0;
     gap: 6px;
-    padding: 7px 13px;
+    padding: 1px 13px 0;
     font-size: 12.5px;
+    line-height: 1;
     white-space: nowrap;
     background: rgba(255, 255, 255, 0.88);
     border: 1px solid var(--border-hairline);
@@ -5093,6 +5103,7 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   }
   .shop-cat-count {
     font-size: 11px;
+    line-height: 1;
   }
   .shop-catalog-col {
     order: 2;
