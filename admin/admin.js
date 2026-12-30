@@ -149,6 +149,7 @@
     }
     backdrop.classList.add('open');
     backdrop.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
     enhanceSearchableSelects(bodyEl);
   }
 
@@ -157,7 +158,7 @@
   function closeAllSearchSelects(exceptWrap) {
     document.querySelectorAll('.ss-wrap.open').forEach(function (w) {
       if (w !== exceptWrap) {
-        w.classList.remove('open', 'ss-up');
+        w.classList.remove('open', 'ss-up', 'ss-right');
         const tr = w.querySelector('.ss-trigger');
         if (tr) tr.setAttribute('aria-expanded', 'false');
       }
@@ -272,13 +273,22 @@
         closeAllSearchSelects(wasOpen ? null : wrap);
         if (wasOpen) return;
         const rect = trigger.getBoundingClientRect();
-        const spaceBelow = (window.innerHeight || 800) - rect.bottom;
-        wrap.classList.toggle('ss-up', spaceBelow < 260 && rect.top > 260);
+        const modalBody = wrap.closest('.modal-body');
+        const boundsBottom = modalBody ? Math.min(window.innerHeight || 800, modalBody.getBoundingClientRect().bottom) : (window.innerHeight || 800);
+        const boundsTop = modalBody ? Math.max(0, modalBody.getBoundingClientRect().top) : 0;
+        const spaceBelow = boundsBottom - rect.bottom;
+        const spaceAbove = rect.top - boundsTop;
+        wrap.classList.toggle('ss-up', spaceBelow < 240 && spaceAbove > spaceBelow);
+        const estMenuW = Math.max(rect.width, 220);
+        const spaceRight = (window.innerWidth || 1200) - rect.left;
+        wrap.classList.toggle('ss-right', !wrap.closest('.field') && spaceRight < estMenuW + 12 && rect.right > estMenuW);
         wrap.classList.add('open');
         trigger.setAttribute('aria-expanded', 'true');
         searchInput.value = '';
         renderOptions('');
-        setTimeout(function () { searchInput.focus(); }, 10);
+        if ((window.innerWidth || 1024) > 760) {
+          setTimeout(function () { searchInput.focus(); }, 10);
+        }
       }
 
       trigger.addEventListener('click', openMenu);
@@ -314,6 +324,9 @@
     if (!backdrop) return;
     backdrop.classList.remove('open');
     backdrop.setAttribute('aria-hidden', 'true');
+    if (!document.querySelector('.modal-backdrop.open')) {
+      document.body.classList.remove('modal-open');
+    }
   }
 
   // ── Styled In-App Confirmation Popup (Guards Every Admin Mutation) ──
@@ -356,6 +369,7 @@
     state.confirmState = { onConfirm: onConfirm, onCancel: onCancel };
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
     setTimeout(function () { proceedBtn.focus(); }, 30);
   }
 
@@ -366,6 +380,9 @@
     if (modal) {
       modal.classList.remove('open');
       modal.setAttribute('aria-hidden', 'true');
+    }
+    if (!document.querySelector('.modal-backdrop.open')) {
+      document.body.classList.remove('modal-open');
     }
     if (runCancel && st && typeof st.onCancel === 'function') {
       st.onCancel();
@@ -389,6 +406,7 @@
     err.textContent = '';
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
     setTimeout(function () { input.focus(); }, 40);
   }
 
@@ -397,6 +415,9 @@
     if (modal) {
       modal.classList.remove('open');
       modal.setAttribute('aria-hidden', 'true');
+    }
+    if (!document.querySelector('.modal-backdrop.open')) {
+      document.body.classList.remove('modal-open');
     }
     state.pendingActionCb = null;
   }
@@ -2101,9 +2122,9 @@
         ` : ''}
       </div>
 
-      <div style="padding:14px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:10px; margin-bottom:16px;">
+      <div class="invoice-add-box">
         <div class="kpi-label" style="margin-bottom:10px;">Add Line Items</div>
-        <div class="field-grid" style="grid-template-columns:repeat(3, minmax(0, 1fr));">
+        <div class="field-grid invoice-add-grid">
           <div class="field">
             <label>Add Doctor Consultation</label>
             <select class="select" onchange="if(this.value){AAAdmin.invAddItem('doctor', this.value); this.value='';}">
@@ -2202,9 +2223,9 @@
         </div>
       </div>
 
-      <div style="margin-top:16px; padding:14px 16px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div class="invoice-total-bar">
         <div class="cell-sub tabular">Subtotal: ${fmtRs(subtotal)} · Discounts: ${fmtRs(itemDisc + Number(d.discount || 0))}</div>
-        <div style="font-size:18px; font-weight:800; color:var(--ink-primary);" class="tabular">Net Payable: ${fmtRs(total)}</div>
+        <div class="invoice-total-amount tabular">Net Payable: ${fmtRs(total)}</div>
       </div>
     `;
 
@@ -2877,7 +2898,7 @@
             <label>Primary Product Photo (Upload Image File or Choose Studio Preset)</label>
             <div class="blog-upload-box">
               <img id="prodImgPreview" src="${esc(resolveAdminImg(state.prodDraftImage))}" alt="Product preview" class="blog-upload-thumb">
-              <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px;">
+              <div class="upload-controls-col">
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                   <label class="btn btn-primary btn-xs" style="cursor:pointer;">
                     Upload Product Photo
@@ -3451,8 +3472,8 @@
   function openExpCatsModal() {
     const cats = DB.getExpenseCategories();
     openModal('Expense Categories', `
-      <div style="display:flex; gap:8px; margin-bottom:16px;">
-        <input id="newCatInput" class="input" style="flex:1;" placeholder="Add category (e.g. Equipment)">
+      <div class="cat-add-row">
+        <input id="newCatInput" class="input" style="flex:1; min-width:0;" placeholder="Add category (e.g. Equipment)">
         <button type="button" class="btn btn-primary" onclick="AAAdmin.addExpCat()">Add</button>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -3475,19 +3496,21 @@
       const count = DB.countCategoryUsage ? DB.countCategoryUsage(kind, c) : 0;
       const safeC = String(c).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
       return `
-        <div style="display:flex; align-items:center; gap:8px; padding:9px 10px; border:1px solid var(--border); background:var(--bg-subtle); border-radius:6px;">
-          <input id="catRenameInp_${idx}" class="input" style="flex:1; min-width:0; height:34px; font-size:13px;" value="${esc(c)}" aria-label="Rename ${esc(c)}">
-          <span class="badge badge-neutral tabular" style="white-space:nowrap;">${count} ${count === 1 ? 'item' : 'items'}</span>
-          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.renameManagedCat('${kind}', '${safeC}', 'catRenameInp_${idx}')">Save</button>
-          <button type="button" class="btn-icon danger" title="Delete ${esc(c)}" onclick="AAAdmin.deleteManagedCat('${kind}', '${safeC}', ${count})">&times;</button>
+        <div class="cat-mgr-row">
+          <input id="catRenameInp_${idx}" class="input cat-mgr-input" value="${esc(c)}" aria-label="Rename ${esc(c)}">
+          <div class="cat-mgr-actions">
+            <span class="badge badge-neutral tabular" style="white-space:nowrap;">${count} ${count === 1 ? 'item' : 'items'}</span>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.renameManagedCat('${kind}', '${safeC}', 'catRenameInp_${idx}')">Save</button>
+            <button type="button" class="btn-icon danger" title="Delete ${esc(c)}" onclick="AAAdmin.deleteManagedCat('${kind}', '${safeC}', ${count})">&times;</button>
+          </div>
         </div>
       `;
     }).join('') : `<div class="cell-sub" style="padding:12px 0;">No categories yet. Add one above.</div>`;
 
     openModal(cfg.title, `
       <p style="margin:0 0 12px; font-size:12.5px; color:var(--ink-muted);">${cfg.hint}</p>
-      <div style="display:flex; gap:8px; margin-bottom:16px;">
-        <input id="newManagedCatInput" class="input" style="flex:1;" placeholder="${esc(cfg.placeholder)}">
+      <div class="cat-add-row">
+        <input id="newManagedCatInput" class="input" style="flex:1; min-width:0;" placeholder="${esc(cfg.placeholder)}">
         <button type="button" class="btn btn-primary" onclick="AAAdmin.addManagedCat('${kind}')">Add</button>
       </div>
       <div style="display:flex; flex-direction:column; gap:8px; max-height:340px; overflow-y:auto;">
@@ -3778,7 +3801,7 @@
             <label>Cover Image (Upload Photo or Choose Clinic Image)</label>
             <div class="blog-upload-box">
               <img id="blogImgPreview" src="${esc(resolveAdminImg(state.blogDraftImage))}" alt="Cover preview" class="blog-upload-thumb">
-              <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px;">
+              <div class="upload-controls-col">
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                   <label class="btn btn-primary btn-xs" style="cursor:pointer;">
                     Upload Image File
