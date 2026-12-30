@@ -6185,30 +6185,6 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   letter-spacing: -0.01em;
   margin: 0;
 }
-.home-cats-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 15px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #FBF7EE 0%, #F2E8D2 100%);
-  border: 1px solid rgba(154, 123, 62, 0.38);
-  font-family: var(--font-btn);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gold-text);
-  line-height: 1.15;
-  white-space: nowrap;
-  transition: background 0.22s var(--ease-out), border-color 0.22s var(--ease-out), color 0.22s var(--ease-out), transform 0.22s var(--ease-out);
-}
-.home-cats-link:hover {
-  background: linear-gradient(135deg, #162E54 0%, #0F203C 100%);
-  border-color: var(--ink-navy);
-  color: #FAF8F5;
-  transform: translateY(-1px);
-}
 .home-cats-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
