@@ -1573,7 +1573,24 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   justify-content: center;
   transition: transform 0.38s var(--ease-out);
   transform-style: preserve-3d;
-  animation: rbFadeUp 0.85s var(--ease-out) 0.22s both;
+  animation: msHeroSlideFromRight 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
+}
+
+@keyframes msHeroSlideFromRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(110px, 0, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-hero-stage {
+    animation: none;
+  }
 }
 
 .ms-hero-ring {
