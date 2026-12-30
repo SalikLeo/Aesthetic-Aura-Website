@@ -2672,7 +2672,6 @@
                   <th>Price</th>
                   <th>Stock</th>
                   <th>Sales (Units / Rev)</th>
-                  <th>Storefront</th>
                   <th style="text-align:right;">Actions</th>
                 </tr>
               </thead>
@@ -2685,7 +2684,6 @@
                   const priceDisplay = isVar && maxP > minP ? `${fmtRs(minP)} – ${fmtRs(maxP)}` : fmtRs(p.price);
                   const stBadge = p.stock === 0 ? '<span class="badge badge-danger">Out of Stock</span>' : (p.stock <= 5 ? `<span class="badge badge-warning">Low (${p.stock})</span>` : `<span class="badge badge-success">${p.stock} in stock</span>`);
                   const stat = sales.byProduct[p.id] || { units: 0, revenue: 0 };
-                  const isLive = p.showOnWeb !== false;
                   return `
                     <tr>
                       <td>
@@ -2709,9 +2707,6 @@
                       <td class="tabular">
                         <div class="cell-primary">${stat.units} sold</div>
                         <div class="cell-sub">${maskAmt(stat.revenue)}</div>
-                      </td>
-                      <td>
-                        <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleProductWeb(${p.id})">${isLive ? 'Live' : 'Hidden'}</button>
                       </td>
                       <td style="text-align:right;">
                         <div class="actions-cell">
@@ -4209,7 +4204,39 @@
 
     const fn = views[state.view] || renderDashboard;
     ws.innerHTML = fn();
+    injectTableRowNumbers(ws);
     enhanceSearchableSelects(ws);
+  }
+
+  // Automatically add a crisp "#" numbering column to every data table in Admin
+  function injectTableRowNumbers(root) {
+    if (!root) return;
+    root.querySelectorAll('table.data-table').forEach(function (table) {
+      const headRow = table.querySelector('thead tr');
+      if (!headRow) return;
+      const firstTh = headRow.querySelector('th');
+      if (firstTh && firstTh.textContent.trim() === '#') return;
+
+      const th = document.createElement('th');
+      th.className = 'col-row-num';
+      th.textContent = '#';
+      headRow.insertBefore(th, headRow.firstChild);
+
+      const rows = table.querySelectorAll('tbody tr');
+      let num = 0;
+      rows.forEach(function (tr) {
+        const onlyCell = tr.children.length === 1 ? tr.children[0] : null;
+        if (onlyCell && onlyCell.hasAttribute('colspan')) {
+          onlyCell.setAttribute('colspan', String(Number(onlyCell.getAttribute('colspan') || 1) + 1));
+          return;
+        }
+        num += 1;
+        const td = document.createElement('td');
+        td.className = 'col-row-num tabular';
+        td.textContent = String(num);
+        tr.insertBefore(td, tr.firstChild);
+      });
+    });
   }
 
   // =========================================================================

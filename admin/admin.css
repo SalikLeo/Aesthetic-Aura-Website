@@ -870,6 +870,17 @@ a {
 .data-table tbody tr:hover {
   background: #FAF8F4;
 }
+.data-table th.col-row-num,
+.data-table td.col-row-num {
+  width: 44px;
+  min-width: 44px;
+  text-align: center;
+  color: var(--ink-muted);
+  font-weight: 700;
+  font-size: 12px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
 
 .cell-primary {
   font-weight: 600;
