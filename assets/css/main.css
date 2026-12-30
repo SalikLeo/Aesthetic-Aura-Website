@@ -5205,27 +5205,53 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 .skin-compare-points {
   list-style: none;
   padding: 0;
-  margin: 24px 0 30px;
+  margin: 26px 0 28px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 24px;
-  border-top: 1px solid var(--border-hairline);
-  padding-top: 22px;
+  gap: 14px;
 }
 .skin-compare-points li {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
+  padding: 18px 20px;
+  background: linear-gradient(145deg, #FFFFFF 0%, #FAF7F0 100%);
+  border: 1px solid rgba(15, 32, 60, 0.08);
+  border-top: 2px solid rgba(184, 138, 46, 0.48);
+  box-shadow: 0 8px 24px -18px rgba(15, 32, 60, 0.16);
+  transition: transform 0.24s var(--ease-out), border-color 0.24s var(--ease-out), box-shadow 0.24s var(--ease-out);
+}
+.skin-compare-points li:hover {
+  transform: translateY(-2px);
+  border-color: rgba(184, 138, 46, 0.48);
+  box-shadow: 0 12px 28px -18px rgba(15, 32, 60, 0.22);
+}
+.scp-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  padding: 3px 9px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FBF7EE 0%, #F2E8D2 100%);
+  border: 1px solid rgba(154, 123, 62, 0.34);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--gold-text);
+  line-height: 1.15;
 }
 .skin-compare-points strong {
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 18.5px;
   font-weight: 400;
   color: var(--ink-navy);
+  line-height: 1.25;
 }
-.skin-compare-points span {
+.skin-compare-points li > span:last-child {
   font-size: 13.5px;
-  line-height: 1.55;
+  line-height: 1.48;
   color: var(--ink-muted);
 }
 
@@ -5236,10 +5262,11 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 }
 
 .skin-compare-note {
-  margin-top: 16px;
-  font-size: 12.5px;
+  margin-top: 14px;
+  font-size: 12px;
   color: var(--ink-muted);
-  line-height: 1.55;
+  line-height: 1.45;
+  opacity: 0.85;
 }
 
 @media (max-width: 960px) {
