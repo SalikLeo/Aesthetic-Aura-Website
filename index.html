@@ -153,9 +153,10 @@
         <span class="exp-amb-orb exp-amb-orb-3"></span>
       </div>
       <div class="ms-grain-overlay" aria-hidden="true"></div>
+      <div class="exp-focus-veil" id="expFocusVeil" aria-hidden="true"></div>
 
       <div class="site-container exp-hero-inner">
-        <div class="exp-hero-copy">
+        <div class="exp-hero-copy" id="expHeroCopy">
           <div class="exp-kicker-pill">
             <span class="exp-kicker-dot" aria-hidden="true"></span>
             <span>Flagship Clinical Serum &middot; 30 ml</span>
@@ -227,7 +228,7 @@
           </ul>
         </div>
 
-        <div class="exp-hero-media">
+        <div class="exp-hero-media" id="expHeroMedia">
           <div class="exp-product-stage" id="expProductStage">
             <div class="exp-stage-canvas" id="expStageCanvas">
               <div class="exp-halo" id="expHalo" aria-hidden="true"></div>
@@ -2162,6 +2163,10 @@
         const haloEl = document.getElementById('expHalo');
         const reassembleRing = document.getElementById('expReassembleRing');
         const conversionBar = document.getElementById('expConversionBar');
+        const focusVeil = document.getElementById('expFocusVeil');
+        const copyEl = document.getElementById('expHeroCopy');
+        const mediaEl = document.getElementById('expHeroMedia');
+        const productStage = document.getElementById('expProductStage');
         const storyFill = document.getElementById('expStoryFill');
         const scrollCue = document.getElementById('expScrollCue');
         const chapterBtns = Array.from(heroEl.querySelectorAll('[data-chapter-jump]'));
@@ -2275,8 +2280,15 @@
           if (ds.el) gsap.set(ds.el, { x: 0, y: 0, scale: 0.3, opacity: 0, force3D: true });
         });
 
+        function getCenterShiftX() {
+          if (!heroEl || !mediaEl) return 0;
+          const heroRect = heroEl.getBoundingClientRect();
+          const mediaRect = mediaEl.getBoundingClientRect();
+          return (heroRect.left + heroRect.width / 2) - (mediaRect.left + mediaRect.width / 2);
+        }
+
         function updateChapterUI(progress) {
-          const ch = progress < 0.22 ? 0 : (progress < 0.74 ? 1 : 2);
+          const ch = progress < 0.18 ? 0 : (progress < 0.74 ? 1 : 2);
           if (storyFill) {
             const fillRatio = Math.max(0.06, Math.min(1, progress));
             storyFill.style.transform = 'scaleX(' + fillRatio.toFixed(4) + ')';
@@ -2284,8 +2296,11 @@
           if (scrollCue) {
             scrollCue.style.opacity = progress > 0.08 ? '0' : '1';
           }
+          if (copyEl) {
+            copyEl.style.pointerEvents = (progress >= 0.14 && progress <= 0.76) ? 'none' : '';
+          }
           if (conversionBar) {
-            conversionBar.classList.toggle('is-interactive', progress >= 0.82);
+            conversionBar.classList.toggle('is-interactive', progress >= 0.86);
           }
           if (ch !== lastChapter) {
             lastChapter = ch;
@@ -2313,7 +2328,7 @@
           scrollTrigger: {
             trigger: heroEl,
             start: 'top top',
-            end: '+=225%',
+            end: '+=240%',
             pin: true,
             scrub: true,
             anticipatePin: 1,
@@ -2325,11 +2340,28 @@
         });
         heroScrollTrigger = tl.scrollTrigger;
 
-        tl.to(haloEl, { scale: 1.18, opacity: 0.96, duration: 0.36, ease: 'power1.inOut' }, 0.08)
-          .to(capEl, { yPercent: -40, rotation: -3.2, duration: 0.40, ease: 'power2.inOut', force3D: true }, 0.10)
-          .to(pipetteEl, { yPercent: -24, opacity: 1, duration: 0.38, ease: 'power2.out', force3D: true }, 0.14)
-          .to(bottleEl, { yPercent: 18, duration: 0.40, ease: 'power2.inOut', force3D: true }, 0.10)
-          .to(shadowEl, { y: 40, scaleX: 1.18, opacity: 0.46, duration: 0.40, ease: 'power2.inOut' }, 0.10);
+        // Chapter 02 Entrance: Frosted bg blur veil + product glides to exact horizontal center
+        if (focusVeil) {
+          tl.to(focusVeil, { opacity: 1, duration: 0.20, ease: 'power2.out' }, 0.05);
+        }
+        if (copyEl) {
+          tl.to(copyEl, { opacity: 0.18, scale: 0.96, y: -8, duration: 0.20, ease: 'power2.out', force3D: true }, 0.05);
+        }
+        if (productStage) {
+          tl.to(productStage, {
+            x: function () { return getCenterShiftX(); },
+            scale: 1.07,
+            duration: 0.22,
+            ease: 'power2.inOut',
+            force3D: true,
+          }, 0.06);
+        }
+
+        tl.to(haloEl, { scale: 1.24, opacity: 1, duration: 0.34, ease: 'power1.inOut' }, 0.10)
+          .to(capEl, { yPercent: -42, rotation: -3.2, duration: 0.36, ease: 'power2.inOut', force3D: true }, 0.14)
+          .to(pipetteEl, { yPercent: -24, opacity: 1, duration: 0.34, ease: 'power2.out', force3D: true }, 0.18)
+          .to(bottleEl, { yPercent: 18, duration: 0.36, ease: 'power2.inOut', force3D: true }, 0.14)
+          .to(shadowEl, { y: 40, scaleX: 1.18, opacity: 0.46, duration: 0.36, ease: 'power2.inOut' }, 0.14);
 
         dropSpecs.forEach(function (ds, i) {
           if (!ds.el) return;
@@ -2337,11 +2369,11 @@
             x: ds.x,
             y: ds.y,
             scale: ds.s,
-            opacity: 0.86,
-            duration: 0.34,
+            opacity: 0.88,
+            duration: 0.32,
             ease: 'power2.out',
             force3D: true,
-          }, 0.16 + i * 0.02);
+          }, 0.20 + i * 0.02);
         });
 
         [0, 1, 2].forEach(function (idx) {
@@ -2357,27 +2389,39 @@
           }
         });
 
+        // Chapter 03 Return: Clear callouts, reassemble bottle, glide back to right place & dissolve blur
         callouts.forEach(function (c, idx) {
-          if (c) tl.to(c, { opacity: 0, y: -10, duration: 0.12, ease: 'power2.in' }, 0.70 + idx * 0.015);
+          if (c) tl.to(c, { opacity: 0, y: -10, duration: 0.11, ease: 'power2.in' }, 0.67 + idx * 0.015);
         });
         leaderPaths.forEach(function (p) {
-          if (p) tl.to(p, { opacity: 0, duration: 0.10 }, 0.70);
+          if (p) tl.to(p, { opacity: 0, duration: 0.10 }, 0.67);
         });
         leaderDots.forEach(function (d) {
-          if (d) tl.to(d, { opacity: 0, scale: 0.4, duration: 0.10 }, 0.70);
+          if (d) tl.to(d, { opacity: 0, scale: 0.4, duration: 0.10 }, 0.67);
         });
         dropSpecs.forEach(function (ds) {
-          if (ds.el) tl.to(ds.el, { x: 0, y: 0, scale: 0.25, opacity: 0, duration: 0.22, ease: 'power2.in' }, 0.72);
+          if (ds.el) tl.to(ds.el, { x: 0, y: 0, scale: 0.25, opacity: 0, duration: 0.20, ease: 'power2.in' }, 0.69);
         });
 
-        tl.to(capEl, { yPercent: 0, rotation: 0, duration: 0.22, ease: 'power3.inOut', force3D: true }, 0.74)
-          .to(pipetteEl, { yPercent: 18, opacity: 0, duration: 0.18, ease: 'power2.in', force3D: true }, 0.74)
-          .to(bottleEl, { yPercent: 0, duration: 0.22, ease: 'power3.inOut', force3D: true }, 0.74)
-          .to(shadowEl, { y: 0, scaleX: 1, opacity: 1, duration: 0.22, ease: 'power3.inOut' }, 0.74)
-          .to(haloEl, { scale: 1.04, opacity: 1, duration: 0.22 }, 0.74)
-          .fromTo(reassembleRing, { scale: 0.74, opacity: 0 }, { scale: 1.04, opacity: 0.72, duration: 0.14, ease: 'power2.out' }, 0.84)
-          .to(reassembleRing, { scale: 1.12, opacity: 0.22, duration: 0.10, ease: 'power1.out' }, 0.94)
-          .to(conversionBar, { opacity: 1, y: 0, duration: 0.16, ease: 'power3.out', force3D: true }, 0.84);
+        tl.to(capEl, { yPercent: 0, rotation: 0, duration: 0.22, ease: 'power3.inOut', force3D: true }, 0.72)
+          .to(pipetteEl, { yPercent: 18, opacity: 0, duration: 0.18, ease: 'power2.in', force3D: true }, 0.72)
+          .to(bottleEl, { yPercent: 0, duration: 0.22, ease: 'power3.inOut', force3D: true }, 0.72)
+          .to(shadowEl, { y: 0, scaleX: 1, opacity: 1, duration: 0.22, ease: 'power3.inOut' }, 0.72)
+          .to(haloEl, { scale: 1.04, opacity: 1, duration: 0.22 }, 0.72);
+
+        if (productStage) {
+          tl.to(productStage, { x: 0, scale: 1, duration: 0.22, ease: 'power3.inOut', force3D: true }, 0.73);
+        }
+        if (focusVeil) {
+          tl.to(focusVeil, { opacity: 0, duration: 0.20, ease: 'power2.inOut' }, 0.74);
+        }
+        if (copyEl) {
+          tl.to(copyEl, { opacity: 1, scale: 1, y: 0, duration: 0.20, ease: 'power2.out', force3D: true }, 0.75);
+        }
+
+        tl.fromTo(reassembleRing, { scale: 0.74, opacity: 0 }, { scale: 1.04, opacity: 0.72, duration: 0.12, ease: 'power2.out' }, 0.87)
+          .to(reassembleRing, { scale: 1.12, opacity: 0.22, duration: 0.08, ease: 'power1.out' }, 0.94)
+          .to(conversionBar, { opacity: 1, y: 0, duration: 0.14, ease: 'power3.out', force3D: true }, 0.87);
 
         chapterBtns.forEach(function (btn) {
           btn.addEventListener('click', function () {
