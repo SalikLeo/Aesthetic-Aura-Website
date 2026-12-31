@@ -2286,16 +2286,49 @@
         if (isMobile) {
           if (reducedMotion || !capEl || !pipetteEl || !bottleEl) return;
           const mobDrops = [
-            { el: heroEl.querySelector('.exp-drop-1'), x: -72, y: -64, s: 0.78 },
-            { el: heroEl.querySelector('.exp-drop-2'), x: 68,  y: -76, s: 0.72 },
-            { el: heroEl.querySelector('.exp-drop-3'), x: -86, y: 34,  s: 0.76 },
-            { el: heroEl.querySelector('.exp-drop-5'), x: 84,  y: 62,  s: 0.78 },
+            { el: heroEl.querySelector('.exp-drop-1'), x: -62, y: -62, s: 0.74 },
+            { el: heroEl.querySelector('.exp-drop-2'), x: 58,  y: -72, s: 0.68 },
+            { el: heroEl.querySelector('.exp-drop-3'), x: -68, y: 32,  s: 0.72 },
+            { el: heroEl.querySelector('.exp-drop-5'), x: 66,  y: 58,  s: 0.74 },
           ];
+          const mobCallouts = [
+            {
+              card: document.getElementById('expCallout1'),
+              line: document.getElementById('expLine1'),
+              dot: document.getElementById('expDot1'),
+              start: 0.16,
+              end: 0.54,
+            },
+            {
+              card: document.getElementById('expCallout2'),
+              line: document.getElementById('expLine2'),
+              dot: document.getElementById('expDot2'),
+              start: 0.30,
+              end: 0.68,
+            },
+            {
+              card: document.getElementById('expCallout3'),
+              line: document.getElementById('expLine3'),
+              dot: document.getElementById('expDot3'),
+              start: 0.44,
+              end: 0.82,
+            },
+          ];
+          mobCallouts.forEach(function (c) {
+            if (c.line && c.line.getTotalLength) {
+              c.len = Math.ceil(c.line.getTotalLength());
+              c.line.style.strokeDasharray = String(c.len);
+              c.line.style.strokeDashoffset = String(c.len);
+            } else {
+              c.len = 160;
+            }
+          });
+
           let mobRaf = null;
           function updateMobExplode() {
             mobRaf = null;
             const rect = heroEl.getBoundingClientRect();
-            const p = Math.max(0, Math.min(1, (-rect.top) / 180));
+            const p = Math.max(0, Math.min(1, (-rect.top) / 185));
             const eased = p * (2 - p);
             capEl.style.transform = `translate3d(-50%, ${(-44 * eased).toFixed(2)}%, 0) rotate(${(-3 * eased).toFixed(2)}deg)`;
             pipetteEl.style.transform = `translate3d(-50%, ${(20 - 38 * eased).toFixed(2)}%, 0)`;
@@ -2312,6 +2345,22 @@
               if (!d.el) return;
               d.el.style.transform = `translate3d(${(d.x * eased).toFixed(1)}px, ${(d.y * eased).toFixed(1)}px, 0) scale(${(0.3 + (d.s - 0.3) * eased).toFixed(3)})`;
               d.el.style.opacity = (0.85 * eased).toFixed(3);
+            });
+            mobCallouts.forEach(function (c) {
+              const localP = Math.max(0, Math.min(1, (p - c.start) / (c.end - c.start)));
+              const localEase = localP * (2 - localP);
+              if (c.line) {
+                c.line.style.opacity = localP > 0.02 ? '1' : '0';
+                c.line.style.strokeDashoffset = (c.len * (1 - localEase)).toFixed(1);
+              }
+              if (c.dot) {
+                c.dot.style.opacity = Math.min(1, localP * 2.2).toFixed(3);
+              }
+              if (c.card) {
+                const shiftY = 12 * (1 - localEase);
+                c.card.style.opacity = localEase.toFixed(3);
+                c.card.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0)`;
+              }
             });
           }
           updateMobExplode();

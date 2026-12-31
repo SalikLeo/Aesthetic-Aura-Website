@@ -9137,8 +9137,6 @@ html[data-hero-style="exploded"] #msHero {
   .exp-formula-strip,
   .exp-hero-bottom,
   .exp-focus-veil,
-  .exp-leaders-svg,
-  .exp-callout,
   .exp-conversion-bar {
     display: none !important;
   }
@@ -9147,9 +9145,51 @@ html[data-hero-style="exploded"] #msHero {
     min-height: 392px;
     padding-top: 28px;
   }
+  .exp-leaders-svg {
+    z-index: 4;
+  }
+  .exp-leader-path {
+    stroke-width: 1.8;
+  }
+  .exp-callout {
+    width: 138px;
+    padding: 8px 9px;
+    border-radius: 10px;
+    background: rgba(255, 253, 249, 0.96);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: 0 10px 24px -14px rgba(15, 32, 60, 0.24);
+  }
+  .exp-callout-1 {
+    top: 10%;
+    right: 0;
+  }
+  .exp-callout-2 {
+    top: 41%;
+    left: 0;
+  }
+  .exp-callout-3 {
+    bottom: 6%;
+    right: 0;
+  }
+  .exp-callout-tag {
+    padding: 2.5px 6px 1.5px;
+    font-size: 7.5px;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .exp-callout strong {
+    font-size: 12.5px;
+    line-height: 1.18;
+    margin-bottom: 2px;
+  }
+  .exp-callout p {
+    font-size: 9.5px;
+    line-height: 1.3;
+  }
   .exp-halo {
-    width: 264px;
-    height: 264px;
+    width: 244px;
+    height: 244px;
     top: 56%;
   }
   .exp-assembly {
@@ -9160,7 +9200,7 @@ html[data-hero-style="exploded"] #msHero {
     animation: none;
   }
   .exp-bottle-box {
-    width: 114px;
+    width: 102px;
   }
   .exp-layer,
   .exp-shadow {
@@ -9169,16 +9209,11 @@ html[data-hero-style="exploded"] #msHero {
   .exp-mobile-dock {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    margin-top: 16px;
+    gap: 12px;
+    margin-top: 10px;
   }
   .exp-mob-notes {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    padding: 12px 0;
-    border-top: 1px solid rgba(15, 32, 60, 0.11);
-    border-bottom: 1px solid rgba(15, 32, 60, 0.11);
+    display: none;
   }
   .exp-mob-note {
     display: flex;
@@ -9232,6 +9267,27 @@ html[data-hero-style="exploded"] #msHero {
   .exp-mob-order-btns .btn {
     flex: 1;
     justify-content: center;
+  }
+}
+
+@media (max-width: 440px) {
+  .exp-callout {
+    width: 116px;
+    padding: 6.5px 7.5px;
+  }
+  .exp-callout-tag {
+    font-size: 7px;
+    padding: 2px 5px 1px;
+  }
+  .exp-callout strong {
+    font-size: 11.5px;
+  }
+  .exp-callout p {
+    font-size: 9px;
+    line-height: 1.26;
+  }
+  .exp-bottle-box {
+    width: 96px;
   }
 }
 
