@@ -1369,17 +1369,17 @@
     if (slotsContainer && timeHidden) {
       const initial = timeHidden.value || '12:00';
       timeHidden.value = initial;
-      slotsContainer.innerHTML = slots.map(function (t) {
-        return `<button type="button" class="time-slot-btn ${t === initial ? 'active' : ''}" data-time="${t}">${window.ClinicDB.formatTime12h(t)}</button>`;
-      }).join('');
+      slotsContainer.style.display = 'block';
+      slotsContainer.innerHTML = `<select class="form-select time-slot-select" aria-label="Preferred Time Slot">${slots.map(function (t) {
+        return `<option value="${t}"${t === initial ? ' selected' : ''}>${window.ClinicDB.formatTime12h(t)}</option>`;
+      }).join('')}</select>`;
 
-      slotsContainer.addEventListener('click', function (ev) {
-        const btn = ev.target.closest('.time-slot-btn');
-        if (!btn) return;
-        slotsContainer.querySelectorAll('.time-slot-btn').forEach(function (b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        timeHidden.value = btn.getAttribute('data-time');
-      });
+      const sel = slotsContainer.querySelector('select');
+      if (sel) {
+        sel.addEventListener('change', function () {
+          timeHidden.value = sel.value;
+        });
+      }
     }
 
     const noticeEl = document.getElementById(config.noticeId || '');
