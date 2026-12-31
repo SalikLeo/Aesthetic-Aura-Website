@@ -815,16 +815,154 @@
     `;
   }
 
-  function quickAddToCart(productId, qty, openDrawer, variantSize) {
+  let _lastClickedAddEl = null;
+  let _flyDrawerTimer = null;
+  let _cartBumpTimer = null;
+
+  if (!window.__aaAddOriginBound) {
+    window.__aaAddOriginBound = true;
+    document.addEventListener('click', function (ev) {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('button, a') : null;
+      if (btn) _lastClickedAddEl = btn;
+    }, true);
+  }
+
+  function triggerCartLandingPulse(cartBtn) {
+    if (!cartBtn) return;
+    cartBtn.classList.remove('aa-cart-bump');
+    void cartBtn.offsetWidth;
+    cartBtn.classList.add('aa-cart-bump');
+    clearTimeout(_cartBumpTimer);
+    _cartBumpTimer = setTimeout(function () {
+      cartBtn.classList.remove('aa-cart-bump');
+    }, 520);
+  }
+
+  function flyToCart(originEl, product, onArrive) {
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cartBtn = document.getElementById('openCartDrawerBtn');
+    const drawerOpen = (document.getElementById('aaCartDrawer') || {}).classList?.contains('open');
+
+    if (
+      reducedMotion ||
+      drawerOpen ||
+      !originEl ||
+      !originEl.isConnected ||
+      !cartBtn ||
+      typeof Element.prototype.animate !== 'function'
+    ) {
+      if (onArrive) onArrive();
+      return 0;
+    }
+
+    const startRect = originEl.getBoundingClientRect();
+    const endRect = cartBtn.getBoundingClientRect();
+    if (!startRect.width || !endRect.width) {
+      if (onArrive) onArrive();
+      return 0;
+    }
+
+    const startX = startRect.left + startRect.width / 2;
+    const startY = startRect.top + startRect.height / 2;
+    const endX = endRect.left + endRect.width / 2;
+    const endY = endRect.top + endRect.height / 2;
+
+    const isHeroExploded = Boolean(originEl.closest && originEl.closest('#expHero'));
+    const imgSrc = isHeroExploded
+      ? 'assets/images/hero-exploded/bottle.webp'
+      : ((product && (product.image || (Array.isArray(product.images) && product.images[0]))) || '');
+
+    const flyer = document.createElement('div');
+    flyer.className = 'aa-fly-to-cart' + (isHeroExploded ? ' is-cutout' : '');
+    flyer.setAttribute('aria-hidden', 'true');
+    if (imgSrc) {
+      const img = document.createElement('img');
+      img.src = imgSrc;
+      img.alt = '';
+      img.decoding = 'async';
+      flyer.appendChild(img);
+    } else {
+      flyer.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
+    }
+    document.body.appendChild(flyer);
+
+    // Quadratic Bezier arc peaking upward for graceful floating feel
+    const dx = endX - startX;
+    const dy = endY - startY;
+    const lift = Math.min(185, Math.max(72, Math.abs(dx) * 0.22 + 60));
+    const ctrlX = startX + dx * 0.42;
+    const ctrlY = Math.min(startY, endY) - lift;
+
+    function quad(t, p0, p1, p2) {
+      const inv = 1 - t;
+      return inv * inv * p0 + 2 * inv * t * p1 + t * t * p2;
+    }
+
+    const duration = 680;
+    const keyframes = [
+      { transform: `translate3d(${startX.toFixed(1)}px, ${startY.toFixed(1)}px, 0) scale(0.72) rotate(0deg)`, opacity: 0.45, offset: 0 },
+      { transform: `translate3d(${quad(0.18, startX, ctrlX, endX).toFixed(1)}px, ${quad(0.18, startY, ctrlY, endY).toFixed(1)}px, 0) scale(1.16) rotate(-8deg)`, opacity: 1, offset: 0.18 },
+      { transform: `translate3d(${quad(0.48, startX, ctrlX, endX).toFixed(1)}px, ${quad(0.48, startY, ctrlY, endY).toFixed(1)}px, 0) scale(1.04) rotate(5deg)`, opacity: 1, offset: 0.48 },
+      { transform: `translate3d(${quad(0.80, startX, ctrlX, endX).toFixed(1)}px, ${quad(0.80, startY, ctrlY, endY).toFixed(1)}px, 0) scale(0.60) rotate(10deg)`, opacity: 0.92, offset: 0.80 },
+      { transform: `translate3d(${endX.toFixed(1)}px, ${endY.toFixed(1)}px, 0) scale(0.24) rotate(14deg)`, opacity: 0.12, offset: 1 },
+    ];
+
+    const anim = flyer.animate(keyframes, {
+      duration: duration,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      fill: 'forwards',
+    });
+
+    // Brief subtle gold landing ring at the cart button
+    let finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      flyer.remove();
+      triggerCartLandingPulse(cartBtn);
+      const ring = document.createElement('span');
+      ring.className = 'aa-cart-arrive-ring';
+      ring.style.left = endX.toFixed(1) + 'px';
+      ring.style.top = endY.toFixed(1) + 'px';
+      ring.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(ring);
+      setTimeout(function () { ring.remove(); }, 520);
+      if (onArrive) onArrive();
+    }
+
+    anim.onfinish = finish;
+    anim.oncancel = finish;
+    setTimeout(finish, duration + 80);
+    return duration;
+  }
+
+  function quickAddToCart(productId, qty, openDrawer, variantSize, sourceEl) {
     if (!window.ClinicDB || !window.ClinicDB.addToCart) return;
     const res = window.ClinicDB.addToCart(productId, qty || 1, variantSize || '');
     if (!res.ok) {
       showToast(res.error || 'Could not add item');
       return;
     }
-    refreshCartUI();
+
+    const originEl = sourceEl || _lastClickedAddEl;
+    const flightMs = flyToCart(originEl, res.product, function () {
+      refreshCartUI();
+    });
+
+    if (flightMs === 0) {
+      refreshCartUI();
+      showToast(`Added ${res.product.name}${res.variantSize ? ' (' + res.variantSize + ')' : ''} to bag`);
+      if (openDrawer !== false) openCartDrawer();
+      return;
+    }
+
     showToast(`Added ${res.product.name}${res.variantSize ? ' (' + res.variantSize + ')' : ''} to bag`);
-    if (openDrawer !== false) openCartDrawer();
+    if (openDrawer !== false) {
+      clearTimeout(_flyDrawerTimer);
+      _flyDrawerTimer = setTimeout(function () {
+        openCartDrawer();
+      }, flightMs + 240);
+    }
   }
 
   function updateDrawerQty(productId, qty, variantSize) {

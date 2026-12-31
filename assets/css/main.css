@@ -7834,6 +7834,69 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   will-change: transform, opacity;
 }
 
+/* Fly-to-Cart Floating Product Thumbnail & Landing Bounce */
+.aa-fly-to-cart {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid rgba(200, 157, 70, 0.85);
+  background: #FAF8F5;
+  color: var(--ink-navy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 20px 38px -10px rgba(15, 32, 60, 0.34), 0 0 0 4px rgba(223, 190, 116, 0.22);
+  pointer-events: none;
+  z-index: 10000;
+  will-change: transform, opacity;
+}
+.aa-fly-to-cart img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.aa-fly-to-cart.is-cutout {
+  background: radial-gradient(circle, #FFFFFF 0%, #F4EDE0 100%);
+  padding: 4px;
+}
+.aa-fly-to-cart.is-cutout img {
+  object-fit: contain;
+}
+
+@keyframes aaCartBump {
+  0% { transform: scale(1); }
+  28% { transform: scale(1.24) rotate(-6deg); }
+  58% { transform: scale(0.94) rotate(3deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.pill-cart-btn.aa-cart-bump {
+  animation: aaCartBump 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  border-color: rgba(200, 157, 70, 0.85);
+  box-shadow: 0 0 0 4px rgba(223, 190, 116, 0.26);
+}
+
+@keyframes aaCartArriveRing {
+  0% { opacity: 0.9; transform: translate3d(-50%, -50%, 0) scale(0.25); }
+  100% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(1.15); }
+}
+.aa-cart-arrive-ring {
+  position: fixed;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(200, 157, 70, 0.88);
+  pointer-events: none;
+  z-index: 9999;
+  will-change: transform, opacity;
+  animation: aaCartArriveRing 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* Ultra-lightweight GPU-only mobile below-the-fold reveal (zero layout/paint cost) */
 .aa-mob-pre {
   opacity: 0;
