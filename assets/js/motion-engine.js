@@ -403,6 +403,7 @@
 
     if (typeof window.gsap !== 'undefined' && window.ScrollTrigger) {
       window.gsap.registerPlugin(window.ScrollTrigger);
+      window.ScrollTrigger.config({ ignoreMobileResize: true });
       if (window.lenis && !window.__aaLenisGsapSynced) {
         window.__aaLenisGsapSynced = true;
         window.lenis.on('scroll', window.ScrollTrigger.update);

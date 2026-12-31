@@ -11,6 +11,37 @@
     const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const supportsViewTransition = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('view-transition-name: aa-nav');
 
+    // Prevent mobile Chrome/Safari from restoring a stale scroll offset or jumping on reload
+    try {
+      const navEntry = (window.performance && window.performance.getEntriesByType)
+        ? window.performance.getEntriesByType('navigation')[0]
+        : null;
+      const navType = navEntry ? navEntry.type : 'navigate';
+      if (!window.location.hash && navType !== 'back_forward') {
+        if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+        let userInteracted = false;
+        const markInteracted = function () { userInteracted = true; };
+        window.addEventListener('touchstart', markInteracted, { passive: true, once: true });
+        window.addEventListener('wheel', markInteracted, { passive: true, once: true });
+        window.addEventListener('pointerdown', markInteracted, { passive: true, once: true });
+        const snapTop = function () {
+          if (userInteracted || window.location.hash) return;
+          if ((window.scrollY || window.pageYOffset || 0) !== 0) {
+            if (window.lenis && typeof window.lenis.scrollTo === 'function') {
+              window.lenis.scrollTo(0, { immediate: true });
+            } else {
+              window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+            }
+          }
+        };
+        snapTop();
+        requestAnimationFrame(snapTop);
+        window.addEventListener('load', function () {
+          setTimeout(snapTop, 60);
+        }, { once: true });
+      }
+    } catch (err) {}
+
     const PAGE_ORDER = {
       '': 0,
       'index.html': 0,
@@ -1083,8 +1114,11 @@
       });
     });
 
-    // Subtle Scroll Parallax on Editorial Clinic Photos & Lookbook
-    if (!window.__aaParallaxBound) {
+    // Subtle Scroll Parallax on Editorial Clinic Photos & Lookbook (desktop fine-pointer only — zero mobile scroll jank)
+    const isMobileParallaxSkip = window.innerWidth <= 991 ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+      ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+    if (!window.__aaParallaxBound && !isMobileParallaxSkip) {
       window.__aaParallaxBound = true;
       let rafPending = false;
       function updateParallax() {

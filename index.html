@@ -14,6 +14,11 @@
   <link rel="stylesheet" href="assets/css/main.css">
   <script>
     try {
+      var _aaNavEntry = (window.performance && window.performance.getEntriesByType) ? window.performance.getEntriesByType('navigation')[0] : null;
+      if (!window.location.hash && (!_aaNavEntry || _aaNavEntry.type !== 'back_forward')) {
+        if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+        window.scrollTo(0, 0);
+      }
       var _aaHeroDb = JSON.parse(localStorage.getItem('aa_clinic_db_v1') || 'null');
       document.documentElement.dataset.heroStyle = (_aaHeroDb && _aaHeroDb.settings && _aaHeroDb.settings.hero_style === 'exploded') ? 'exploded' : 'classic';
     } catch (e) {
