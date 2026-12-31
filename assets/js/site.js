@@ -97,13 +97,14 @@
     }
 
     function pulseReturnedCard(origin) {
-      if (reducedMotion || !origin || !origin.destHref) return;
+      if (reducedMotion || !origin || !origin.destKey) return;
       setTimeout(function () {
         const matchLink = Array.from(document.querySelectorAll('a[href]')).find(function (a) {
+          if (normalizeUrlKey(a.href) === origin.destKey) return true;
           const href = a.getAttribute('href') || '';
-          return href === origin.destHref || href.endsWith('/' + origin.destHref);
+          return Boolean(origin.destHref && (href === origin.destHref || href.endsWith('/' + origin.destHref)));
         });
-        const card = matchLink && matchLink.closest('.product-card, .treatment-card, .bento-featured, .home-cat-card');
+        const card = matchLink && matchLink.closest('.product-card, .treatment-card, .bento-featured, .blog-card, .blog-featured-card, .specialty-card, .home-cat-card');
         if (!card) return;
         card.classList.remove('aa-card-return-pulse');
         void card.offsetWidth;
@@ -263,11 +264,12 @@
         const dest = getInternalUrl(link);
         if (!dest) return;
 
-        // Detect click on a product or treatment card (for shared-origin grow-up animation)
+        // Detect click on a product, treatment, or blog card (unified shared-origin grow-in / grow-out animation)
         const destFile = (dest.pathname.split('/').pop() || '').toLowerCase();
-        const isProductOrTreatmentDest = destFile === 'product.html' || destFile === 'book.html';
-        const growCard = isProductOrTreatmentDest
-          ? (link.closest('.product-card, .treatment-card, .bento-featured') || (link.classList.contains('ms-hero-circle') ? link : null))
+        const isGrowDest = destFile === 'product.html' || destFile === 'book.html' || destFile === 'blog-post.html' || destFile === 'treatments.html';
+        const growCard = isGrowDest
+          ? (link.closest('.product-card, .treatment-card, .bento-featured, .blog-card, .blog-featured-card, .specialty-card') ||
+             ((link.classList.contains('ms-hero-circle') || link.classList.contains('ms-piece-pill')) ? link : null))
           : null;
 
         if (growCard && !reducedMotion) {
@@ -912,7 +914,7 @@
     if (reducedMotion || !isFinePointer) return;
 
     // React Bits SpotlightCard Cursor Glow on Cards
-    document.querySelectorAll('.treatment-card, .specialty-card, .pillar-row, .blog-card, .product-card').forEach(function (card) {
+    document.querySelectorAll('.treatment-card, .specialty-card, .pillar-row, .blog-card, .blog-featured-card, .product-card, .home-cat-card').forEach(function (card) {
       if (card.dataset.aaSpotBound) return;
       card.dataset.aaSpotBound = '1';
       card.addEventListener('mousemove', function (e) {

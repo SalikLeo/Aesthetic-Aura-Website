@@ -261,12 +261,12 @@
         return;
       }
 
-      // Crisp micro-spring on filter pills, category chips & map switcher tabs
-      const pill = ev.target.closest('.filter-pill, .clinic-map-tab, .ms-mode-btn, .rev-nav-btn');
+      // Crisp micro-spring on filter pills, category chips, time slots, variants, thumbnails & controls
+      const pill = ev.target.closest('.filter-pill, .clinic-map-tab, .ms-mode-btn, .rev-nav-btn, .ms-arrow-btn, .shop-cat-item, .time-slot-btn, .pdp-variant-btn, .pdp-thumb-btn, .qty-stepper button, .faq-trigger');
       if (pill && !prefersReducedMotion()) {
         if (window.anime && window.anime.animate) {
           window.anime.animate(pill, {
-            scale: [0.95, 1],
+            scale: [0.955, 1],
             duration: 280,
             ease: 'out(3)',
           });
@@ -534,6 +534,28 @@
       btn.addEventListener('mouseleave', function () {
         xTo(0);
         yTo(0);
+      });
+    });
+
+    // Subtle rAF-throttled 3D micro-tilt on showcase/category cards (desktop fine pointer only)
+    document.querySelectorAll('.home-cat-card, .blog-featured-card, .bento-featured').forEach(function (card) {
+      if (card.dataset.aaTiltBound) return;
+      card.dataset.aaTiltBound = '1';
+      let rafId = null;
+      card.addEventListener('mousemove', function (e) {
+        if (rafId) return;
+        rafId = requestAnimationFrame(function () {
+          rafId = null;
+          const r = card.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          const nx = (e.clientX - r.left) / r.width - 0.5;
+          const ny = (e.clientY - r.top) / r.height - 0.5;
+          card.style.transform = `perspective(920px) rotateY(${(nx * 4.5).toFixed(2)}deg) rotateX(${(-ny * 4.5).toFixed(2)}deg) translate3d(0, -3px, 0)`;
+        });
+      }, { passive: true });
+      card.addEventListener('mouseleave', function () {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        card.style.transform = '';
       });
     });
   }
