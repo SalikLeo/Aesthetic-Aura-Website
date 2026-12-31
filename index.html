@@ -379,7 +379,7 @@
       <div class="site-container">
         <div class="home-cats-head">
           <div class="home-cats-left">
-            <h2 class="home-cats-title" id="homeCatsTitle">Shop by Category</h2>
+            <h2 class="home-cats-title" id="homeCatsTitle">Shop Products</h2>
             <div class="home-cats-toggle" id="homeCatsToggle" role="tablist" aria-label="Category type">
               <button type="button" class="home-cats-tab active" data-cat-mode="products" role="tab" aria-selected="true">Products</button>
               <button type="button" class="home-cats-tab" data-cat-mode="treatments" role="tab" aria-selected="false">Treatments</button>
@@ -1538,7 +1538,7 @@
         }
 
         const isTreatments = activeHomeCatMode === 'treatments';
-        if (titleEl) titleEl.textContent = isTreatments ? 'Browse by Treatment' : 'Shop by Category';
+        if (titleEl) titleEl.textContent = isTreatments ? 'Browse Treatments' : 'Shop Products';
         if (viewAllEl) {
           viewAllEl.textContent = isTreatments ? 'View All Treatments' : 'View All Products';
           viewAllEl.setAttribute('href', isTreatments ? 'treatments.html' : 'shop.html');
