@@ -8851,7 +8851,7 @@ html[data-hero-style="exploded"] #msHero {
   .exp-hero-inner {
     grid-template-columns: 1fr;
     gap: 18px;
-    padding: 0;
+    padding: 0 16px;
   }
   .exp-hero-copy {
     align-items: flex-start;
@@ -8870,15 +8870,17 @@ html[data-hero-style="exploded"] #msHero {
     display: none !important;
   }
   .exp-stage-canvas {
-    height: 320px;
-    min-height: 320px;
+    height: 392px;
+    min-height: 392px;
+    padding-top: 28px;
   }
   .exp-halo {
-    width: 260px;
-    height: 260px;
+    width: 264px;
+    height: 264px;
+    top: 56%;
   }
   .exp-assembly {
-    transform: translate3d(0, 16px, 0);
+    transform: translate3d(0, 46px, 0);
   }
   .exp-idle-float {
     animation: none;
@@ -8888,104 +8890,50 @@ html[data-hero-style="exploded"] #msHero {
   }
   .exp-layer,
   .exp-shadow {
-    transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
-  }
-  /* Mobile Exploded Interactive State (pure GPU translate3d, zero scroll lag) */
-  .exp-hero[data-mob-state="exploded"] .exp-cap {
-    transform: translate3d(-50%, -44%, 0) rotate(-3deg);
-  }
-  .exp-hero[data-mob-state="exploded"] .exp-pipette {
-    opacity: 1;
-    transform: translate3d(-50%, -26%, 0);
-  }
-  .exp-hero[data-mob-state="exploded"] .exp-bottle {
-    transform: translate3d(0, 13%, 0);
-  }
-  .exp-hero[data-mob-state="exploded"] .exp-shadow {
-    transform: translate3d(-50%, 26px, 0) scaleX(1.16);
-    opacity: 0.5;
-  }
-  .exp-hero[data-mob-state="order"] .exp-reassemble-ring {
-    opacity: 1;
-    transform: translate3d(-50%, -50%, 0) scale(0.92);
-    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    transition: none;
   }
   .exp-mobile-dock {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    margin-top: 4px;
-  }
-  .exp-mob-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
-    padding: 4px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.88);
-    border: 1px solid rgba(15, 32, 60, 0.14);
-  }
-  .exp-mob-tab {
-    border: none;
-    background: transparent;
-    padding: 8px 6px;
-    border-radius: 999px;
-    font-family: var(--font-btn);
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ink-muted);
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background-color 0.22s ease, color 0.22s ease;
-  }
-  .exp-mob-tab.active {
-    background: linear-gradient(135deg, #162D52 0%, #0F203C 62%, #0A162B 100%);
-    color: #FAF8F5;
+    gap: 14px;
+    margin-top: 16px;
   }
   .exp-mob-notes {
-    display: none;
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-  .exp-hero[data-mob-state="exploded"] .exp-mob-notes {
     display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px 0;
+    border-top: 1px solid rgba(15, 32, 60, 0.11);
+    border-bottom: 1px solid rgba(15, 32, 60, 0.11);
   }
   .exp-mob-note {
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid rgba(154, 123, 62, 0.28);
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
   }
-  .exp-mob-note .exp-callout-tag {
-    margin-bottom: 0;
-    flex-shrink: 0;
+  .exp-mob-note strong {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--ink-navy);
+    line-height: 1.24;
   }
-  .exp-mob-note p {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.35;
-    color: var(--ink-body);
-    text-align: right;
+  .exp-mob-note span {
+    font-size: 11px;
+    line-height: 1.34;
+    color: var(--ink-muted);
   }
   .exp-mob-order {
-    display: none;
+    display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
     padding: 12px 14px;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.94);
-    border: 1px solid rgba(184, 138, 46, 0.42);
+    background: rgba(255, 253, 249, 0.92);
+    border: 1px solid rgba(184, 138, 46, 0.36);
     flex-wrap: wrap;
-  }
-  .exp-hero[data-mob-state="order"] .exp-mob-order {
-    display: flex;
   }
   .exp-mob-order-info {
     display: flex;

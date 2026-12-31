@@ -303,24 +303,18 @@
             </div>
 
             <div class="exp-mobile-dock" id="expMobileDock">
-              <div class="exp-mob-tabs" role="tablist" aria-label="Serum breakdown view">
-                <button type="button" class="exp-mob-tab active" data-mob-view="assembled" role="tab" aria-selected="true">Assembled</button>
-                <button type="button" class="exp-mob-tab" data-mob-view="exploded" role="tab" aria-selected="false">Exploded</button>
-                <button type="button" class="exp-mob-tab" data-mob-view="order" role="tab" aria-selected="false">Order &middot; Rs. 1,935</button>
-              </div>
-
               <div class="exp-mob-notes" id="expMobNotes">
                 <div class="exp-mob-note">
-                  <span class="exp-callout-tag">10% Niacinamide</span>
-                  <p>Fades post-acne marks &amp; refines pores</p>
+                  <strong>10% Niacinamide</strong>
+                  <span>Fades marks &amp; refines pores</span>
                 </div>
                 <div class="exp-mob-note">
-                  <span class="exp-callout-tag">1% Zinc PCA</span>
-                  <p>Balances sebum without drying the barrier</p>
+                  <strong>1% Zinc PCA</strong>
+                  <span>Calm oil balance</span>
                 </div>
                 <div class="exp-mob-note">
-                  <span class="exp-callout-tag">Hyaluronic + Centella</span>
-                  <p>Weightless hydration for South Asian skin</p>
+                  <strong>Hyaluronic + Centella</strong>
+                  <span>Weightless barrier glow</span>
                 </div>
               </div>
 
@@ -2175,7 +2169,6 @@
         const storyFill = document.getElementById('expStoryFill');
         const scrollCue = document.getElementById('expScrollCue');
         const chapterBtns = Array.from(heroEl.querySelectorAll('[data-chapter-jump]'));
-        const mobTabs = Array.from(heroEl.querySelectorAll('[data-mob-view]'));
 
         const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
@@ -2196,11 +2189,9 @@
           const convPrice = document.getElementById('expConvPrice');
           const mobPrice = document.getElementById('expMobPrice');
           const bottomPrice = document.getElementById('expBottomPrice');
-          const mobOrderTab = heroEl.querySelector('[data-mob-view="order"]');
           if (convPrice) convPrice.textContent = priceStr;
           if (mobPrice) mobPrice.textContent = priceStr;
           if (bottomPrice) bottomPrice.textContent = priceStr;
-          if (mobOrderTab) mobOrderTab.textContent = 'Order · ' + priceStr;
         }
         syncSerumPricing();
         window.addEventListener('aa-db-update', syncSerumPricing);
@@ -2223,22 +2214,32 @@
         if (desktopAddBtn) desktopAddBtn.addEventListener('click', function () { handleAddSerumToBag(desktopAddBtn); });
         if (mobAddBtn) mobAddBtn.addEventListener('click', function () { handleAddSerumToBag(mobAddBtn); });
 
-        mobTabs.forEach(function (tab) {
-          tab.addEventListener('click', function () {
-            const view = tab.dataset.mobView || 'assembled';
-            heroEl.dataset.mobState = view;
-            mobTabs.forEach(function (t) {
-              const act = t === tab;
-              t.classList.toggle('active', act);
-              t.setAttribute('aria-selected', act ? 'true' : 'false');
-            });
-            if (window.anime && window.anime.animate && !reducedMotion) {
-              window.anime.animate(tab, { scale: [0.95, 1], duration: 260, ease: 'out(3)' });
+        // Mobile Zero-Lag Native Scroll Reveal (no tabs, no pinning, pure GPU translate3d + opacity)
+        if (isMobile) {
+          if (reducedMotion || !capEl || !pipetteEl || !bottleEl) return;
+          let mobRaf = null;
+          function updateMobExplode() {
+            mobRaf = null;
+            const rect = heroEl.getBoundingClientRect();
+            const p = Math.max(0, Math.min(1, (-rect.top) / 240));
+            const eased = p * (2 - p);
+            capEl.style.transform = `translate3d(-50%, ${(-36 * eased).toFixed(2)}%, 0) rotate(${(-3 * eased).toFixed(2)}deg)`;
+            pipetteEl.style.transform = `translate3d(-50%, ${(20 - 26 * eased).toFixed(2)}%, 0)`;
+            pipetteEl.style.opacity = Math.min(1, eased * 1.15).toFixed(3);
+            bottleEl.style.transform = `translate3d(0, ${(10 * eased).toFixed(2)}%, 0)`;
+            if (shadowEl) {
+              shadowEl.style.transform = `translate3d(-50%, ${(20 * eased).toFixed(1)}px, 0) scaleX(${(1 + 0.14 * eased).toFixed(3)})`;
+              shadowEl.style.opacity = (1 - 0.42 * eased).toFixed(3);
             }
-          });
-        });
+          }
+          updateMobExplode();
+          window.addEventListener('scroll', function () {
+            if (!mobRaf) mobRaf = requestAnimationFrame(updateMobExplode);
+          }, { passive: true });
+          return;
+        }
 
-        if (reducedMotion || isMobile || typeof window.gsap === 'undefined' || typeof window.ScrollTrigger === 'undefined') {
+        if (reducedMotion || typeof window.gsap === 'undefined' || typeof window.ScrollTrigger === 'undefined') {
           return;
         }
 
