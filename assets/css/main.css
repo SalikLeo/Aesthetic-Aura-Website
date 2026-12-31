@@ -8556,53 +8556,17 @@ html[data-hero-style="exploded"] #msHero {
   flex-shrink: 0;
 }
 
-.exp-hero-credentials {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 3px 7px;
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  line-height: 1.5;
-  color: rgba(15, 32, 60, 0.72);
-  margin-top: 2px;
-}
-
-.exp-hero-credentials strong {
-  color: var(--ink-navy);
-  font-weight: 700;
-  letter-spacing: 0.13em;
-}
-
-.exp-cred-dot {
-  color: var(--gold-text);
-  font-weight: 700;
-  opacity: 0.85;
-}
-
 .exp-hero-lead {
-  margin: 4px 0 2px;
-  padding-left: 14px;
-  border-left: 2px solid rgba(184, 138, 46, 0.62);
-  max-width: 45ch;
-  font-size: 15px;
-  line-height: 1.66;
-  color: #32435D;
-  text-wrap: balance;
+  margin: 0;
+  max-width: 46ch;
+  font-size: 15.5px;
+  line-height: 1.62;
+  color: var(--ink-body);
 }
 
 .exp-hero-lead strong {
-  font-family: var(--font-display);
-  font-size: 1.12em;
-  font-weight: 400;
-  letter-spacing: 0.01em;
   color: var(--ink-navy);
-}
-
-.exp-lead-dash {
-  color: var(--gold-text);
-  margin: 0 2px;
+  font-weight: 700;
 }
 
 /* Editorial Hairline Clinical Highlights Strip (borderless, zero button resemblance) */
@@ -9166,16 +9130,9 @@ html[data-hero-style="exploded"] #msHero {
     align-items: flex-start;
     gap: 11px;
   }
-  .exp-hero-credentials {
-    font-size: 10.5px;
-    letter-spacing: 0.08em;
-    gap: 2px 6px;
-  }
   .exp-hero-lead {
     font-size: 13.5px;
-    line-height: 1.56;
-    padding-left: 12px;
-    max-width: 40ch;
+    line-height: 1.52;
   }
   .exp-formula-strip,
   .exp-hero-bottom,
