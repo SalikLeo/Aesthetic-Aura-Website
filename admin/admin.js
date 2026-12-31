@@ -4117,10 +4117,10 @@
             <h2 class="panel-title">Homepage Hero Style</h2>
             <span class="badge ${heroStyle === 'exploded' ? 'badge-gold' : 'badge-info'}">${heroStyle === 'exploded' ? 'Animated Exploded Hero' : 'Current Hero (Default)'}</span>
           </div>
-          <a href="../index.html" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">Preview Homepage &#8599;</a>
+          <a href="../index.html?hero=${heroStyle}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">Preview Homepage &#8599;</a>
         </div>
         <div class="panel-body">
-          <p class="cell-sub" style="margin:0 0 14px;">Choose which hero banner visitors see at the top of the homepage. Switching applies immediately.</p>
+          <p class="cell-sub" style="margin:0 0 14px;">Choose which hero banner visitors see on desktop, tablet, and mobile. Note: because this site currently saves settings in browser storage, switching applies across all screen sizes on this device/browser (connect Supabase cloud sync to push changes to other phones automatically).</p>
           <div class="hero-style-grid" role="radiogroup" aria-label="Homepage hero style">
             <button type="button" class="hero-style-card ${heroStyle === 'classic' ? 'active' : ''}" role="radio" aria-checked="${heroStyle === 'classic' ? 'true' : 'false'}" onclick="AAAdmin.setHeroStyle('classic')">
               <div class="hero-style-card-top">

@@ -19,8 +19,12 @@
         if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
         window.scrollTo(0, 0);
       }
+      var _aaHeroParam = new URLSearchParams(window.location.search).get('hero');
       var _aaHeroDb = JSON.parse(localStorage.getItem('aa_clinic_db_v1') || 'null');
-      document.documentElement.dataset.heroStyle = (_aaHeroDb && _aaHeroDb.settings && _aaHeroDb.settings.hero_style === 'exploded') ? 'exploded' : 'classic';
+      var _aaHeroResolved = (_aaHeroParam === 'exploded' || _aaHeroParam === 'classic')
+        ? _aaHeroParam
+        : ((_aaHeroDb && _aaHeroDb.settings && _aaHeroDb.settings.hero_style === 'exploded') ? 'exploded' : 'classic');
+      document.documentElement.dataset.heroStyle = _aaHeroResolved;
     } catch (e) {
       document.documentElement.dataset.heroStyle = 'classic';
     }
@@ -2217,25 +2221,43 @@
         // Mobile Zero-Lag Native Scroll Reveal (no tabs, no pinning, pure GPU translate3d + opacity)
         if (isMobile) {
           if (reducedMotion || !capEl || !pipetteEl || !bottleEl) return;
+          const mobDrops = [
+            { el: heroEl.querySelector('.exp-drop-1'), x: -72, y: -64, s: 0.78 },
+            { el: heroEl.querySelector('.exp-drop-2'), x: 68,  y: -76, s: 0.72 },
+            { el: heroEl.querySelector('.exp-drop-3'), x: -86, y: 34,  s: 0.76 },
+            { el: heroEl.querySelector('.exp-drop-5'), x: 84,  y: 62,  s: 0.78 },
+          ];
           let mobRaf = null;
           function updateMobExplode() {
             mobRaf = null;
             const rect = heroEl.getBoundingClientRect();
-            const p = Math.max(0, Math.min(1, (-rect.top) / 240));
+            const p = Math.max(0, Math.min(1, (-rect.top) / 180));
             const eased = p * (2 - p);
-            capEl.style.transform = `translate3d(-50%, ${(-36 * eased).toFixed(2)}%, 0) rotate(${(-3 * eased).toFixed(2)}deg)`;
-            pipetteEl.style.transform = `translate3d(-50%, ${(20 - 26 * eased).toFixed(2)}%, 0)`;
-            pipetteEl.style.opacity = Math.min(1, eased * 1.15).toFixed(3);
-            bottleEl.style.transform = `translate3d(0, ${(10 * eased).toFixed(2)}%, 0)`;
-            if (shadowEl) {
-              shadowEl.style.transform = `translate3d(-50%, ${(20 * eased).toFixed(1)}px, 0) scaleX(${(1 + 0.14 * eased).toFixed(3)})`;
-              shadowEl.style.opacity = (1 - 0.42 * eased).toFixed(3);
+            capEl.style.transform = `translate3d(-50%, ${(-44 * eased).toFixed(2)}%, 0) rotate(${(-3 * eased).toFixed(2)}deg)`;
+            pipetteEl.style.transform = `translate3d(-50%, ${(20 - 38 * eased).toFixed(2)}%, 0)`;
+            pipetteEl.style.opacity = Math.min(1, eased * 1.25).toFixed(3);
+            bottleEl.style.transform = `translate3d(0, ${(12 * eased).toFixed(2)}%, 0)`;
+            if (haloEl) {
+              haloEl.style.transform = `translate3d(-50%, -50%, 0) scale(${(1 + 0.16 * eased).toFixed(3)})`;
             }
+            if (shadowEl) {
+              shadowEl.style.transform = `translate3d(-50%, ${(22 * eased).toFixed(1)}px, 0) scaleX(${(1 + 0.16 * eased).toFixed(3)})`;
+              shadowEl.style.opacity = (1 - 0.44 * eased).toFixed(3);
+            }
+            mobDrops.forEach(function (d) {
+              if (!d.el) return;
+              d.el.style.transform = `translate3d(${(d.x * eased).toFixed(1)}px, ${(d.y * eased).toFixed(1)}px, 0) scale(${(0.3 + (d.s - 0.3) * eased).toFixed(3)})`;
+              d.el.style.opacity = (0.85 * eased).toFixed(3);
+            });
           }
           updateMobExplode();
           window.addEventListener('scroll', function () {
             if (!mobRaf) mobRaf = requestAnimationFrame(updateMobExplode);
           }, { passive: true });
+          window.addEventListener('touchmove', function () {
+            if (!mobRaf) mobRaf = requestAnimationFrame(updateMobExplode);
+          }, { passive: true });
+          window.addEventListener('load', updateMobExplode, { once: true });
           return;
         }
 
@@ -2447,9 +2469,10 @@
       }
 
       document.addEventListener('DOMContentLoaded', function () {
-        const activeHeroStyle = (window.ClinicDB && window.ClinicDB.getSettings && window.ClinicDB.getSettings().hero_style === 'exploded')
-          ? 'exploded'
-          : 'classic';
+        const heroParam = new URLSearchParams(window.location.search).get('hero');
+        const activeHeroStyle = (heroParam === 'exploded' || heroParam === 'classic')
+          ? heroParam
+          : ((window.ClinicDB && window.ClinicDB.getSettings && window.ClinicDB.getSettings().hero_style === 'exploded') ? 'exploded' : 'classic');
         document.documentElement.dataset.heroStyle = activeHeroStyle;
         if (activeHeroStyle === 'exploded') {
           initExplodedHero();

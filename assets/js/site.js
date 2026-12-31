@@ -404,6 +404,11 @@
           </nav>
         </div>
 
+        <button type="button" class="floating-cart-btn" id="floatingCartBtn" title="View Shopping Bag" aria-label="Open shopping bag" onclick="SiteUI.openCartDrawer()">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span class="floating-cart-badge tabular" id="floatingCartCount">0</span>
+        </button>
+
         <a href="${waDirectUrl}" target="_blank" rel="noopener" class="floating-whatsapp-btn rb-magnet" data-magnet-strength="0.18" title="Direct WhatsApp (${esc(cfg.phone)})" aria-label="Direct WhatsApp Contact">
           ${waSvg}
         </a>
@@ -774,6 +779,16 @@
       badge.style.display = totals.count > 0 ? 'inline-flex' : 'none';
     }
 
+    const floatCartBtn = document.getElementById('floatingCartBtn');
+    const floatCartCount = document.getElementById('floatingCartCount');
+    if (floatCartCount) {
+      floatCartCount.textContent = String(totals.count);
+    }
+    if (floatCartBtn) {
+      floatCartBtn.classList.toggle('is-visible', totals.count > 0);
+      floatCartBtn.setAttribute('aria-hidden', totals.count > 0 ? 'false' : 'true');
+    }
+
     const subEl = document.getElementById('drawerCartSubtitle');
     if (subEl) subEl.textContent = `${totals.count} ${totals.count === 1 ? 'item' : 'items'}`;
 
@@ -847,7 +862,6 @@
   }
 
   let _lastClickedAddEl = null;
-  let _flyDrawerTimer = null;
   let _cartBumpTimer = null;
 
   if (!window.__aaAddOriginBound) {
@@ -859,13 +873,18 @@
   }
 
   function triggerCartLandingPulse(cartBtn) {
-    if (!cartBtn) return;
-    cartBtn.classList.remove('aa-cart-bump');
-    void cartBtn.offsetWidth;
-    cartBtn.classList.add('aa-cart-bump');
+    const floatBtn = document.getElementById('floatingCartBtn');
+    const targets = [cartBtn, floatBtn].filter(Boolean);
+    targets.forEach(function (el) {
+      el.classList.remove('aa-cart-bump');
+      void el.offsetWidth;
+      el.classList.add('aa-cart-bump');
+    });
     clearTimeout(_cartBumpTimer);
     _cartBumpTimer = setTimeout(function () {
-      cartBtn.classList.remove('aa-cart-bump');
+      targets.forEach(function (el) {
+        el.classList.remove('aa-cart-bump');
+      });
     }, 520);
   }
 
@@ -967,7 +986,7 @@
     return duration;
   }
 
-  function quickAddToCart(productId, qty, openDrawer, variantSize, sourceEl) {
+  function quickAddToCart(productId, qty, _openDrawer, variantSize, sourceEl) {
     if (!window.ClinicDB || !window.ClinicDB.addToCart) return;
     const res = window.ClinicDB.addToCart(productId, qty || 1, variantSize || '');
     if (!res.ok) {
@@ -982,18 +1001,9 @@
 
     if (flightMs === 0) {
       refreshCartUI();
-      showToast(`Added ${res.product.name}${res.variantSize ? ' (' + res.variantSize + ')' : ''} to bag`);
-      if (openDrawer !== false) openCartDrawer();
-      return;
     }
 
     showToast(`Added ${res.product.name}${res.variantSize ? ' (' + res.variantSize + ')' : ''} to bag`);
-    if (openDrawer !== false) {
-      clearTimeout(_flyDrawerTimer);
-      _flyDrawerTimer = setTimeout(function () {
-        openCartDrawer();
-      }, flightMs + 240);
-    }
   }
 
   function updateDrawerQty(productId, qty, variantSize) {
