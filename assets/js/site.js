@@ -264,11 +264,11 @@
         const dest = getInternalUrl(link);
         if (!dest) return;
 
-        // Detect click on a product, treatment, or blog card (unified shared-origin grow-in / grow-out animation)
+        // Detect click on a product, treatment, blog, or category card (unified shared-origin grow-in / grow-out animation)
         const destFile = (dest.pathname.split('/').pop() || '').toLowerCase();
-        const isGrowDest = destFile === 'product.html' || destFile === 'book.html' || destFile === 'blog-post.html' || destFile === 'treatments.html';
+        const isGrowDest = destFile === 'product.html' || destFile === 'book.html' || destFile === 'blog-post.html' || destFile === 'treatments.html' || destFile === 'shop.html';
         const growCard = isGrowDest
-          ? (link.closest('.product-card, .treatment-card, .bento-featured, .blog-card, .blog-featured-card, .specialty-card') ||
+          ? (link.closest('.product-card, .treatment-card, .bento-featured, .blog-card, .blog-featured-card, .specialty-card, .home-cat-card') ||
              ((link.classList.contains('ms-hero-circle') || link.classList.contains('ms-piece-pill')) ? link : null))
           : null;
 
