@@ -161,7 +161,7 @@
       let wasOpen = cartDrawer.classList.contains('open');
       new MutationObserver(function () {
         const isOpen = cartDrawer.classList.contains('open');
-        if (isOpen && !wasOpen) {
+        if (isOpen && !wasOpen && !cartDrawer.dataset.aaMorphOpen) {
           const items = Array.from(cartDrawer.querySelectorAll('.drawer-item, .cart-drawer-shipping'));
           animateItems(items, 14, 0.036);
         }

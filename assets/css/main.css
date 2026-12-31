@@ -5017,6 +5017,28 @@ html.drawer-scroll-locked .floating-cart-btn {
 .cart-drawer.open .cart-drawer-panel {
   transform: translate3d(0, 0, 0);
 }
+/* Floating-cart radial bloom morph overrides plain horizontal slide */
+.cart-drawer.is-origin-morph .cart-drawer-panel {
+  transform: translate3d(0, 0, 0);
+  transition: none !important;
+  will-change: clip-path, transform, opacity;
+  box-shadow: -28px 0 72px -18px rgba(10, 22, 43, 0.28);
+}
+.cart-drawer.is-origin-morph .cart-drawer-backdrop {
+  transition: none !important;
+}
+.aa-cart-bloom-ring {
+  position: fixed;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 50%;
+  border: 2px solid rgba(223, 190, 116, 0.85);
+  background: radial-gradient(circle, rgba(223, 190, 116, 0.22) 0%, rgba(223, 190, 116, 0) 70%);
+  pointer-events: none;
+  z-index: 1250;
+  will-change: transform, opacity;
+}
 .cart-drawer-head {
   padding: 22px 24px;
   background: var(--bg-white);
