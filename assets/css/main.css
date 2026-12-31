@@ -8557,16 +8557,27 @@ html[data-hero-style="exploded"] #msHero {
 }
 
 .exp-hero-lead {
-  margin: 0;
-  max-width: 46ch;
-  font-size: 15.5px;
-  line-height: 1.62;
-  color: var(--ink-body);
+  margin: 4px 0 2px;
+  padding-left: 14px;
+  border-left: 2px solid rgba(184, 138, 46, 0.62);
+  max-width: 45ch;
+  font-size: 15px;
+  line-height: 1.66;
+  color: #32435D;
+  text-wrap: balance;
 }
 
 .exp-hero-lead strong {
+  font-family: var(--font-display);
+  font-size: 1.12em;
+  font-weight: 400;
+  letter-spacing: 0.01em;
   color: var(--ink-navy);
-  font-weight: 700;
+}
+
+.exp-lead-dash {
+  color: var(--gold-text);
+  margin: 0 2px;
 }
 
 /* Editorial Hairline Clinical Highlights Strip (borderless, zero button resemblance) */
@@ -8839,11 +8850,11 @@ html[data-hero-style="exploded"] #msHero {
 @keyframes expBottleSlideInRightMob {
   0% {
     opacity: 0;
-    transform: translate3d(calc(62vw + 120px), 38px, 0) scale(0.92) rotate(3deg);
+    transform: translate3d(calc(62vw + 120px), 20px, 0) scale(0.92) rotate(3deg);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 46px, 0) scale(1) rotate(0deg);
+    transform: translate3d(0, 26px, 0) scale(1) rotate(0deg);
   }
 }
 
@@ -9123,7 +9134,7 @@ html[data-hero-style="exploded"] #msHero {
   }
   .exp-hero-inner {
     grid-template-columns: 1fr;
-    gap: 18px;
+    gap: 4px;
     padding: 0 16px;
   }
   .exp-hero-copy {
@@ -9132,7 +9143,9 @@ html[data-hero-style="exploded"] #msHero {
   }
   .exp-hero-lead {
     font-size: 13.5px;
-    line-height: 1.52;
+    line-height: 1.56;
+    padding-left: 12px;
+    max-width: 40ch;
   }
   .exp-formula-strip,
   .exp-hero-bottom,
@@ -9141,9 +9154,9 @@ html[data-hero-style="exploded"] #msHero {
     display: none !important;
   }
   .exp-stage-canvas {
-    height: 392px;
-    min-height: 392px;
-    padding-top: 28px;
+    height: 344px;
+    min-height: 344px;
+    padding-top: 8px;
   }
   .exp-leaders-svg {
     z-index: 4;
@@ -9161,15 +9174,15 @@ html[data-hero-style="exploded"] #msHero {
     box-shadow: 0 10px 24px -14px rgba(15, 32, 60, 0.24);
   }
   .exp-callout-1 {
-    top: 10%;
+    top: 6%;
     right: 0;
   }
   .exp-callout-2 {
-    top: 41%;
+    top: 38%;
     left: 0;
   }
   .exp-callout-3 {
-    bottom: 6%;
+    bottom: 4%;
     right: 0;
   }
   .exp-callout-tag {
@@ -9190,10 +9203,10 @@ html[data-hero-style="exploded"] #msHero {
   .exp-halo {
     width: 244px;
     height: 244px;
-    top: 56%;
+    top: 52%;
   }
   .exp-assembly {
-    transform: translate3d(0, 46px, 0);
+    transform: translate3d(0, 26px, 0);
     animation: expBottleSlideInRightMob 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.06s backwards;
   }
   .exp-idle-float {
@@ -9210,7 +9223,7 @@ html[data-hero-style="exploded"] #msHero {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    margin-top: 10px;
+    margin-top: 4px;
   }
   .exp-mob-notes {
     display: none;
