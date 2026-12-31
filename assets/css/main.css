@@ -5220,11 +5220,17 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 .shop-sort-select {
   width: auto;
   min-width: 190px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  line-height: 42px;
+  cursor: pointer;
 }
 .shop-fav-filter-btn {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  height: 44px;
   min-height: 44px;
   padding: 0 14px;
   background: linear-gradient(135deg, #FFFFFF 0%, #FAF7F0 100%);
@@ -5888,11 +5894,14 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   .shop-sort-select {
     min-width: 0;
     width: 100%;
+    height: 38px;
     min-height: 38px;
-    padding: 4px 10px;
+    padding: 0 10px;
+    line-height: 36px;
     font-size: 12.5px;
   }
   .shop-fav-filter-btn {
+    height: 38px;
     min-height: 38px;
     padding: 0 11px;
     font-size: 11px;
