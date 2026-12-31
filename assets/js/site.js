@@ -556,7 +556,7 @@
             <!-- Top Editorial Statement Bar (Hussnain-Inspired) -->
             <div class="footer-top-bar">
               <div>
-                <div class="footer-eyebrow">WAH CANTT CLINIC &middot; LED BY DR. MARYUM QAZI</div>
+                <div class="footer-eyebrow">AESTHETIC AURA CLINIC &middot; LED BY DR. MARYUM QAZI</div>
                 <div class="footer-statement">Safe Skin Care, Natural Results.</div>
               </div>
               <div class="footer-top-actions">
