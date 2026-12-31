@@ -4922,6 +4922,11 @@ html.drawer-scroll-locked .floating-cart-btn {
   }
   .booking-form-actions .btn {
     width: 100%;
+    flex: none;
+    justify-content: center;
+    padding: 0 16px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
   }
 }
 
