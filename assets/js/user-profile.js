@@ -327,7 +327,7 @@
         ` : `
           <div class="aa-google-box">
             <div class="aa-google-title">Sign In With Google</div>
-            <p class="aa-google-desc">Sign in with your Google account to save delivery details for fast checkout, track orders, and submit private reviews.</p>
+            <p class="aa-google-desc">Fast checkout, order tracking, and reviews.</p>
             <div id="aaGoogleSignInSlot" class="aa-google-slot"></div>
           </div>
         `}
