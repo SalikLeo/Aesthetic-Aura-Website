@@ -7803,8 +7803,11 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   position: relative;
 }
 
+.header-nav.has-nav-glide .nav-link::after,
+.header-nav.has-nav-glide .nav-link:hover::after,
 .header-nav.has-nav-glide .nav-link.active::after {
   opacity: 0;
+  transform: scaleX(0);
 }
 
 .aa-nav-glide {
