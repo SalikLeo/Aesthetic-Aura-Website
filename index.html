@@ -2328,7 +2328,7 @@
           scrollTrigger: {
             trigger: heroEl,
             start: 'top top',
-            end: '+=135%',
+            end: '+=185%',
             pin: true,
             scrub: true,
             anticipatePin: 1,
@@ -2430,7 +2430,7 @@
             const targetProgress = ch === 0 ? 0.0 : (ch === 1 ? 0.58 : 0.98);
             const targetY = heroScrollTrigger.start + (heroScrollTrigger.end - heroScrollTrigger.start) * targetProgress;
             if (window.smoothScrollTo) {
-              window.smoothScrollTo(targetY, 700);
+              window.smoothScrollTo(targetY, 800);
             } else {
               window.scrollTo({ top: targetY, behavior: 'smooth' });
             }
