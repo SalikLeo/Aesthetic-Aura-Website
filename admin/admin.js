@@ -4108,33 +4108,33 @@
   function renderSettings() {
     const s = DB.getSettings();
     const hasActionPass = Boolean((s.action_password || '').trim());
-    const heroStyle = s.hero_style === 'exploded' ? 'exploded' : 'classic';
+    const heroStyle = s.hero_style === 'classic' ? 'classic' : 'exploded';
 
     return `
       <div class="panel" style="margin-bottom:20px;">
         <div class="panel-header" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
             <h2 class="panel-title">Homepage Hero Style</h2>
-            <span class="badge ${heroStyle === 'exploded' ? 'badge-gold' : 'badge-info'}">${heroStyle === 'exploded' ? 'Animated Exploded Hero' : 'Current Hero (Default)'}</span>
+            <span class="badge ${heroStyle === 'exploded' ? 'badge-gold' : 'badge-info'}">${heroStyle === 'exploded' ? 'Animated Exploded Hero (Default)' : 'Classic Panel Hero'}</span>
           </div>
           <a href="../index.html?hero=${heroStyle}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">Preview Homepage &#8599;</a>
         </div>
         <div class="panel-body">
-          <p class="cell-sub" style="margin:0 0 14px;">Choose which hero banner visitors see on desktop, tablet, and mobile. Note: because this site currently saves settings in browser storage, switching applies across all screen sizes on this device/browser (connect Supabase cloud sync to push changes to other phones automatically).</p>
+          <p class="cell-sub" style="margin:0 0 14px;">Choose which hero banner visitors see on desktop, tablet, and mobile. Animated Exploded Hero is now the default for all new devices. Note: changes made here currently save in this browser only — connect Supabase cloud sync below to push admin toggles to other devices automatically.</p>
           <div class="hero-style-grid" role="radiogroup" aria-label="Homepage hero style">
-            <button type="button" class="hero-style-card ${heroStyle === 'classic' ? 'active' : ''}" role="radio" aria-checked="${heroStyle === 'classic' ? 'true' : 'false'}" onclick="AAAdmin.setHeroStyle('classic')">
-              <div class="hero-style-card-top">
-                <strong>Current Hero (Default)</strong>
-                <span class="hero-style-pill">${heroStyle === 'classic' ? 'Active' : 'Select'}</span>
-              </div>
-              <p>Classic Products &amp; Treatments panel-wipe showcase with quick slide navigation.</p>
-            </button>
             <button type="button" class="hero-style-card ${heroStyle === 'exploded' ? 'active' : ''}" role="radio" aria-checked="${heroStyle === 'exploded' ? 'true' : 'false'}" onclick="AAAdmin.setHeroStyle('exploded')">
               <div class="hero-style-card-top">
-                <strong>Animated Exploded Hero</strong>
+                <strong>Animated Exploded Hero (Default)</strong>
                 <span class="hero-style-pill">${heroStyle === 'exploded' ? 'Active' : 'Select'}</span>
               </div>
               <p>Scroll-driven Spotless Glow Serum breakdown with floating ingredient notes and quick order bar.</p>
+            </button>
+            <button type="button" class="hero-style-card ${heroStyle === 'classic' ? 'active' : ''}" role="radio" aria-checked="${heroStyle === 'classic' ? 'true' : 'false'}" onclick="AAAdmin.setHeroStyle('classic')">
+              <div class="hero-style-card-top">
+                <strong>Classic Panel Hero</strong>
+                <span class="hero-style-pill">${heroStyle === 'classic' ? 'Active' : 'Select'}</span>
+              </div>
+              <p>Products &amp; Treatments panel-wipe showcase with quick slide navigation.</p>
             </button>
           </div>
         </div>
@@ -4844,14 +4844,14 @@
     },
 
     setHeroStyle: function (style) {
-      const next = style === 'exploded' ? 'exploded' : 'classic';
-      const cur = (DB.getSettings().hero_style === 'exploded') ? 'exploded' : 'classic';
+      const next = style === 'classic' ? 'classic' : 'exploded';
+      const cur = (DB.getSettings().hero_style === 'classic') ? 'classic' : 'exploded';
       if (next === cur) return;
       DB.updateSettings({ hero_style: next });
       toast(
         next === 'exploded'
-          ? 'Homepage hero switched to Animated Exploded Hero'
-          : 'Homepage hero switched to Current Hero (Default)',
+          ? 'Homepage hero switched to Animated Exploded Hero (Default)'
+          : 'Homepage hero switched to Classic Panel Hero',
         'success'
       );
       render();

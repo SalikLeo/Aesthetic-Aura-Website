@@ -151,7 +151,7 @@
       action_password: '',
       booking_enabled: true,
       booking_notice: '',
-      hero_style: 'classic',
+      hero_style: 'exploded',
     };
   }
 

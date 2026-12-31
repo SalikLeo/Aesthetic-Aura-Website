@@ -23,10 +23,10 @@
       var _aaHeroDb = JSON.parse(localStorage.getItem('aa_clinic_db_v1') || 'null');
       var _aaHeroResolved = (_aaHeroParam === 'exploded' || _aaHeroParam === 'classic')
         ? _aaHeroParam
-        : ((_aaHeroDb && _aaHeroDb.settings && _aaHeroDb.settings.hero_style === 'exploded') ? 'exploded' : 'classic');
+        : ((_aaHeroDb && _aaHeroDb.settings && _aaHeroDb.settings.hero_style === 'classic') ? 'classic' : 'exploded');
       document.documentElement.dataset.heroStyle = _aaHeroResolved;
     } catch (e) {
-      document.documentElement.dataset.heroStyle = 'classic';
+      document.documentElement.dataset.heroStyle = 'exploded';
     }
   </script>
 </head>
@@ -2549,7 +2549,7 @@
         const heroParam = new URLSearchParams(window.location.search).get('hero');
         const activeHeroStyle = (heroParam === 'exploded' || heroParam === 'classic')
           ? heroParam
-          : ((window.ClinicDB && window.ClinicDB.getSettings && window.ClinicDB.getSettings().hero_style === 'exploded') ? 'exploded' : 'classic');
+          : ((window.ClinicDB && window.ClinicDB.getSettings && window.ClinicDB.getSettings().hero_style === 'classic') ? 'classic' : 'exploded');
         document.documentElement.dataset.heroStyle = activeHeroStyle;
         if (activeHeroStyle === 'exploded') {
           initExplodedHero();
