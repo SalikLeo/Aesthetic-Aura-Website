@@ -6192,52 +6192,57 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
 
 .skin-compare-points {
   list-style: none;
-  padding: 0;
-  margin: 26px 0 28px;
+  padding: 18px 0;
+  margin: 24px 0 28px;
+  border-top: 1px solid rgba(15, 32, 60, 0.11);
+  border-bottom: 1px solid rgba(15, 32, 60, 0.11);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 18px 30px;
 }
 .skin-compare-points li {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 18px 20px;
-  background: linear-gradient(145deg, #FFFFFF 0%, #FAF7F0 100%);
-  border: 1px solid rgba(15, 32, 60, 0.08);
-  border-top: 2px solid rgba(184, 138, 46, 0.48);
-  box-shadow: 0 8px 24px -18px rgba(15, 32, 60, 0.16);
-  transition: transform 0.24s var(--ease-out), border-color 0.24s var(--ease-out), box-shadow 0.24s var(--ease-out);
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: start;
+  padding: 2px 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
-.skin-compare-points li:hover {
-  transform: translateY(-2px);
-  border-color: rgba(184, 138, 46, 0.48);
-  box-shadow: 0 12px 28px -18px rgba(15, 32, 60, 0.22);
+.skin-compare-points li:nth-child(n + 3) {
+  padding-top: 18px;
+  border-top: 1px solid rgba(15, 32, 60, 0.07);
 }
 .scp-num {
+  grid-column: 1;
+  grid-row: 1 / span 2;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  align-self: flex-start;
-  padding: 3px 9px;
-  margin-bottom: 4px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #FBF7EE 0%, #F2E8D2 100%);
-  border: 1px solid rgba(154, 123, 62, 0.34);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  justify-content: flex-start;
+  padding: 3px 0 0;
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
   color: var(--gold-text);
-  line-height: 1.15;
+  line-height: 1.25;
 }
 .skin-compare-points strong {
+  grid-column: 2;
   font-family: var(--font-display);
-  font-size: 18.5px;
+  font-size: 17.5px;
   font-weight: 400;
   color: var(--ink-navy);
   line-height: 1.25;
 }
 .skin-compare-points li > span:last-child {
+  grid-column: 2;
   font-size: 13.5px;
   line-height: 1.48;
   color: var(--ink-muted);
@@ -6278,28 +6283,35 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
     line-height: 1.5;
   }
   .skin-compare-points {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 14px;
-    margin: 16px 0 18px;
-    padding-top: 14px;
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin: 18px 0 22px;
+    padding: 0;
   }
-  .skin-compare-points li span {
-    display: none;
+  .skin-compare-points li {
+    grid-template-columns: 26px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 2px;
+    padding: 11px 2px;
+    border-top: 1px solid rgba(15, 32, 60, 0.07);
+  }
+  .skin-compare-points li:first-child {
+    border-top: 0;
+  }
+  .skin-compare-points li:nth-child(n + 3) {
+    padding-top: 11px;
+  }
+  .scp-num {
+    font-size: 12.5px;
+    padding-top: 2px;
   }
   .skin-compare-points strong {
-    font-size: 14px;
-    line-height: 1.32;
-    display: flex;
-    align-items: flex-start;
-    gap: 7px;
+    font-size: 15px;
+    line-height: 1.28;
   }
-  .skin-compare-points strong::before {
-    content: "";
-    width: 5px;
-    height: 5px;
-    margin-top: 0.48em;
-    flex-shrink: 0;
-    background: var(--gold-accent);
+  .skin-compare-points li > span:last-child {
+    font-size: 12.5px;
+    line-height: 1.42;
   }
   .skin-compare-actions {
     display: grid;
