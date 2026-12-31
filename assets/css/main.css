@@ -7776,19 +7776,13 @@ html.drawer-scroll-locked .floating-whatsapp-btn {
   .clinic-map-bar-actions {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
   .clinic-map-bar-actions .btn {
     width: 100%;
     justify-content: center;
-    padding: 0 10px;
-    font-size: 10.5px;
-  }
-}
-
-@media (max-width: 440px) {
-  .clinic-map-bar-actions {
-    grid-template-columns: 1fr;
+    padding: 0 14px;
+    font-size: 11px;
   }
 }
 

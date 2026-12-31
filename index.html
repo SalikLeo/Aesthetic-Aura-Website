@@ -560,8 +560,6 @@
                 <span>Ground Floor, Shop #1, City Center Plaza, Gate #1, New City Phase 2, Wah Cantt</span>
               </div>
               <div class="clinic-map-bar-pills">
-                <span class="clinic-map-meta-pill tabular">Plus Code: QP3R+C5P</span>
-                <span class="clinic-map-meta-pill tabular">33.7536&deg; N, 72.7405&deg; E</span>
                 <span class="clinic-map-meta-pill">Mon &ndash; Sat &middot; 11 AM &ndash; 8 PM</span>
               </div>
             </div>
@@ -576,7 +574,6 @@
                 <span>Open in Google Maps</span>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
               </a>
-              <button type="button" class="btn btn-outline" id="copyClinicAddrBtn">Copy Address</button>
             </div>
           </div>
         </div>
@@ -1891,7 +1888,6 @@
         const iframe = document.getElementById('clinicGoogleIframe');
         const tabs = document.querySelectorAll('#clinicMapSection [data-map-mode]');
         const pinBtn = document.getElementById('clinicMapPinBtn');
-        const copyBtn = document.getElementById('copyClinicAddrBtn');
         if (!stage) return;
 
         function setMapMode(mode) {
@@ -1917,18 +1913,6 @@
         if (pinBtn) {
           pinBtn.addEventListener('click', function () {
             setMapMode('google');
-          });
-        }
-
-        if (copyBtn) {
-          copyBtn.addEventListener('click', function () {
-            const addr = 'Ground Floor, Shop #1, City Center Plaza, Gate #1, New City Phase 2, Wah Cantt (Plus Code: QP3R+C5P)';
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(addr).catch(function () {});
-            }
-            const orig = copyBtn.textContent;
-            copyBtn.textContent = 'Address Copied';
-            setTimeout(function () { copyBtn.textContent = orig; }, 2200);
           });
         }
       }
