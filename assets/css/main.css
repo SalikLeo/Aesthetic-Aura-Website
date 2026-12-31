@@ -8850,11 +8850,11 @@ html[data-hero-style="exploded"] #msHero {
 @keyframes expBottleSlideInRightMob {
   0% {
     opacity: 0;
-    transform: translate3d(calc(62vw + 120px), 20px, 0) scale(0.92) rotate(3deg);
+    transform: translate3d(calc(62vw + 120px), 30px, 0) scale(0.92) rotate(3deg);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 26px, 0) scale(1) rotate(0deg);
+    transform: translate3d(0, 38px, 0) scale(1) rotate(0deg);
   }
 }
 
@@ -9203,10 +9203,10 @@ html[data-hero-style="exploded"] #msHero {
   .exp-halo {
     width: 244px;
     height: 244px;
-    top: 52%;
+    top: 55%;
   }
   .exp-assembly {
-    transform: translate3d(0, 26px, 0);
+    transform: translate3d(0, 38px, 0);
     animation: expBottleSlideInRightMob 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.06s backwards;
   }
   .exp-idle-float {
