@@ -389,7 +389,7 @@
               <button type="button" class="pill-cart-btn" id="openProfileModalBtn" title="My Account &amp; Orders" aria-label="Open account profile" onclick="window.AAUserProfile && window.AAUserProfile.open('profile')">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
               </button>
-              <button type="button" class="pill-cart-btn" id="openCartDrawerBtn" title="Shopping Bag" aria-label="Open shopping bag">
+              <button type="button" class="pill-cart-btn" id="openCartDrawerBtn" title="Shopping Bag" aria-label="Open shopping bag" onclick="SiteUI.openCartDrawer(this)">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                 <span class="pill-cart-badge tabular" id="headerCartCount" style="display:none;">0</span>
               </button>
@@ -523,10 +523,8 @@
       if (closeBtn) closeBtn.addEventListener('click', function () { setDrawer(false); });
       if (backdrop) backdrop.addEventListener('click', function () { setDrawer(false); });
 
-      const openCartBtn = document.getElementById('openCartDrawerBtn');
       const closeCartBtn = document.getElementById('closeCartDrawerBtn');
       const closeCartBg = document.getElementById('closeCartBackdrop');
-      if (openCartBtn) openCartBtn.addEventListener('click', openCartDrawer);
       if (closeCartBtn) closeCartBtn.addEventListener('click', closeCartDrawer);
       if (closeCartBg) closeCartBg.addEventListener('click', closeCartDrawer);
 
@@ -744,17 +742,15 @@
   function getCartMorphGeometry(panel, originEl) {
     const pw = panel.offsetWidth || Math.min(440, window.innerWidth);
     const ph = panel.offsetHeight || window.innerHeight;
-    // Compute final rested panel origin (right-anchored) so offscreen translate3d(100%) never skews cx
     const panelFinalLeft = window.innerWidth - pw;
-    const panelFinalTop = 0;
     const br = originEl && originEl.getBoundingClientRect ? originEl.getBoundingClientRect() : null;
     const cx = br ? (br.left + br.width / 2) - panelFinalLeft : pw - 47;
-    const cy = br ? (br.top + br.height / 2) - panelFinalTop : ph - 109;
-    const clampedX = Math.max(0, Math.min(pw, cx));
-    const clampedY = Math.max(0, Math.min(ph, cy));
-    const maxR = Math.ceil(Math.hypot(Math.max(clampedX, pw - clampedX), Math.max(clampedY, ph - clampedY))) + 20;
-    const startR = br ? Math.max(18, Math.round(br.width / 2)) : 24;
-    return { cx: Math.round(clampedX), cy: Math.round(clampedY), startR: startR, maxR: maxR, br: br };
+    const cy = br ? (br.top + br.height / 2) : ph - 109;
+    return {
+      cx: Math.round(Math.max(0, Math.min(pw, cx))),
+      cy: Math.round(Math.max(0, Math.min(ph, cy))),
+      br: br,
+    };
   }
 
   function spawnCartBloomRipple(originEl) {
@@ -766,23 +762,25 @@
     ring.style.top = (br.top + br.height / 2).toFixed(1) + 'px';
     ring.setAttribute('aria-hidden', 'true');
     document.body.appendChild(ring);
-    if (window.anime && window.anime.waapi && window.anime.waapi.animate) {
-      window.anime.waapi.animate(ring, {
-        scale: [0.4, 3.2],
-        opacity: [0.85, 0],
-        duration: 560,
-        ease: 'out(3)',
-      });
-    } else if (typeof ring.animate === 'function') {
+    if (typeof ring.animate === 'function') {
       ring.animate(
         [
-          { transform: 'scale(0.4)', opacity: 0.85 },
-          { transform: 'scale(3.2)', opacity: 0 },
+          { transform: 'scale(0.45)', opacity: 0.85 },
+          { transform: 'scale(2.8)', opacity: 0 },
         ],
-        { duration: 560, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
       );
     }
-    setTimeout(function () { ring.remove(); }, 600);
+    setTimeout(function () { ring.remove(); }, 460);
+  }
+
+  function cancelCartAnims(panel, backdrop) {
+    if (panel && panel.getAnimations) {
+      panel.getAnimations().forEach(function (a) { a.cancel(); });
+    }
+    if (backdrop && backdrop.getAnimations) {
+      backdrop.getAnimations().forEach(function (a) { a.cancel(); });
+    }
   }
 
   function openCartDrawer(originEl) {
@@ -793,16 +791,14 @@
       isCartDirty = false;
     }
 
-    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const panel = drawer.querySelector('.cart-drawer-panel');
     const backdrop = drawer.querySelector('.cart-drawer-backdrop');
-    const useMorph = Boolean(
-      originEl &&
-      originEl.id === 'floatingCartBtn' &&
-      panel &&
-      !reducedMotion &&
-      typeof Element.prototype.animate === 'function'
-    );
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const anchorEl = (originEl && originEl.getBoundingClientRect)
+      ? originEl
+      : (document.getElementById('floatingCartBtn')?.classList.contains('is-visible')
+          ? document.getElementById('floatingCartBtn')
+          : document.getElementById('openCartDrawerBtn'));
 
     const html = document.documentElement;
     if (!html.classList.contains('drawer-scroll-locked')) {
@@ -813,85 +809,47 @@
     }
 
     drawer.setAttribute('aria-hidden', 'false');
+    drawer.dataset.aaMorphOpen = '1';
+    _cartMorphOriginEl = anchorEl || null;
 
-    if (!useMorph) {
-      _cartMorphOriginEl = null;
-      delete drawer.dataset.aaMorphOpen;
-      drawer.classList.remove('is-origin-morph', 'is-morph-closing');
-      if (panel) panel.style.clipPath = '';
-      requestAnimationFrame(function () {
-        drawer.classList.add('open');
-      });
+    if (!panel || reducedMotion || typeof panel.animate !== 'function') {
+      drawer.classList.add('open');
       return;
     }
 
-    // Floating Cart Radial Bloom Morph (Motion 15.0.4 + Anime.js 5.1.0 + GPU clip-path)
-    _cartMorphOriginEl = originEl;
     _cartMorphBusy = true;
-    drawer.dataset.aaMorphOpen = '1';
-    spawnCartBloomRipple(originEl);
+    cancelCartAnims(panel, backdrop);
+    if (anchorEl) spawnCartBloomRipple(anchorEl);
 
-    if (window.anime && window.anime.animate) {
-      window.anime.animate(originEl, { scale: [1, 0.88, 1.06, 1], duration: 300, ease: 'out(3)' });
-    }
-
-    const geom = getCartMorphGeometry(panel, originEl);
-    const startClip = `circle(${geom.startR}px at ${geom.cx}px ${geom.cy}px)`;
-    const endClip = `circle(${geom.maxR}px at ${geom.cx}px ${geom.cy}px)`;
-
-    drawer.classList.add('is-origin-morph', 'open');
-    drawer.classList.remove('is-morph-closing');
-    panel.style.clipPath = startClip;
-    panel.style.webkitClipPath = startClip;
+    const geom = getCartMorphGeometry(panel, anchorEl);
+    panel.style.transformOrigin = `${geom.cx}px ${geom.cy}px`;
+    drawer.classList.add('open');
 
     if (backdrop) {
-      if (window.Motion && window.Motion.animate) {
-        window.Motion.animate(backdrop, { opacity: [0, 1] }, { duration: 0.42, ease: [0.22, 1, 0.36, 1] });
-      } else {
-        backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
-      }
+      backdrop.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+      );
     }
 
-    // Panel radial bloom + subtle scale settle
-    const panelAnim = panel.animate(
+    // Pure GPU compositor transform + opacity (zero clip-path mask thrashing, silky 60/120fps)
+    const openAnim = panel.animate(
       [
-        { clipPath: startClip, opacity: 0.86, transform: 'scale(0.985)', offset: 0 },
-        { clipPath: endClip, opacity: 1, transform: 'scale(1)', offset: 1 },
+        { transform: 'translate3d(0, 0, 0) scale(0.18)', opacity: 0 },
+        { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
       ],
-      { duration: 540, easing: 'cubic-bezier(0.19, 1, 0.22, 1)', fill: 'forwards' }
+      { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
     );
 
-    // Stagger inner drawer sections smoothly upward during the bloom
-    const innerEls = Array.from(drawer.querySelectorAll('.cart-drawer-head, .cart-drawer-shipping, .drawer-item, .cart-drawer-empty, .cart-drawer-foot'));
-    if (window.Motion && window.Motion.animate && window.Motion.stagger && innerEls.length) {
-      window.Motion.animate(
-        innerEls,
-        { y: [18, 0], opacity: [0, 1] },
-        { duration: 0.38, delay: window.Motion.stagger(0.042, { startDelay: 0.14 }), ease: [0.22, 1, 0.36, 1] }
-      );
-    } else if (innerEls.length) {
-      innerEls.forEach(function (el, idx) {
-        el.animate(
-          [
-            { transform: 'translate3d(0, 16px, 0)', opacity: 0 },
-            { transform: 'translate3d(0, 0, 0)', opacity: 1 },
-          ],
-          { duration: 360, delay: 130 + idx * 40, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
-        );
-      });
-    }
-
     const doneOpen = function () {
-      panel.style.clipPath = '';
-      panel.style.webkitClipPath = '';
-      panelAnim.cancel();
+      openAnim.cancel();
       if (backdrop && backdrop.getAnimations) {
         backdrop.getAnimations().forEach(function (a) { a.cancel(); });
       }
       _cartMorphBusy = false;
     };
-    panelAnim.onfinish = doneOpen;
-    setTimeout(function () { if (_cartMorphBusy) doneOpen(); }, 620);
+    openAnim.onfinish = doneOpen;
+    setTimeout(function () { if (_cartMorphBusy) doneOpen(); }, 420);
   }
 
   function closeCartDrawer() {
@@ -901,16 +859,11 @@
     const panel = drawer.querySelector('.cart-drawer-panel');
     const backdrop = drawer.querySelector('.cart-drawer-backdrop');
     const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const useMorphClose = Boolean(
-      drawer.classList.contains('is-origin-morph') &&
-      _cartMorphOriginEl &&
-      panel &&
-      !reducedMotion &&
-      typeof Element.prototype.animate === 'function'
-    );
+    const originRef = _cartMorphOriginEl && _cartMorphOriginEl.isConnected ? _cartMorphOriginEl : null;
 
-    if (!useMorphClose) {
-      drawer.classList.remove('open', 'is-origin-morph', 'is-morph-closing');
+    if (!panel || reducedMotion || typeof panel.animate !== 'function') {
+      cancelCartAnims(panel, backdrop);
+      drawer.classList.remove('open');
       delete drawer.dataset.aaMorphOpen;
       drawer.setAttribute('aria-hidden', 'true');
       _cartMorphOriginEl = null;
@@ -918,40 +871,37 @@
       return;
     }
 
-    // Reverse radial bloom collapsing smoothly back into the floating cart squircle
     _cartMorphBusy = true;
-    drawer.classList.add('is-morph-closing');
-    const geom = getCartMorphGeometry(panel, _cartMorphOriginEl);
-    const startClip = `circle(${geom.maxR}px at ${geom.cx}px ${geom.cy}px)`;
-    const endClip = `circle(${geom.startR}px at ${geom.cx}px ${geom.cy}px)`;
+    cancelCartAnims(panel, backdrop);
+    const geom = getCartMorphGeometry(panel, originRef);
+    panel.style.transformOrigin = `${geom.cx}px ${geom.cy}px`;
 
     if (backdrop) {
-      backdrop.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' });
+      backdrop.animate(
+        [{ opacity: 1 }, { opacity: 0 }],
+        { duration: 240, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+      );
     }
 
+    // Smooth pure-GPU shrink back toward the cart icon, then instant hide (zero slide-right!)
     const closeAnim = panel.animate(
       [
-        { clipPath: startClip, opacity: 1, transform: 'scale(1)' },
-        { clipPath: endClip, opacity: 0.28, transform: 'scale(0.985)' },
+        { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
+        { transform: 'translate3d(0, 0, 0) scale(0.18)', opacity: 0 },
       ],
-      { duration: 400, easing: 'cubic-bezier(0.32, 0, 0.67, 0)', fill: 'forwards' }
+      { duration: 260, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
     );
 
-    const originRef = _cartMorphOriginEl;
     const doneClose = function () {
-      closeAnim.cancel();
-      if (backdrop && backdrop.getAnimations) {
-        backdrop.getAnimations().forEach(function (a) { a.cancel(); });
-      }
-      panel.style.clipPath = '';
-      panel.style.webkitClipPath = '';
-      drawer.classList.remove('open', 'is-origin-morph', 'is-morph-closing');
+      cancelCartAnims(panel, backdrop);
+      panel.style.transformOrigin = '';
+      drawer.classList.remove('open');
       delete drawer.dataset.aaMorphOpen;
       drawer.setAttribute('aria-hidden', 'true');
       _cartMorphOriginEl = null;
       _cartMorphBusy = false;
       syncScrollLock();
-      if (originRef && originRef.classList.contains('is-visible')) {
+      if (originRef && originRef.classList && originRef.classList.contains('is-visible')) {
         originRef.classList.remove('aa-cart-bump');
         void originRef.offsetWidth;
         originRef.classList.add('aa-cart-bump');
@@ -959,7 +909,7 @@
       }
     };
     closeAnim.onfinish = doneClose;
-    setTimeout(function () { if (_cartMorphBusy) doneClose(); }, 460);
+    setTimeout(function () { if (_cartMorphBusy) doneClose(); }, 320);
   }
 
   function refreshCartUI() {

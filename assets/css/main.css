@@ -4974,7 +4974,7 @@ html.drawer-scroll-locked .floating-cart-btn {
   border: 2px solid #FAF8F5;
 }
 
-/* Slide-Over Shopping Bag Drawer */
+/* Shopping Bag Drawer — Pure GPU Origin-Scale Morph (no slide-from-right) */
 .cart-drawer {
   position: fixed;
   inset: 0;
@@ -4983,12 +4983,10 @@ html.drawer-scroll-locked .floating-cart-btn {
   visibility: hidden;
   pointer-events: none;
   contain: layout style;
-  transition: visibility 0s linear 0.34s;
 }
 .cart-drawer.open {
   visibility: visible;
   pointer-events: auto;
-  transition: visibility 0s linear 0s;
 }
 .cart-drawer-backdrop {
   position: absolute;
@@ -4996,7 +4994,6 @@ html.drawer-scroll-locked .floating-cart-btn {
   background: rgba(10, 22, 43, 0.44);
   opacity: 0;
   will-change: opacity;
-  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .cart-drawer.open .cart-drawer-backdrop {
   opacity: 1;
@@ -5011,26 +5008,16 @@ html.drawer-scroll-locked .floating-cart-btn {
   border-left: 1px solid var(--border-hairline);
   display: flex;
   flex-direction: column;
-  transform: translate3d(100%, 0, 0);
-  will-change: transform;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   contain: layout paint style;
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-  box-shadow: -20px 0 50px rgba(0, 0, 0, 0.16);
+  box-shadow: -22px 0 56px -14px rgba(10, 22, 43, 0.24);
 }
 .cart-drawer.open .cart-drawer-panel {
-  transform: translate3d(0, 0, 0);
-}
-/* Floating-cart radial bloom morph overrides plain horizontal slide */
-.cart-drawer.is-origin-morph .cart-drawer-panel {
-  transform: translate3d(0, 0, 0);
-  transition: none !important;
-  will-change: clip-path, transform, opacity;
-  box-shadow: -28px 0 72px -18px rgba(10, 22, 43, 0.28);
-}
-.cart-drawer.is-origin-morph .cart-drawer-backdrop {
-  transition: none !important;
+  opacity: 1;
 }
 .aa-cart-bloom-ring {
   position: fixed;
