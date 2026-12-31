@@ -3160,9 +3160,9 @@ html.drawer-scroll-locked .floating-cart-btn {
 }
 
 .footer-watermark-sheen {
-  transform: translate3d(-500px, 0, 0);
+  transform: translate3d(-605px, 0, 0);
   will-change: transform;
-  animation: footerWatermarkSlide 4.8s linear infinite;
+  animation: footerWatermarkSlide 3.8s linear infinite;
 }
 
 .site-footer.is-offscreen .footer-watermark-sheen {
@@ -3171,10 +3171,10 @@ html.drawer-scroll-locked .floating-cart-btn {
 
 @keyframes footerWatermarkSlide {
   0% {
-    transform: translate3d(-500px, 0, 0);
+    transform: translate3d(-605px, 0, 0);
   }
   100% {
-    transform: translate3d(1240px, 0, 0);
+    transform: translate3d(1445px, 0, 0);
   }
 }
 

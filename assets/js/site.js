@@ -657,12 +657,14 @@
           <div class="footer-watermark" aria-hidden="true">
             <svg class="footer-watermark-svg" viewBox="0 0 1440 164" preserveAspectRatio="xMidYMid meet" role="presentation" aria-hidden="true">
               <defs>
-                <linearGradient id="aaFooterSheenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#DFBE74" stop-opacity="0"/>
-                  <stop offset="36%" stop-color="#DFBE74" stop-opacity="0.24"/>
-                  <stop offset="50%" stop-color="#FFF8E8" stop-opacity="0.40"/>
-                  <stop offset="64%" stop-color="#DFBE74" stop-opacity="0.24"/>
-                  <stop offset="100%" stop-color="#DFBE74" stop-opacity="0"/>
+                <linearGradient id="aaFooterSheenGrad" x1="0%" y1="0%" x2="100%" y2="0%" gradientTransform="rotate(14 0.5 0.5)">
+                  <stop offset="0%" stop-color="#8C6720" stop-opacity="0"/>
+                  <stop offset="22%" stop-color="#8C6720" stop-opacity="0.55"/>
+                  <stop offset="42%" stop-color="#BD8F32" stop-opacity="0.96"/>
+                  <stop offset="50%" stop-color="#F0D48A" stop-opacity="1"/>
+                  <stop offset="58%" stop-color="#BD8F32" stop-opacity="0.96"/>
+                  <stop offset="78%" stop-color="#8C6720" stop-opacity="0.55"/>
+                  <stop offset="100%" stop-color="#8C6720" stop-opacity="0"/>
                 </linearGradient>
                 <clipPath id="aaFooterTextClip">
                   <text x="720" y="132" text-anchor="middle" font-family="Marcellus, Georgia, serif" font-size="132" letter-spacing="10">AESTHETIC AURA</text>
@@ -670,7 +672,7 @@
               </defs>
               <g clip-path="url(#aaFooterTextClip)">
                 <rect x="0" y="0" width="1440" height="164" fill="rgba(255,255,255,0.068)"/>
-                <rect class="footer-watermark-sheen" x="0" y="0" width="620" height="164" fill="url(#aaFooterSheenGrad)"/>
+                <rect class="footer-watermark-sheen" x="0" y="-18" width="600" height="200" fill="url(#aaFooterSheenGrad)"/>
               </g>
             </svg>
           </div>
