@@ -8328,6 +8328,13 @@ html[data-hero-style="exploded"] #msHero {
   background: #F4EDE2;
   isolation: isolate;
 }
+@media (min-width: 901px) {
+  .exp-hero {
+    height: 100vh;
+    height: 100svh;
+    max-height: 100svh;
+  }
+}
 
 /* Rich Multi-Layered Ambient Editorial Gradient (Prominent Porcelain Mist + Ivory + Deep Champagne Radiance) */
 .exp-bg-canvas {

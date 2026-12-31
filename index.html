@@ -2269,6 +2269,11 @@
         const ScrollTrigger = window.ScrollTrigger;
         gsap.registerPlugin(ScrollTrigger);
 
+        // Lock clean Chapter 01 resting state before ScrollTrigger pin creation
+        if (focusVeil) gsap.set(focusVeil, { opacity: 0 });
+        if (copyEl) gsap.set(copyEl, { opacity: 1, scale: 1, y: 0 });
+        if (productStage) gsap.set(productStage, { x: 0, scale: 1 });
+
         const leaderPaths = [
           document.getElementById('expLine1'),
           document.getElementById('expLine2'),
@@ -2466,6 +2471,14 @@
         });
 
         updateChapterUI(0);
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () {
+            if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+          });
+        }
+        window.addEventListener('load', function () {
+          if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+        }, { once: true });
       }
 
       document.addEventListener('DOMContentLoaded', function () {

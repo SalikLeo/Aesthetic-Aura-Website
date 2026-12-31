@@ -171,6 +171,14 @@
 
     function triggerFallbackSwap(dir) {
       if (reducedMotion || !document.body) return;
+      // Never put opacity/transform on <body> during reload (breaks ScrollTrigger position:fixed pinning)
+      try {
+        const navEntry = (window.performance && window.performance.getEntriesByType)
+          ? window.performance.getEntriesByType('navigation')[0]
+          : null;
+        if (navEntry && navEntry.type === 'reload') return;
+        if (document.documentElement.dataset.heroStyle === 'exploded') return;
+      } catch (e) {}
       const clsMap = {
         'grow-in': 'aa-fallback-grow-in',
         'grow-out': 'aa-fallback-grow-out',
