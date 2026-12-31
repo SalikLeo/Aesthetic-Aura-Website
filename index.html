@@ -146,20 +146,19 @@
     </section>
 
     <!-- ═══ 1a. ALTERNATE ANIMATED EXPLODED HERO (TOGGLED IN ADMIN SETTINGS) ═══ -->
-    <section class="exp-hero ms-hero" id="expHero" data-mode="products" data-chapter="0" data-mob-state="assembled" aria-label="Aesthetic Aura Flagship Skincare Showcase">
-      <div class="exp-bg-canvas" aria-hidden="true"></div>
-      <div class="ms-grain-overlay" aria-hidden="true"></div>
-      <div class="rb-aurora-bg" aria-hidden="true">
-        <span class="rb-aurora-orb rb-aurora-orb-1"></span>
-        <span class="rb-aurora-orb rb-aurora-orb-2"></span>
+    <section class="exp-hero ms-hero" id="expHero" data-chapter="0" data-mob-state="assembled" aria-label="Aesthetic Aura Flagship Skincare Showcase">
+      <div class="exp-bg-canvas" aria-hidden="true">
+        <span class="exp-amb-orb exp-amb-orb-1"></span>
+        <span class="exp-amb-orb exp-amb-orb-2"></span>
+        <span class="exp-amb-orb exp-amb-orb-3"></span>
       </div>
+      <div class="ms-grain-overlay" aria-hidden="true"></div>
 
       <div class="site-container exp-hero-inner">
         <div class="exp-hero-copy">
-          <div class="ms-mode-switch" id="expHeroModeSwitch" role="tablist" aria-label="Hero showcase mode">
-            <span class="ms-mode-thumb" id="expModeThumb" aria-hidden="true"></span>
-            <button type="button" class="ms-mode-btn active" data-mode="products" role="tab" aria-selected="true">Products</button>
-            <button type="button" class="ms-mode-btn" data-mode="treatments" role="tab" aria-selected="false">Treatments</button>
+          <div class="exp-kicker-pill">
+            <span class="exp-kicker-dot" aria-hidden="true"></span>
+            <span>Flagship Clinical Serum &middot; 30 ml</span>
           </div>
 
           <h1 class="ms-hero-title" aria-label="Aesthetic Aura Skin &amp; Laser Clinic">
@@ -212,29 +211,20 @@
             </a>
           </div>
 
-          <div class="exp-story-rail" id="expStoryRail" aria-label="Scroll exploration chapters">
-            <div class="exp-story-steps">
-              <button type="button" class="exp-story-step is-active" data-chapter-jump="0">
-                <span class="exp-step-num tabular">01</span>
-                <span>Assembled</span>
-              </button>
-              <button type="button" class="exp-story-step" data-chapter-jump="1">
-                <span class="exp-step-num tabular">02</span>
-                <span>Formula</span>
-              </button>
-              <button type="button" class="exp-story-step" data-chapter-jump="2">
-                <span class="exp-step-num tabular">03</span>
-                <span>Order</span>
-              </button>
-            </div>
-            <div class="exp-story-track" aria-hidden="true">
-              <span class="exp-story-fill" id="expStoryFill"></span>
-            </div>
-            <div class="exp-scroll-cue" id="expScrollCue">
-              <span>Scroll to explore formula</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
-            </div>
-          </div>
+          <ul class="exp-formula-strip" aria-label="Key serum actives">
+            <li>
+              <strong>10% Niacinamide</strong>
+              <span>Fades marks &amp; refines pores</span>
+            </li>
+            <li>
+              <strong>1% Zinc PCA</strong>
+              <span>Calm oil balance</span>
+            </li>
+            <li>
+              <strong>Hyaluronic + Centella</strong>
+              <span>Weightless barrier glow</span>
+            </li>
+          </ul>
         </div>
 
         <div class="exp-hero-media">
@@ -340,28 +330,42 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
 
-          <div class="exp-treatment-stage" id="expTreatmentStage" aria-hidden="true">
-            <div class="exp-treat-card">
-              <div class="exp-treat-media">
-                <img id="expTreatImg" src="assets/images/clinic-hero.jpg" alt="Signature Hydrafacial at Aesthetic Aura Clinic" loading="lazy">
-                <span class="exp-treat-badge" id="expTreatDuration">45 min</span>
-              </div>
-              <div class="exp-treat-body">
-                <div class="exp-treat-tabs" id="expTreatTabs" role="tablist" aria-label="Featured clinic treatments">
-                  <button type="button" class="exp-treat-tab active" data-treat-idx="0" role="tab" aria-selected="true">HydraFacial</button>
-                  <button type="button" class="exp-treat-tab" data-treat-idx="1" role="tab" aria-selected="false">Q-Switch Laser</button>
-                  <button type="button" class="exp-treat-tab" data-treat-idx="2" role="tab" aria-selected="false">PRP Microneedling</button>
-                </div>
-                <h2 class="exp-treat-title" id="expTreatTitle">Signature Hydrafacial</h2>
-                <p class="exp-treat-desc" id="expTreatDesc">Gentle medical-grade vortex exfoliation, painless extraction, and antioxidant serum infusion with zero downtime.</p>
-                <div class="exp-treat-foot">
-                  <a href="book.html?service=Signature%20Hydrafacial" id="expTreatBookBtn" class="btn btn-primary btn-sm">Book This Treatment</a>
-                  <a href="treatments.html" class="btn btn-outline btn-sm">All Treatments</a>
-                </div>
-              </div>
-            </div>
+      <!-- Anchored Architectural Bottom Chapter & Formula Bar (Desktop) -->
+      <div class="site-container exp-hero-bottom" id="expStoryRail" aria-label="Scroll exploration chapters">
+        <div class="exp-bottom-chapters">
+          <div class="exp-story-steps">
+            <button type="button" class="exp-story-step is-active" data-chapter-jump="0">
+              <span class="exp-step-num tabular">01</span>
+              <span>Assembled</span>
+            </button>
+            <button type="button" class="exp-story-step" data-chapter-jump="1">
+              <span class="exp-step-num tabular">02</span>
+              <span>Formula</span>
+            </button>
+            <button type="button" class="exp-story-step" data-chapter-jump="2">
+              <span class="exp-step-num tabular">03</span>
+              <span>Order</span>
+            </button>
           </div>
+          <div class="exp-story-track" aria-hidden="true">
+            <span class="exp-story-fill" id="expStoryFill"></span>
+          </div>
+        </div>
+
+        <div class="exp-scroll-cue" id="expScrollCue">
+          <span>Scroll to explore formula</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+        </div>
+
+        <div class="exp-bottom-spec">
+          <span class="exp-bottom-spec-name">Spotless Glow Serum</span>
+          <span class="exp-bottom-spec-sep" aria-hidden="true">&middot;</span>
+          <span class="tabular">30 ml</span>
+          <span class="exp-bottom-spec-sep" aria-hidden="true">&middot;</span>
+          <strong class="tabular" id="expBottomPrice">Rs. 1,935</strong>
         </div>
       </div>
     </section>
@@ -2151,13 +2155,6 @@
         const heroEl = document.getElementById('expHero');
         if (!heroEl) return;
 
-        const modeSwitch = document.getElementById('expHeroModeSwitch');
-        const modeThumb = document.getElementById('expModeThumb');
-        const primaryBtn = document.getElementById('expHeroPrimaryBtn');
-        const secondaryBtn = document.getElementById('expHeroSecondaryBtn');
-        const heroLead = document.getElementById('expHeroLead');
-        const treatStage = document.getElementById('expTreatmentStage');
-
         const capEl = document.getElementById('expCap');
         const pipetteEl = document.getElementById('expPipette');
         const bottleEl = document.getElementById('expBottle');
@@ -2174,7 +2171,6 @@
         const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
         const isMobile = window.innerWidth <= 900 || !isFinePointer;
 
-        let heroMode = 'products';
         let heroScrollTrigger = null;
         let lastChapter = 0;
         let pulsedHotspots = false;
@@ -2189,9 +2185,11 @@
           const priceStr = window.ClinicDB && window.ClinicDB.formatCurrency ? window.ClinicDB.formatCurrency(prod.price) : 'Rs. 1,935';
           const convPrice = document.getElementById('expConvPrice');
           const mobPrice = document.getElementById('expMobPrice');
+          const bottomPrice = document.getElementById('expBottomPrice');
           const mobOrderTab = heroEl.querySelector('[data-mob-view="order"]');
           if (convPrice) convPrice.textContent = priceStr;
           if (mobPrice) mobPrice.textContent = priceStr;
+          if (bottomPrice) bottomPrice.textContent = priceStr;
           if (mobOrderTab) mobOrderTab.textContent = 'Order · ' + priceStr;
         }
         syncSerumPricing();
@@ -2214,116 +2212,6 @@
         const mobAddBtn = document.getElementById('expMobAddBtn');
         if (desktopAddBtn) desktopAddBtn.addEventListener('click', function () { handleAddSerumToBag(desktopAddBtn); });
         if (mobAddBtn) mobAddBtn.addEventListener('click', function () { handleAddSerumToBag(mobAddBtn); });
-
-        function positionModeThumb(instant) {
-          if (!modeSwitch || !modeThumb) return;
-          const activeBtn = modeSwitch.querySelector('.ms-mode-btn.active');
-          if (!activeBtn) return;
-          const x = activeBtn.offsetLeft;
-          const w = activeBtn.offsetWidth;
-          if (!w) return;
-          if (instant || reducedMotion || !window.Motion || !window.Motion.animate) {
-            modeThumb.style.width = w + 'px';
-            modeThumb.style.transform = 'translate3d(' + x + 'px, 0, 0)';
-            return;
-          }
-          window.Motion.animate(modeThumb, { x: x, width: w }, { type: 'spring', stiffness: 460, damping: 34, mass: 0.8 });
-        }
-
-        const treatmentItems = [
-          {
-            title: 'Signature Hydrafacial',
-            duration: '45 min',
-            desc: 'Gentle medical-grade vortex exfoliation, painless extraction, and antioxidant serum infusion with zero downtime.',
-            img: 'assets/images/clinic-hero.jpg',
-            href: 'book.html?service=Signature%20Hydrafacial',
-          },
-          {
-            title: 'Q-Switch Laser Toning',
-            duration: '35 min',
-            desc: 'Calibrated 1064nm laser toning designed specifically to fade pigmentation and sun spots safely on South Asian skin.',
-            img: 'assets/images/clinic-suite.jpg',
-            href: 'book.html?service=Q-Switch%20Laser%20Toning',
-          },
-          {
-            title: 'PRP Face with Microneedling',
-            duration: '60 min',
-            desc: 'Autologous platelet-rich plasma paired with precision microneedling to rebuild collagen and soften acne scars.',
-            img: 'assets/images/clinic-care.jpg',
-            href: 'book.html?service=PRP%20Face%20with%20Microneedling',
-          },
-        ];
-
-        const treatTabsWrap = document.getElementById('expTreatTabs');
-        if (treatTabsWrap) {
-          treatTabsWrap.addEventListener('click', function (ev) {
-            const btn = ev.target.closest('.exp-treat-tab');
-            if (!btn) return;
-            const idx = Number(btn.dataset.treatIdx || 0);
-            const item = treatmentItems[idx] || treatmentItems[0];
-            treatTabsWrap.querySelectorAll('.exp-treat-tab').forEach(function (b, i) {
-              const act = i === idx;
-              b.classList.toggle('active', act);
-              b.setAttribute('aria-selected', act ? 'true' : 'false');
-            });
-            const img = document.getElementById('expTreatImg');
-            const dur = document.getElementById('expTreatDuration');
-            const title = document.getElementById('expTreatTitle');
-            const desc = document.getElementById('expTreatDesc');
-            const book = document.getElementById('expTreatBookBtn');
-            if (img) { img.src = item.img; img.alt = item.title; }
-            if (dur) dur.textContent = item.duration;
-            if (title) title.textContent = item.title;
-            if (desc) desc.textContent = item.desc;
-            if (book) book.href = item.href;
-          });
-        }
-
-        function setHeroMode(nextMode) {
-          if (nextMode === heroMode) return;
-          heroMode = nextMode === 'treatments' ? 'treatments' : 'products';
-          heroEl.dataset.mode = heroMode;
-          if (treatStage) treatStage.setAttribute('aria-hidden', heroMode === 'treatments' ? 'false' : 'true');
-
-          if (modeSwitch) {
-            modeSwitch.querySelectorAll('.ms-mode-btn').forEach(function (b) {
-              const act = b.dataset.mode === heroMode;
-              b.classList.toggle('active', act);
-              b.setAttribute('aria-selected', act ? 'true' : 'false');
-            });
-            positionModeThumb(false);
-          }
-
-          if (heroMode === 'products') {
-            if (primaryBtn) { primaryBtn.textContent = 'Shop Skincare'; primaryBtn.href = 'shop.html'; }
-            if (secondaryBtn) { secondaryBtn.textContent = 'View Product'; secondaryBtn.href = 'product.html?slug=spotless-glow-serum'; }
-            if (heroLead) heroLead.innerHTML = '<strong>Spotless Glow Serum</strong> &mdash; 10% Niacinamide, 1% Zinc PCA &amp; Hyaluronic Acid formulated for calm, even-toned South Asian skin.';
-            if (heroScrollTrigger) {
-              heroScrollTrigger.enable(false);
-              if (window.ScrollTrigger) window.ScrollTrigger.refresh();
-            }
-          } else {
-            if (primaryBtn) { primaryBtn.textContent = 'Book Appointment'; primaryBtn.href = 'book.html'; }
-            if (secondaryBtn) { secondaryBtn.textContent = 'Explore Treatments'; secondaryBtn.href = 'treatments.html'; }
-            if (heroLead) heroLead.innerHTML = '<strong>Doctor-Led Dermatology</strong> &mdash; Evidence-based facials, Q-Switch laser toning, and PRP skin restoration in Wah Cantt.';
-            if (heroScrollTrigger) {
-              heroScrollTrigger.disable(true);
-              if (window.ScrollTrigger) window.ScrollTrigger.refresh();
-            }
-          }
-        }
-
-        if (modeSwitch) {
-          modeSwitch.addEventListener('click', function (ev) {
-            const btn = ev.target.closest('.ms-mode-btn');
-            if (!btn) return;
-            setHeroMode(btn.dataset.mode);
-          });
-          positionModeThumb(true);
-          modeSwitch.classList.add('is-ready');
-          setTimeout(function () { positionModeThumb(true); }, 140);
-          window.addEventListener('resize', function () { positionModeThumb(true); }, { passive: true });
-        }
 
         mobTabs.forEach(function (tab) {
           tab.addEventListener('click', function () {
