@@ -3307,7 +3307,81 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
 
     pushToSupabase: pushToSupabase,
     pullFromSupabase: pullFromSupabase,
+
+    formatPhone: formatPhonePK,
+    isValidPhone: isValidPhonePK,
   };
+
+  // ── Global 11-digit Pakistani phone formatter (0300-0000000) ──
+  function normalizePhoneDigits(val) {
+    let digits = String(val || '').replace(/\D/g, '');
+    if (digits.startsWith('92') && digits.length >= 12) {
+      digits = '0' + digits.slice(2);
+    }
+    return digits.slice(0, 11);
+  }
+
+  function formatPhonePK(val) {
+    const digits = normalizePhoneDigits(val);
+    if (digits.length > 4) {
+      return digits.slice(0, 4) + '-' + digits.slice(4);
+    }
+    return digits;
+  }
+
+  function isValidPhonePK(val) {
+    return /^\d{4}-\d{7}$/.test(formatPhonePK(val));
+  }
+
+  var PHONE_INPUT_SELECTOR = 'input[type="tel"], input[name="phone"], input[name="customer_phone"], input[name="new_pat_phone"], input[name="mobile"], input[data-phone-format]';
+
+  function applyPhoneMask(input) {
+    if (!input || input.tagName !== 'INPUT') return;
+    if (input.getAttribute('maxlength') !== '12') input.setAttribute('maxlength', '12');
+    if (input.getAttribute('inputmode') !== 'numeric') input.setAttribute('inputmode', 'numeric');
+    if (!input.getAttribute('pattern')) input.setAttribute('pattern', '\\d{4}-\\d{7}');
+
+    const raw = input.value;
+    const formatted = formatPhonePK(raw);
+    if (raw !== formatted) {
+      const prevPos = input.selectionStart;
+      const digitsBefore = raw.slice(0, prevPos || 0).replace(/\D/g, '').length;
+      input.value = formatted;
+      if (typeof prevPos === 'number' && input.setSelectionRange) {
+        let newPos = digitsBefore;
+        if (digitsBefore > 4) newPos += 1;
+        newPos = Math.min(newPos, formatted.length);
+        try { input.setSelectionRange(newPos, newPos); } catch (e) {}
+      }
+    }
+    if (formatted.length > 0 && !isValidPhonePK(formatted)) {
+      input.setCustomValidity('Please enter a valid 11-digit phone number.');
+    } else {
+      input.setCustomValidity('');
+    }
+  }
+
+  document.addEventListener('input', function (ev) {
+    const t = ev.target;
+    if (t && t.matches && t.matches(PHONE_INPUT_SELECTOR)) {
+      applyPhoneMask(t);
+    }
+  }, true);
+
+  document.addEventListener('blur', function (ev) {
+    const t = ev.target;
+    if (t && t.matches && t.matches(PHONE_INPUT_SELECTOR)) {
+      applyPhoneMask(t);
+    }
+  }, true);
+
+  document.addEventListener('focusin', function (ev) {
+    const t = ev.target;
+    if (t && t.matches && t.matches(PHONE_INPUT_SELECTOR)) {
+      if (t.getAttribute('maxlength') !== '12') t.setAttribute('maxlength', '12');
+      if (t.getAttribute('inputmode') !== 'numeric') t.setAttribute('inputmode', 'numeric');
+    }
+  }, true);
 
   window.addEventListener('storage', function (ev) {
     if (ev.key === STORAGE_KEY) {

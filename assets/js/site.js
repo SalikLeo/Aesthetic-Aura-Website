@@ -1417,14 +1417,16 @@
         if (errorEl) errorEl.textContent = 'Please enter the patient’s full name.';
         return;
       }
-      if (phone.replace(/\D/g, '').length < 10) {
-        if (errorEl) errorEl.textContent = 'Please enter a valid mobile or WhatsApp number (e.g. 0300 0140566).';
+      const formattedPhone = (window.ClinicDB && window.ClinicDB.formatPhone) ? window.ClinicDB.formatPhone(phone) : phone.trim();
+      const phoneOk = (window.ClinicDB && window.ClinicDB.isValidPhone) ? window.ClinicDB.isValidPhone(phone) : /^\d{4}-\d{7}$/.test(formattedPhone);
+      if (!phoneOk) {
+        if (errorEl) errorEl.textContent = 'Please enter a valid 11-digit phone number.';
         return;
       }
 
       const result = window.ClinicDB.bookFromWebsite({
         name: name.trim(),
-        phone: phone.trim(),
+        phone: formattedPhone,
         age: age,
         doctor_id: doctorId,
         service: service,

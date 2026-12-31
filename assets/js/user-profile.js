@@ -341,7 +341,7 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="upPhone">WhatsApp / Mobile</label>
-              <input id="upPhone" name="phone" class="form-input tabular" placeholder="Your phone" value="${esc(prof.phone || '')}">
+              <input id="upPhone" name="phone" type="tel" inputmode="numeric" maxlength="12" pattern="\d{4}-\d{7}" class="form-input tabular" placeholder="Your phone" value="${esc((window.ClinicDB && window.ClinicDB.formatPhone) ? window.ClinicDB.formatPhone(prof.phone || '') : (prof.phone || ''))}">
             </div>
             <div class="form-group full">
               <label class="form-label" for="upAddress">Delivery Address</label>
