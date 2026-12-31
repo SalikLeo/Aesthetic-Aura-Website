@@ -440,8 +440,6 @@
           </div>
         </div>
 
-        <div class="site-toast" id="aaSiteToast" role="status" aria-live="polite"></div>
-
         <div class="mobile-drawer" id="mobileNavDrawer" aria-hidden="true" data-lenis-prevent>
           <div class="mobile-drawer-backdrop" id="closeMobileBackdrop"></div>
           <div class="mobile-drawer-panel" role="dialog" aria-modal="true" aria-label="Navigation Menu">
@@ -711,16 +709,9 @@
     }
   }
 
-  // ── 2B. Slide-Over Mini Cart Drawer & Storefront Toast ──
-  function showToast(msg) {
-    const el = document.getElementById('aaSiteToast');
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(el._timer);
-    el._timer = setTimeout(function () {
-      el.classList.remove('show');
-    }, 2800);
+  // ── 2B. Slide-Over Mini Cart Drawer (Storefront toast disabled) ──
+  function showToast() {
+    // Storefront floating toast notifications intentionally disabled
   }
 
   let isCartDirty = true;
