@@ -12,6 +12,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/main.css">
+  <script>
+    try {
+      var _aaHeroDb = JSON.parse(localStorage.getItem('aa_clinic_db_v1') || 'null');
+      document.documentElement.dataset.heroStyle = (_aaHeroDb && _aaHeroDb.settings && _aaHeroDb.settings.hero_style === 'exploded') ? 'exploded' : 'classic';
+    } catch (e) {
+      document.documentElement.dataset.heroStyle = 'classic';
+    }
+  </script>
 </head>
 <body>
   <div id="siteHeader"></div>
@@ -133,6 +141,227 @@
           <button type="button" class="ms-arrow-btn" id="msHeroNext" aria-label="Next specialty">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
           </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 1a. ALTERNATE ANIMATED EXPLODED HERO (TOGGLED IN ADMIN SETTINGS) ═══ -->
+    <section class="exp-hero ms-hero" id="expHero" data-mode="products" data-chapter="0" data-mob-state="assembled" aria-label="Aesthetic Aura Flagship Skincare Showcase">
+      <div class="exp-bg-canvas" aria-hidden="true"></div>
+      <div class="ms-grain-overlay" aria-hidden="true"></div>
+      <div class="rb-aurora-bg" aria-hidden="true">
+        <span class="rb-aurora-orb rb-aurora-orb-1"></span>
+        <span class="rb-aurora-orb rb-aurora-orb-2"></span>
+      </div>
+
+      <div class="site-container exp-hero-inner">
+        <div class="exp-hero-copy">
+          <div class="ms-mode-switch" id="expHeroModeSwitch" role="tablist" aria-label="Hero showcase mode">
+            <span class="ms-mode-thumb" id="expModeThumb" aria-hidden="true"></span>
+            <button type="button" class="ms-mode-btn active" data-mode="products" role="tab" aria-selected="true">Products</button>
+            <button type="button" class="ms-mode-btn" data-mode="treatments" role="tab" aria-selected="false">Treatments</button>
+          </div>
+
+          <h1 class="ms-hero-title" aria-label="Aesthetic Aura Skin &amp; Laser Clinic">
+            <span class="rb-blur-line ms-hero-line-top">
+              <span class="rb-blur-word ms-hero-brand-wrap" style="--rb-delay: 0.06s">
+                <svg class="ms-hero-brand-svg" viewBox="0 0 568 76" role="presentation" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="expHeroSheenGrad" x1="0%" y1="0%" x2="100%" y2="0%" gradientTransform="rotate(14 0.5 0.5)">
+                      <stop offset="0%" stop-color="#8C6720" stop-opacity="0"/>
+                      <stop offset="22%" stop-color="#8C6720" stop-opacity="0.55"/>
+                      <stop offset="42%" stop-color="#BD8F32" stop-opacity="0.96"/>
+                      <stop offset="50%" stop-color="#F0D48A" stop-opacity="1"/>
+                      <stop offset="58%" stop-color="#BD8F32" stop-opacity="0.96"/>
+                      <stop offset="78%" stop-color="#8C6720" stop-opacity="0.55"/>
+                      <stop offset="100%" stop-color="#8C6720" stop-opacity="0"/>
+                    </linearGradient>
+                    <clipPath id="expHeroTitleClip">
+                      <text x="1" y="61" font-family="'Marcellus', Georgia, serif" font-size="68" font-weight="500" letter-spacing="1.05">AESTHETIC AURA</text>
+                    </clipPath>
+                  </defs>
+                  <text class="ms-hero-brand-base" x="1" y="61" font-family="'Marcellus', Georgia, serif" font-size="68" font-weight="500" letter-spacing="1.05">AESTHETIC AURA</text>
+                  <g clip-path="url(#expHeroTitleClip)">
+                    <rect class="ms-hero-brand-sheen" x="0" y="-12" width="240" height="104" fill="url(#expHeroSheenGrad)"/>
+                  </g>
+                </svg>
+              </span>
+            </span>
+            <span class="rb-blur-line ms-hero-line-sub">
+              <span class="rb-blur-word" style="--rb-delay: 0.26s">SKIN</span>
+              <span class="rb-blur-word" style="--rb-delay: 0.34s">&amp;</span>
+              <span class="rb-blur-word" style="--rb-delay: 0.42s">LASER</span>
+              <span class="rb-blur-word" style="--rb-delay: 0.50s">CLINIC</span>
+            </span>
+          </h1>
+
+          <div class="ms-hero-credentials">
+            <strong>DR. MARYUM QAZI</strong> &middot; MBBS &middot; PGDIP (IRELAND) &middot; AACME / UK &middot; WAH CANTT
+          </div>
+
+          <p class="exp-hero-lead" id="expHeroLead">
+            <strong>Spotless Glow Serum</strong> &mdash; 10% Niacinamide, 1% Zinc PCA &amp; Hyaluronic Acid formulated for calm, even-toned South Asian skin.
+          </p>
+
+          <div class="ms-hero-actions">
+            <a href="shop.html" id="expHeroPrimaryBtn" class="btn btn-primary btn-hero-lux rb-magnet" data-magnet-strength="0.18">
+              Shop Skincare
+            </a>
+            <a href="product.html?slug=spotless-glow-serum" id="expHeroSecondaryBtn" class="btn btn-outline ms-hero-secondary-btn">
+              View Product
+            </a>
+          </div>
+
+          <div class="exp-story-rail" id="expStoryRail" aria-label="Scroll exploration chapters">
+            <div class="exp-story-steps">
+              <button type="button" class="exp-story-step is-active" data-chapter-jump="0">
+                <span class="exp-step-num tabular">01</span>
+                <span>Assembled</span>
+              </button>
+              <button type="button" class="exp-story-step" data-chapter-jump="1">
+                <span class="exp-step-num tabular">02</span>
+                <span>Formula</span>
+              </button>
+              <button type="button" class="exp-story-step" data-chapter-jump="2">
+                <span class="exp-step-num tabular">03</span>
+                <span>Order</span>
+              </button>
+            </div>
+            <div class="exp-story-track" aria-hidden="true">
+              <span class="exp-story-fill" id="expStoryFill"></span>
+            </div>
+            <div class="exp-scroll-cue" id="expScrollCue">
+              <span>Scroll to explore formula</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="exp-hero-media">
+          <div class="exp-product-stage" id="expProductStage">
+            <div class="exp-stage-canvas" id="expStageCanvas">
+              <div class="exp-halo" id="expHalo" aria-hidden="true"></div>
+              <div class="exp-reassemble-ring" id="expReassembleRing" aria-hidden="true"></div>
+
+              <div class="exp-droplets" id="expDroplets" aria-hidden="true">
+                <span class="exp-droplet exp-drop-1"></span>
+                <span class="exp-droplet exp-drop-2"></span>
+                <span class="exp-droplet exp-drop-3"></span>
+                <span class="exp-droplet exp-drop-4"></span>
+                <span class="exp-droplet exp-drop-5"></span>
+                <span class="exp-droplet exp-drop-6"></span>
+              </div>
+
+              <div class="exp-assembly" id="expAssembly">
+                <div class="exp-idle-float" id="expIdleFloat">
+                  <div class="exp-shadow" id="expShadow" aria-hidden="true"></div>
+                  <div class="exp-bottle-box" id="expBottleBox">
+                    <img src="assets/images/hero-exploded/pipette.webp" alt="" aria-hidden="true" class="exp-layer exp-pipette" id="expPipette" width="121" height="956" decoding="async">
+                    <img src="assets/images/hero-exploded/bottle.webp" alt="Aesthetic Aura Spotless Glow Serum 30ml apothecary bottle" class="exp-layer exp-bottle" id="expBottle" width="415" height="889" decoding="async">
+                    <img src="assets/images/hero-exploded/cap.webp" alt="" aria-hidden="true" class="exp-layer exp-cap" id="expCap" width="329" height="537" decoding="async">
+                  </div>
+                </div>
+              </div>
+
+              <svg class="exp-leaders-svg" id="expLeadersSvg" viewBox="0 0 640 580" preserveAspectRatio="none" aria-hidden="true">
+                <path class="exp-leader-path" id="expLine1" d="M 356 172 L 404 134 L 444 134" />
+                <circle class="exp-leader-dot" id="expDot1" cx="356" cy="172" r="3.5" />
+                <path class="exp-leader-path" id="expLine2" d="M 296 276 L 236 290 L 194 290" />
+                <circle class="exp-leader-dot" id="expDot2" cx="296" cy="276" r="3.5" />
+                <path class="exp-leader-path" id="expLine3" d="M 374 422 L 416 446 L 444 446" />
+                <circle class="exp-leader-dot" id="expDot3" cx="374" cy="422" r="3.5" />
+              </svg>
+
+              <div class="exp-callout exp-callout-1" id="expCallout1">
+                <span class="exp-callout-tag">01 &middot; Brightening</span>
+                <strong>10% Niacinamide</strong>
+                <p>Fades post-acne marks &amp; refines pores</p>
+              </div>
+
+              <div class="exp-callout exp-callout-2" id="expCallout2">
+                <span class="exp-callout-tag">02 &middot; Oil Balance</span>
+                <strong>1% Zinc PCA</strong>
+                <p>Balances sebum without drying the barrier</p>
+              </div>
+
+              <div class="exp-callout exp-callout-3" id="expCallout3">
+                <span class="exp-callout-tag">03 &middot; Hydration</span>
+                <strong>Hyaluronic + Centella</strong>
+                <p>Weightless hydration for South Asian skin</p>
+              </div>
+
+              <div class="exp-conversion-bar" id="expConversionBar" aria-label="Quick order Spotless Glow Serum">
+                <div class="exp-conv-meta">
+                  <span class="exp-conv-kicker">Flagship Clinical Serum</span>
+                  <div class="exp-conv-title-row">
+                    <strong>Spotless Glow Serum</strong>
+                    <span class="exp-conv-size tabular">30 ml</span>
+                    <span class="exp-conv-price tabular" id="expConvPrice">Rs. 1,935</span>
+                  </div>
+                </div>
+                <div class="exp-conv-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="expAddToBagBtn">Add to Bag</button>
+                  <a href="product.html?slug=spotless-glow-serum" class="btn btn-outline btn-sm">View Details</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="exp-mobile-dock" id="expMobileDock">
+              <div class="exp-mob-tabs" role="tablist" aria-label="Serum breakdown view">
+                <button type="button" class="exp-mob-tab active" data-mob-view="assembled" role="tab" aria-selected="true">Assembled</button>
+                <button type="button" class="exp-mob-tab" data-mob-view="exploded" role="tab" aria-selected="false">Exploded</button>
+                <button type="button" class="exp-mob-tab" data-mob-view="order" role="tab" aria-selected="false">Order &middot; Rs. 1,935</button>
+              </div>
+
+              <div class="exp-mob-notes" id="expMobNotes">
+                <div class="exp-mob-note">
+                  <span class="exp-callout-tag">10% Niacinamide</span>
+                  <p>Fades post-acne marks &amp; refines pores</p>
+                </div>
+                <div class="exp-mob-note">
+                  <span class="exp-callout-tag">1% Zinc PCA</span>
+                  <p>Balances sebum without drying the barrier</p>
+                </div>
+                <div class="exp-mob-note">
+                  <span class="exp-callout-tag">Hyaluronic + Centella</span>
+                  <p>Weightless hydration for South Asian skin</p>
+                </div>
+              </div>
+
+              <div class="exp-mob-order" id="expMobOrder">
+                <div class="exp-mob-order-info">
+                  <strong>Spotless Glow Serum</strong>
+                  <span class="tabular">30 ml &middot; <strong id="expMobPrice">Rs. 1,935</strong></span>
+                </div>
+                <div class="exp-mob-order-btns">
+                  <button type="button" class="btn btn-primary btn-sm" id="expMobAddBtn">Add to Bag</button>
+                  <a href="product.html?slug=spotless-glow-serum" class="btn btn-outline btn-sm">Details</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="exp-treatment-stage" id="expTreatmentStage" aria-hidden="true">
+            <div class="exp-treat-card">
+              <div class="exp-treat-media">
+                <img id="expTreatImg" src="assets/images/clinic-hero.jpg" alt="Signature Hydrafacial at Aesthetic Aura Clinic" loading="lazy">
+                <span class="exp-treat-badge" id="expTreatDuration">45 min</span>
+              </div>
+              <div class="exp-treat-body">
+                <div class="exp-treat-tabs" id="expTreatTabs" role="tablist" aria-label="Featured clinic treatments">
+                  <button type="button" class="exp-treat-tab active" data-treat-idx="0" role="tab" aria-selected="true">HydraFacial</button>
+                  <button type="button" class="exp-treat-tab" data-treat-idx="1" role="tab" aria-selected="false">Q-Switch Laser</button>
+                  <button type="button" class="exp-treat-tab" data-treat-idx="2" role="tab" aria-selected="false">PRP Microneedling</button>
+                </div>
+                <h2 class="exp-treat-title" id="expTreatTitle">Signature Hydrafacial</h2>
+                <p class="exp-treat-desc" id="expTreatDesc">Gentle medical-grade vortex exfoliation, painless extraction, and antioxidant serum infusion with zero downtime.</p>
+                <div class="exp-treat-foot">
+                  <a href="book.html?service=Signature%20Hydrafacial" id="expTreatBookBtn" class="btn btn-primary btn-sm">Book This Treatment</a>
+                  <a href="treatments.html" class="btn btn-outline btn-sm">All Treatments</a>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1917,8 +2146,378 @@
         }
       }
 
+      // ── 1b. Alternate Scroll-Driven Exploded Serum Hero (Toggled in Admin Settings) ──
+      function initExplodedHero() {
+        const heroEl = document.getElementById('expHero');
+        if (!heroEl) return;
+
+        const modeSwitch = document.getElementById('expHeroModeSwitch');
+        const modeThumb = document.getElementById('expModeThumb');
+        const primaryBtn = document.getElementById('expHeroPrimaryBtn');
+        const secondaryBtn = document.getElementById('expHeroSecondaryBtn');
+        const heroLead = document.getElementById('expHeroLead');
+        const treatStage = document.getElementById('expTreatmentStage');
+
+        const capEl = document.getElementById('expCap');
+        const pipetteEl = document.getElementById('expPipette');
+        const bottleEl = document.getElementById('expBottle');
+        const shadowEl = document.getElementById('expShadow');
+        const haloEl = document.getElementById('expHalo');
+        const reassembleRing = document.getElementById('expReassembleRing');
+        const conversionBar = document.getElementById('expConversionBar');
+        const storyFill = document.getElementById('expStoryFill');
+        const scrollCue = document.getElementById('expScrollCue');
+        const chapterBtns = Array.from(heroEl.querySelectorAll('[data-chapter-jump]'));
+        const mobTabs = Array.from(heroEl.querySelectorAll('[data-mob-view]'));
+
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+        const isMobile = window.innerWidth <= 900 || !isFinePointer;
+
+        let heroMode = 'products';
+        let heroScrollTrigger = null;
+        let lastChapter = 0;
+        let pulsedHotspots = false;
+
+        function getSerumProduct() {
+          const all = window.ClinicDB && window.ClinicDB.getProducts ? window.ClinicDB.getProducts(true) : [];
+          return all.find(function (p) { return p.slug === 'spotless-glow-serum'; }) || all[0] || { id: 2, name: 'Spotless Glow Serum', price: 1935, size: '30 ml' };
+        }
+
+        function syncSerumPricing() {
+          const prod = getSerumProduct();
+          const priceStr = window.ClinicDB && window.ClinicDB.formatCurrency ? window.ClinicDB.formatCurrency(prod.price) : 'Rs. 1,935';
+          const convPrice = document.getElementById('expConvPrice');
+          const mobPrice = document.getElementById('expMobPrice');
+          const mobOrderTab = heroEl.querySelector('[data-mob-view="order"]');
+          if (convPrice) convPrice.textContent = priceStr;
+          if (mobPrice) mobPrice.textContent = priceStr;
+          if (mobOrderTab) mobOrderTab.textContent = 'Order · ' + priceStr;
+        }
+        syncSerumPricing();
+        window.addEventListener('aa-db-update', syncSerumPricing);
+
+        function handleAddSerumToBag(btn) {
+          const prod = getSerumProduct();
+          if (window.SiteUI && window.SiteUI.quickAddToCart) {
+            window.SiteUI.quickAddToCart(prod.id, 1, true);
+          } else if (window.ClinicDB && window.ClinicDB.addToCart) {
+            window.ClinicDB.addToCart(prod.id, 1);
+            if (window.SiteUI && window.SiteUI.openCartDrawer) window.SiteUI.openCartDrawer();
+          }
+          if (btn && window.anime && window.anime.animate && !reducedMotion) {
+            window.anime.animate(btn, { scale: [0.94, 1.04, 1], duration: 360, ease: 'outElastic(1, .65)' });
+          }
+        }
+
+        const desktopAddBtn = document.getElementById('expAddToBagBtn');
+        const mobAddBtn = document.getElementById('expMobAddBtn');
+        if (desktopAddBtn) desktopAddBtn.addEventListener('click', function () { handleAddSerumToBag(desktopAddBtn); });
+        if (mobAddBtn) mobAddBtn.addEventListener('click', function () { handleAddSerumToBag(mobAddBtn); });
+
+        function positionModeThumb(instant) {
+          if (!modeSwitch || !modeThumb) return;
+          const activeBtn = modeSwitch.querySelector('.ms-mode-btn.active');
+          if (!activeBtn) return;
+          const x = activeBtn.offsetLeft;
+          const w = activeBtn.offsetWidth;
+          if (!w) return;
+          if (instant || reducedMotion || !window.Motion || !window.Motion.animate) {
+            modeThumb.style.width = w + 'px';
+            modeThumb.style.transform = 'translate3d(' + x + 'px, 0, 0)';
+            return;
+          }
+          window.Motion.animate(modeThumb, { x: x, width: w }, { type: 'spring', stiffness: 460, damping: 34, mass: 0.8 });
+        }
+
+        const treatmentItems = [
+          {
+            title: 'Signature Hydrafacial',
+            duration: '45 min',
+            desc: 'Gentle medical-grade vortex exfoliation, painless extraction, and antioxidant serum infusion with zero downtime.',
+            img: 'assets/images/clinic-hero.jpg',
+            href: 'book.html?service=Signature%20Hydrafacial',
+          },
+          {
+            title: 'Q-Switch Laser Toning',
+            duration: '35 min',
+            desc: 'Calibrated 1064nm laser toning designed specifically to fade pigmentation and sun spots safely on South Asian skin.',
+            img: 'assets/images/clinic-suite.jpg',
+            href: 'book.html?service=Q-Switch%20Laser%20Toning',
+          },
+          {
+            title: 'PRP Face with Microneedling',
+            duration: '60 min',
+            desc: 'Autologous platelet-rich plasma paired with precision microneedling to rebuild collagen and soften acne scars.',
+            img: 'assets/images/clinic-care.jpg',
+            href: 'book.html?service=PRP%20Face%20with%20Microneedling',
+          },
+        ];
+
+        const treatTabsWrap = document.getElementById('expTreatTabs');
+        if (treatTabsWrap) {
+          treatTabsWrap.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('.exp-treat-tab');
+            if (!btn) return;
+            const idx = Number(btn.dataset.treatIdx || 0);
+            const item = treatmentItems[idx] || treatmentItems[0];
+            treatTabsWrap.querySelectorAll('.exp-treat-tab').forEach(function (b, i) {
+              const act = i === idx;
+              b.classList.toggle('active', act);
+              b.setAttribute('aria-selected', act ? 'true' : 'false');
+            });
+            const img = document.getElementById('expTreatImg');
+            const dur = document.getElementById('expTreatDuration');
+            const title = document.getElementById('expTreatTitle');
+            const desc = document.getElementById('expTreatDesc');
+            const book = document.getElementById('expTreatBookBtn');
+            if (img) { img.src = item.img; img.alt = item.title; }
+            if (dur) dur.textContent = item.duration;
+            if (title) title.textContent = item.title;
+            if (desc) desc.textContent = item.desc;
+            if (book) book.href = item.href;
+          });
+        }
+
+        function setHeroMode(nextMode) {
+          if (nextMode === heroMode) return;
+          heroMode = nextMode === 'treatments' ? 'treatments' : 'products';
+          heroEl.dataset.mode = heroMode;
+          if (treatStage) treatStage.setAttribute('aria-hidden', heroMode === 'treatments' ? 'false' : 'true');
+
+          if (modeSwitch) {
+            modeSwitch.querySelectorAll('.ms-mode-btn').forEach(function (b) {
+              const act = b.dataset.mode === heroMode;
+              b.classList.toggle('active', act);
+              b.setAttribute('aria-selected', act ? 'true' : 'false');
+            });
+            positionModeThumb(false);
+          }
+
+          if (heroMode === 'products') {
+            if (primaryBtn) { primaryBtn.textContent = 'Shop Skincare'; primaryBtn.href = 'shop.html'; }
+            if (secondaryBtn) { secondaryBtn.textContent = 'View Product'; secondaryBtn.href = 'product.html?slug=spotless-glow-serum'; }
+            if (heroLead) heroLead.innerHTML = '<strong>Spotless Glow Serum</strong> &mdash; 10% Niacinamide, 1% Zinc PCA &amp; Hyaluronic Acid formulated for calm, even-toned South Asian skin.';
+            if (heroScrollTrigger) {
+              heroScrollTrigger.enable(false);
+              if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+            }
+          } else {
+            if (primaryBtn) { primaryBtn.textContent = 'Book Appointment'; primaryBtn.href = 'book.html'; }
+            if (secondaryBtn) { secondaryBtn.textContent = 'Explore Treatments'; secondaryBtn.href = 'treatments.html'; }
+            if (heroLead) heroLead.innerHTML = '<strong>Doctor-Led Dermatology</strong> &mdash; Evidence-based facials, Q-Switch laser toning, and PRP skin restoration in Wah Cantt.';
+            if (heroScrollTrigger) {
+              heroScrollTrigger.disable(true);
+              if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+            }
+          }
+        }
+
+        if (modeSwitch) {
+          modeSwitch.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('.ms-mode-btn');
+            if (!btn) return;
+            setHeroMode(btn.dataset.mode);
+          });
+          positionModeThumb(true);
+          modeSwitch.classList.add('is-ready');
+          setTimeout(function () { positionModeThumb(true); }, 140);
+          window.addEventListener('resize', function () { positionModeThumb(true); }, { passive: true });
+        }
+
+        mobTabs.forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            const view = tab.dataset.mobView || 'assembled';
+            heroEl.dataset.mobState = view;
+            mobTabs.forEach(function (t) {
+              const act = t === tab;
+              t.classList.toggle('active', act);
+              t.setAttribute('aria-selected', act ? 'true' : 'false');
+            });
+            if (window.anime && window.anime.animate && !reducedMotion) {
+              window.anime.animate(tab, { scale: [0.95, 1], duration: 260, ease: 'out(3)' });
+            }
+          });
+        });
+
+        if (reducedMotion || isMobile || typeof window.gsap === 'undefined' || typeof window.ScrollTrigger === 'undefined') {
+          return;
+        }
+
+        const gsap = window.gsap;
+        const ScrollTrigger = window.ScrollTrigger;
+        gsap.registerPlugin(ScrollTrigger);
+
+        const leaderPaths = [
+          document.getElementById('expLine1'),
+          document.getElementById('expLine2'),
+          document.getElementById('expLine3'),
+        ];
+        const leaderDots = [
+          document.getElementById('expDot1'),
+          document.getElementById('expDot2'),
+          document.getElementById('expDot3'),
+        ];
+        const callouts = [
+          document.getElementById('expCallout1'),
+          document.getElementById('expCallout2'),
+          document.getElementById('expCallout3'),
+        ];
+
+        leaderPaths.forEach(function (p) {
+          if (!p || !p.getTotalLength) return;
+          const len = Math.ceil(p.getTotalLength());
+          p.style.strokeDasharray = String(len);
+          p.style.strokeDashoffset = String(len);
+          gsap.set(p, { opacity: 0 });
+        });
+        leaderDots.forEach(function (d) {
+          if (d) gsap.set(d, { opacity: 0, scale: 0.4 });
+        });
+
+        const dropSpecs = [
+          { el: heroEl.querySelector('.exp-drop-1'), x: -124, y: -118, s: 1.05 },
+          { el: heroEl.querySelector('.exp-drop-2'), x: 112,  y: -142, s: 0.95 },
+          { el: heroEl.querySelector('.exp-drop-3'), x: -148, y: 66,   s: 1.0 },
+          { el: heroEl.querySelector('.exp-drop-4'), x: 132,  y: -26,  s: 0.9 },
+          { el: heroEl.querySelector('.exp-drop-5'), x: 146,  y: 122,  s: 1.05 },
+          { el: heroEl.querySelector('.exp-drop-6'), x: -86,  y: -178, s: 0.85 },
+        ];
+        dropSpecs.forEach(function (ds) {
+          if (ds.el) gsap.set(ds.el, { x: 0, y: 0, scale: 0.3, opacity: 0, force3D: true });
+        });
+
+        function updateChapterUI(progress) {
+          const ch = progress < 0.22 ? 0 : (progress < 0.74 ? 1 : 2);
+          if (storyFill) {
+            const fillRatio = Math.max(0.06, Math.min(1, progress));
+            storyFill.style.transform = 'scaleX(' + fillRatio.toFixed(4) + ')';
+          }
+          if (scrollCue) {
+            scrollCue.style.opacity = progress > 0.08 ? '0' : '1';
+          }
+          if (conversionBar) {
+            conversionBar.classList.toggle('is-interactive', progress >= 0.82);
+          }
+          if (ch !== lastChapter) {
+            lastChapter = ch;
+            heroEl.dataset.chapter = String(ch);
+            chapterBtns.forEach(function (b, idx) {
+              b.classList.toggle('is-active', idx === ch);
+            });
+            if (ch === 1 && !pulsedHotspots && window.anime && window.anime.animate) {
+              pulsedHotspots = true;
+              const validDots = leaderDots.filter(Boolean);
+              if (validDots.length) {
+                window.anime.animate(validDots, {
+                  scale: [1, 1.55, 1],
+                  duration: 540,
+                  delay: window.anime.stagger ? window.anime.stagger(80) : 0,
+                  ease: 'outElastic(1, .65)',
+                });
+              }
+            }
+          }
+        }
+
+        const tl = gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: {
+            trigger: heroEl,
+            start: 'top top',
+            end: '+=225%',
+            pin: true,
+            scrub: true,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate: function (self) {
+              updateChapterUI(self.progress);
+            },
+          },
+        });
+        heroScrollTrigger = tl.scrollTrigger;
+
+        tl.to(haloEl, { scale: 1.18, opacity: 0.96, duration: 0.36, ease: 'power1.inOut' }, 0.08)
+          .to(capEl, { yPercent: -40, rotation: -3.2, duration: 0.40, ease: 'power2.inOut', force3D: true }, 0.10)
+          .to(pipetteEl, { yPercent: -24, opacity: 1, duration: 0.38, ease: 'power2.out', force3D: true }, 0.14)
+          .to(bottleEl, { yPercent: 18, duration: 0.40, ease: 'power2.inOut', force3D: true }, 0.10)
+          .to(shadowEl, { y: 40, scaleX: 1.18, opacity: 0.46, duration: 0.40, ease: 'power2.inOut' }, 0.10);
+
+        dropSpecs.forEach(function (ds, i) {
+          if (!ds.el) return;
+          tl.to(ds.el, {
+            x: ds.x,
+            y: ds.y,
+            scale: ds.s,
+            opacity: 0.86,
+            duration: 0.34,
+            ease: 'power2.out',
+            force3D: true,
+          }, 0.16 + i * 0.02);
+        });
+
+        [0, 1, 2].forEach(function (idx) {
+          const startAt = 0.28 + idx * 0.075;
+          if (leaderDots[idx]) {
+            tl.to(leaderDots[idx], { opacity: 1, scale: 1, duration: 0.08, ease: 'back.out(2)' }, startAt);
+          }
+          if (leaderPaths[idx]) {
+            tl.to(leaderPaths[idx], { opacity: 0.9, strokeDashoffset: 0, duration: 0.14, ease: 'power2.out' }, startAt + 0.02);
+          }
+          if (callouts[idx]) {
+            tl.to(callouts[idx], { opacity: 1, y: 0, duration: 0.14, ease: 'power3.out', force3D: true }, startAt + 0.06);
+          }
+        });
+
+        callouts.forEach(function (c, idx) {
+          if (c) tl.to(c, { opacity: 0, y: -10, duration: 0.12, ease: 'power2.in' }, 0.70 + idx * 0.015);
+        });
+        leaderPaths.forEach(function (p) {
+          if (p) tl.to(p, { opacity: 0, duration: 0.10 }, 0.70);
+        });
+        leaderDots.forEach(function (d) {
+          if (d) tl.to(d, { opacity: 0, scale: 0.4, duration: 0.10 }, 0.70);
+        });
+        dropSpecs.forEach(function (ds) {
+          if (ds.el) tl.to(ds.el, { x: 0, y: 0, scale: 0.25, opacity: 0, duration: 0.22, ease: 'power2.in' }, 0.72);
+        });
+
+        tl.to(capEl, { yPercent: 0, rotation: 0, duration: 0.22, ease: 'power3.inOut', force3D: true }, 0.74)
+          .to(pipetteEl, { yPercent: 18, opacity: 0, duration: 0.18, ease: 'power2.in', force3D: true }, 0.74)
+          .to(bottleEl, { yPercent: 0, duration: 0.22, ease: 'power3.inOut', force3D: true }, 0.74)
+          .to(shadowEl, { y: 0, scaleX: 1, opacity: 1, duration: 0.22, ease: 'power3.inOut' }, 0.74)
+          .to(haloEl, { scale: 1.04, opacity: 1, duration: 0.22 }, 0.74)
+          .fromTo(reassembleRing, { scale: 0.74, opacity: 0 }, { scale: 1.04, opacity: 0.72, duration: 0.14, ease: 'power2.out' }, 0.84)
+          .to(reassembleRing, { scale: 1.12, opacity: 0.22, duration: 0.10, ease: 'power1.out' }, 0.94)
+          .to(conversionBar, { opacity: 1, y: 0, duration: 0.16, ease: 'power3.out', force3D: true }, 0.84);
+
+        chapterBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (!heroScrollTrigger) return;
+            const ch = Number(btn.dataset.chapterJump || 0);
+            const targetProgress = ch === 0 ? 0.0 : (ch === 1 ? 0.58 : 0.98);
+            const targetY = heroScrollTrigger.start + (heroScrollTrigger.end - heroScrollTrigger.start) * targetProgress;
+            if (window.smoothScrollTo) {
+              window.smoothScrollTo(targetY, 900);
+            } else {
+              window.scrollTo({ top: targetY, behavior: 'smooth' });
+            }
+          });
+        });
+
+        updateChapterUI(0);
+      }
+
       document.addEventListener('DOMContentLoaded', function () {
-        initClinicHero();
+        const activeHeroStyle = (window.ClinicDB && window.ClinicDB.getSettings && window.ClinicDB.getSettings().hero_style === 'exploded')
+          ? 'exploded'
+          : 'classic';
+        document.documentElement.dataset.heroStyle = activeHeroStyle;
+        if (activeHeroStyle === 'exploded') {
+          initExplodedHero();
+        } else {
+          initClinicHero();
+        }
         initSkinCompareSlider();
         initFaqAccordion();
         initReviewsCarousel();

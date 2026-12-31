@@ -4108,8 +4108,38 @@
   function renderSettings() {
     const s = DB.getSettings();
     const hasActionPass = Boolean((s.action_password || '').trim());
+    const heroStyle = s.hero_style === 'exploded' ? 'exploded' : 'classic';
 
     return `
+      <div class="panel" style="margin-bottom:20px;">
+        <div class="panel-header" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h2 class="panel-title">Homepage Hero Style</h2>
+            <span class="badge ${heroStyle === 'exploded' ? 'badge-gold' : 'badge-info'}">${heroStyle === 'exploded' ? 'Animated Exploded Hero' : 'Current Hero (Default)'}</span>
+          </div>
+          <a href="../index.html" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">Preview Homepage &#8599;</a>
+        </div>
+        <div class="panel-body">
+          <p class="cell-sub" style="margin:0 0 14px;">Choose which hero banner visitors see at the top of the homepage. Switching applies immediately.</p>
+          <div class="hero-style-grid" role="radiogroup" aria-label="Homepage hero style">
+            <button type="button" class="hero-style-card ${heroStyle === 'classic' ? 'active' : ''}" role="radio" aria-checked="${heroStyle === 'classic' ? 'true' : 'false'}" onclick="AAAdmin.setHeroStyle('classic')">
+              <div class="hero-style-card-top">
+                <strong>Current Hero (Default)</strong>
+                <span class="hero-style-pill">${heroStyle === 'classic' ? 'Active' : 'Select'}</span>
+              </div>
+              <p>Classic Products &amp; Treatments panel-wipe showcase with quick slide navigation.</p>
+            </button>
+            <button type="button" class="hero-style-card ${heroStyle === 'exploded' ? 'active' : ''}" role="radio" aria-checked="${heroStyle === 'exploded' ? 'true' : 'false'}" onclick="AAAdmin.setHeroStyle('exploded')">
+              <div class="hero-style-card-top">
+                <strong>Animated Exploded Hero</strong>
+                <span class="hero-style-pill">${heroStyle === 'exploded' ? 'Active' : 'Select'}</span>
+              </div>
+              <p>Scroll-driven Spotless Glow Serum breakdown with floating ingredient notes and quick order bar.</p>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div class="split-2">
         <div class="panel">
           <div class="panel-header"><h2 class="panel-title">Delivery, Checkout &amp; Booking Settings</h2></div>
@@ -4811,6 +4841,20 @@
           render();
         });
       });
+    },
+
+    setHeroStyle: function (style) {
+      const next = style === 'exploded' ? 'exploded' : 'classic';
+      const cur = (DB.getSettings().hero_style === 'exploded') ? 'exploded' : 'classic';
+      if (next === cur) return;
+      DB.updateSettings({ hero_style: next });
+      toast(
+        next === 'exploded'
+          ? 'Homepage hero switched to Animated Exploded Hero'
+          : 'Homepage hero switched to Current Hero (Default)',
+        'success'
+      );
+      render();
     },
 
     saveClinicProfile: function (ev) {
