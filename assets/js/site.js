@@ -104,7 +104,7 @@
           const href = a.getAttribute('href') || '';
           return Boolean(origin.destHref && (href === origin.destHref || href.endsWith('/' + origin.destHref)));
         });
-        const card = matchLink && matchLink.closest('.product-card, .treatment-card, .bento-featured, .blog-card, .blog-featured-card, .specialty-card, .home-cat-card');
+        const card = matchLink && matchLink.closest('.product-card, .treatment-card, .bento-featured, .blog-card, .blog-featured-card, .specialty-card, .home-cat-card, .exp-conversion-bar, .exp-mob-order');
         if (!card) return;
         card.classList.remove('aa-card-return-pulse');
         void card.offsetWidth;
@@ -268,8 +268,8 @@
         const destFile = (dest.pathname.split('/').pop() || '').toLowerCase();
         const isGrowDest = destFile === 'product.html' || destFile === 'book.html' || destFile === 'blog-post.html' || destFile === 'treatments.html' || destFile === 'shop.html';
         const growCard = isGrowDest
-          ? (link.closest('.product-card, .treatment-card, .bento-featured, .blog-card, .blog-featured-card, .specialty-card, .home-cat-card') ||
-             ((link.classList.contains('ms-hero-circle') || link.classList.contains('ms-piece-pill')) ? link : null))
+          ? (link.closest('.product-card, .treatment-card, .bento-featured, .blog-card, .blog-featured-card, .specialty-card, .home-cat-card, .exp-conversion-bar, .exp-mob-order') ||
+             ((link.classList.contains('ms-hero-circle') || link.classList.contains('ms-piece-pill') || (destFile === 'product.html' && (link.id === 'expHeroSecondaryBtn' || link.id === 'msHeroSecondaryBtn'))) ? link : null))
           : null;
 
         if (growCard && !reducedMotion) {

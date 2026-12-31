@@ -286,6 +286,9 @@ html[data-nav-dir="grow-out"]::view-transition-new(root) {
   box-shadow: 0 24px 52px -18px rgba(15, 32, 60, 0.28), 0 0 0 1.5px rgba(200, 157, 70, 0.55) !important;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease !important;
 }
+.exp-conversion-bar.aa-card-launching {
+  transform: translate3d(-50%, -2px, 0) scale(1.022) !important;
+}
 
 @keyframes aaSwapOutForward {
   0% {
