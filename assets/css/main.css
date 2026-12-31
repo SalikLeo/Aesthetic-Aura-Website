@@ -7411,6 +7411,56 @@ html.drawer-scroll-locked .floating-cart-btn {
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+.home-cats-left {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.home-cats-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 32, 60, 0.14);
+  box-shadow: 0 6px 16px -12px rgba(15, 32, 60, 0.22);
+}
+.home-cats-tab {
+  border: none;
+  background: transparent;
+  padding: 6px 15px;
+  border-radius: 999px;
+  font-family: var(--font-btn);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.24s var(--ease-out), color 0.24s var(--ease-out), transform 0.16s var(--ease-out);
+}
+.home-cats-tab:hover:not(.active) {
+  color: var(--ink-navy);
+}
+.home-cats-tab.active {
+  background: linear-gradient(135deg, #162E54 0%, #0F203C 100%);
+  color: #FAF8F5;
+  box-shadow: 0 6px 14px -8px rgba(15, 32, 60, 0.45);
+}
+.home-cats-tab:active {
+  transform: scale(0.96);
+}
+.home-cats-grid.is-swapping .home-cat-card {
+  animation: homeCatSwapIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes homeCatSwapIn {
+  0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.985); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 .home-cats-title {
   font-family: var(--font-display);
@@ -7487,6 +7537,16 @@ html.drawer-scroll-locked .floating-cart-btn {
   }
   .home-cats-head {
     margin-bottom: 14px;
+    gap: 10px;
+  }
+  .home-cats-left {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .home-cats-tab {
+    padding: 5px 11px;
+    font-size: 10px;
   }
   .home-cats-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));

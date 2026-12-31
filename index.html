@@ -374,12 +374,18 @@
       </div>
     </section>
 
-    <!-- ═══ 1b. SHOP BY PRODUCT CATEGORY (SIMPLE & CLEAN) ═══════════ -->
-    <section class="home-categories-band" id="home-categories" aria-label="Product Categories">
+    <!-- ═══ 1b. SHOP BY CATEGORY (PRODUCTS / TREATMENTS TOGGLE) ══════ -->
+    <section class="home-categories-band" id="home-categories" aria-label="Browse Categories">
       <div class="site-container">
         <div class="home-cats-head">
-          <h2 class="home-cats-title">Shop by Category</h2>
-          <a href="shop.html" class="btn btn-outline btn-sm">View All Products</a>
+          <div class="home-cats-left">
+            <h2 class="home-cats-title" id="homeCatsTitle">Shop by Category</h2>
+            <div class="home-cats-toggle" id="homeCatsToggle" role="tablist" aria-label="Category type">
+              <button type="button" class="home-cats-tab active" data-cat-mode="products" role="tab" aria-selected="true">Products</button>
+              <button type="button" class="home-cats-tab" data-cat-mode="treatments" role="tab" aria-selected="false">Treatments</button>
+            </div>
+          </div>
+          <a href="shop.html" class="btn btn-outline btn-sm" id="homeCatsViewAll">View All Products</a>
         </div>
         <div class="home-cats-grid" id="homeCategoriesGrid"></div>
       </div>
@@ -1430,6 +1436,18 @@
       }
 
       function renderBentoTreatments() {
+        const catToggleEl = document.getElementById('homeCatsToggle');
+        if (catToggleEl) {
+          catToggleEl.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('.home-cats-tab');
+            if (!btn) return;
+            const mode = btn.dataset.catMode === 'treatments' ? 'treatments' : 'products';
+            if (mode === activeHomeCatMode) return;
+            activeHomeCatMode = mode;
+            renderHomeCategories();
+          });
+        }
+
         const filtersEl = document.getElementById('homeBentoFilters');
         const bentoEl = document.getElementById('homeTreatmentsBento');
         if (!filtersEl || !bentoEl || !window.ClinicDB) return;
@@ -1500,46 +1518,92 @@
         if (window.SiteUI && window.SiteUI.initLuxuryMotion) window.SiteUI.initLuxuryMotion();
       }
 
-      // ── 3a. Simple Product Categories Strip (directly after hero) ──
+      // ── 3a. Categories Strip with Products / Treatments Toggle (directly after hero) ──
+      let activeHomeCatMode = 'products';
+
       function renderHomeCategories() {
         const grid = document.getElementById('homeCategoriesGrid');
-        if (!grid || !window.ClinicDB || !window.ClinicDB.getProducts) return;
+        const titleEl = document.getElementById('homeCatsTitle');
+        const viewAllEl = document.getElementById('homeCatsViewAll');
+        const toggleEl = document.getElementById('homeCatsToggle');
+        if (!grid || !window.ClinicDB) return;
         const esc = window.ClinicDB.escapeHtml;
-        const products = window.ClinicDB.getProducts(true);
+
+        if (toggleEl) {
+          toggleEl.querySelectorAll('.home-cats-tab').forEach(function (btn) {
+            const act = btn.dataset.catMode === activeHomeCatMode;
+            btn.classList.toggle('active', act);
+            btn.setAttribute('aria-selected', act ? 'true' : 'false');
+          });
+        }
+
+        const isTreatments = activeHomeCatMode === 'treatments';
+        if (titleEl) titleEl.textContent = isTreatments ? 'Browse by Treatment' : 'Shop by Category';
+        if (viewAllEl) {
+          viewAllEl.textContent = isTreatments ? 'View All Treatments' : 'View All Products';
+          viewAllEl.setAttribute('href', isTreatments ? 'treatments.html' : 'shop.html');
+        }
 
         const order = [];
         const map = {};
-        products.forEach(function (p) {
-          const cat = String(p.category || 'Skincare').trim();
-          if (!map[cat]) {
-            const gallery = Array.isArray(p.images) && p.images.length ? p.images : [];
-            map[cat] = {
-              name: cat,
-              count: 0,
-              image: p.image || gallery[0] || 'assets/images/shop/prod-flatlay.jpg',
-            };
-            order.push(cat);
-          }
-          map[cat].count += 1;
-        });
+
+        if (isTreatments && window.ClinicDB.getServices) {
+          const services = window.ClinicDB.getServices(true);
+          services.forEach(function (s) {
+            const dept = String(s.department || 'Clinical Care').trim();
+            if (!map[dept]) {
+              map[dept] = {
+                name: dept,
+                count: 0,
+                image: s.image || getBentoImageForDept(dept),
+              };
+              order.push(dept);
+            }
+            map[dept].count += 1;
+          });
+        } else if (window.ClinicDB.getProducts) {
+          const products = window.ClinicDB.getProducts(true);
+          products.forEach(function (p) {
+            const cat = String(p.category || 'Skincare').trim();
+            if (!map[cat]) {
+              const gallery = Array.isArray(p.images) && p.images.length ? p.images : [];
+              map[cat] = {
+                name: cat,
+                count: 0,
+                image: p.image || gallery[0] || 'assets/images/shop/prod-flatlay.jpg',
+              };
+              order.push(cat);
+            }
+            map[cat].count += 1;
+          });
+        }
 
         order.sort(function (a, b) {
           return map[b].count - map[a].count;
         });
 
+        grid.classList.remove('is-swapping');
         grid.innerHTML = order.map(function (cat) {
           const item = map[cat];
-          const href = `shop.html?category=${encodeURIComponent(item.name)}`;
+          const href = isTreatments
+            ? `treatments.html?dept=${encodeURIComponent(item.name)}`
+            : `shop.html?category=${encodeURIComponent(item.name)}`;
+          const unit = isTreatments
+            ? (item.count === 1 ? 'treatment' : 'treatments')
+            : (item.count === 1 ? 'product' : 'products');
           return `
             <a href="${href}" class="home-cat-card">
               <div class="home-cat-media">
                 <img src="${esc(item.image)}" alt="${esc(item.name)}" loading="lazy" width="320" height="320">
               </div>
               <span class="home-cat-name">${esc(item.name)}</span>
-              <span class="home-cat-count tabular">${item.count} ${item.count === 1 ? 'product' : 'products'}</span>
+              <span class="home-cat-count tabular">${item.count} ${unit}</span>
             </a>
           `;
         }).join('');
+        // Trigger subtle GPU fade-in when switching modes
+        void grid.offsetWidth;
+        grid.classList.add('is-swapping');
       }
 
       // ── 3b. Featured Skincare Shop Showcase (4 compact products in one row on home) ──
@@ -2497,6 +2561,18 @@
         initReviewsCarousel();
         initClinicMapSection();
         renderAllDynamic();
+
+        const catToggleEl = document.getElementById('homeCatsToggle');
+        if (catToggleEl) {
+          catToggleEl.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('.home-cats-tab');
+            if (!btn) return;
+            const mode = btn.dataset.catMode === 'treatments' ? 'treatments' : 'products';
+            if (mode === activeHomeCatMode) return;
+            activeHomeCatMode = mode;
+            renderHomeCategories();
+          });
+        }
 
         const filtersEl = document.getElementById('homeBentoFilters');
         if (filtersEl) {
