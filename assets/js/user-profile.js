@@ -239,7 +239,7 @@
 
         <div class="aa-profile-tabs" role="tablist">
           <button type="button" class="aa-ptab active" data-ptab="profile" role="tab">Profile</button>
-          <button type="button" class="aa-ptab" data-ptab="orders" role="tab">Orders &amp; Visits</button>
+          <button type="button" class="aa-ptab" data-ptab="orders" role="tab">History</button>
           <button type="button" class="aa-ptab" data-ptab="reviews" role="tab">Reviews</button>
         </div>
 
@@ -541,7 +541,7 @@
         <div class="aa-review-done-box">
           <span class="aa-submitted-tag">&#10003; Clinic Review Submitted</span>
           <p style="margin:8px 0 0; font-size:13px; color:var(--ink-body); line-height:1.5;">
-            Thanks for sharing your clinic feedback. To review a product order, open <strong>Orders &amp; Visits</strong> and click <strong>Write Review</strong> next to your order.
+            Thanks for sharing your clinic feedback. To review a product order, open <strong>History</strong> and click <strong>Write Review</strong> next to your order.
           </p>
         </div>
       `;
