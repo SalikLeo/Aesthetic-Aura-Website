@@ -45,6 +45,7 @@
 
     let activeLink = nav.querySelector('.nav-link.active') || null;
     let hideTimer = null;
+    let isHovering = false;
 
     function moveGlide(target, instant) {
       if (!target) {
@@ -75,24 +76,45 @@
       );
     }
 
-    // Position cleanly under current active link after fonts/layout settle
-    requestAnimationFrame(function () {
+    function syncActiveGlide() {
+      if (isHovering) return;
       activeLink = nav.querySelector('.nav-link.active') || null;
       moveGlide(activeLink, true);
-    });
+    }
+
+    // Position cleanly under current active link after fonts, load, and any header resize/shrink
+    requestAnimationFrame(syncActiveGlide);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        requestAnimationFrame(syncActiveGlide);
+      });
+    }
+    window.addEventListener('load', function () {
+      requestAnimationFrame(syncActiveGlide);
+    }, { once: true });
+
+    if (typeof window.ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(function () {
+        syncActiveGlide();
+      });
+      ro.observe(nav);
+    }
 
     links.forEach(function (link) {
       link.addEventListener('mouseenter', function () {
+        isHovering = true;
         clearTimeout(hideTimer);
         moveGlide(link, false);
       });
       link.addEventListener('focus', function () {
+        isHovering = true;
         clearTimeout(hideTimer);
         moveGlide(link, false);
       });
     });
 
     nav.addEventListener('mouseleave', function () {
+      isHovering = false;
       clearTimeout(hideTimer);
       hideTimer = setTimeout(function () {
         activeLink = nav.querySelector('.nav-link.active') || null;
@@ -100,10 +122,7 @@
       }, 60);
     });
 
-    window.addEventListener('resize', function () {
-      activeLink = nav.querySelector('.nav-link.active') || null;
-      moveGlide(activeLink, true);
-    }, { passive: true });
+    window.addEventListener('resize', syncActiveGlide, { passive: true });
   }
 
   // ── 2. Motion 15.0.4 — Alive Mobile Nav Drawer & Cart Drawer Choreography ─
