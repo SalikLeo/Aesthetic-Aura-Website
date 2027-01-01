@@ -9382,13 +9382,30 @@ html[data-hero-style="exploded"] #msHero {
   align-items: baseline;
   gap: 7px;
   flex-wrap: wrap;
-  font-family: var(--font-body);
-  font-size: 18px;
-  font-weight: 800;
+  font-family: var(--font-btn);
+  font-size: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-navy);
-  letter-spacing: -0.02em;
+  letter-spacing: 0.01em;
   line-height: 1.15;
   margin: 0;
+}
+.product-price,
+.pdp-price,
+.exp-conv-price,
+.bento-featured-price {
+  font-family: var(--font-btn);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.treatment-old-price,
+.product-compare-price,
+.pdp-compare-price {
+  font-family: var(--font-btn);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
 }
 .treatment-old-price {
   font-size: 13px;
