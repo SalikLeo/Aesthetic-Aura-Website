@@ -6048,11 +6048,7 @@ html[data-hero-bg="hide"] .ms-bg-stage {
   }
   .shop-page-banner p {
     font-size: 13px;
-    line-height: 1.45;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    line-height: 1.48;
   }
   .shop-catalog-section {
     padding: 16px 0 52px;
