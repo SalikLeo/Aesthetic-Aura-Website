@@ -1286,12 +1286,29 @@ html.drawer-scroll-locked .floating-cart-btn {
   background: linear-gradient(125deg, #F6F1E7 0%, #DFD0B5 54%, #BFA47A 100%);
 }
 
+/* Shared Studio Portrait Layer Behind Both Hero Gradients (~25% visibility through gradient) */
+.hero-bg-portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
 /* Curtain Wipe Layers */
 .ms-bg-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
+}
+
+.ms-bg-base {
+  opacity: 0.75;
 }
 
 .ms-bg-wipe {
@@ -1309,13 +1326,13 @@ html.drawer-scroll-locked .floating-cart-btn {
 }
 
 @keyframes msCurtainNext {
-  0% { opacity: 1; clip-path: inset(0 0 0 100%); }
-  100% { opacity: 1; clip-path: inset(0 0 0 0); }
+  0% { opacity: 0.75; clip-path: inset(0 0 0 100%); }
+  100% { opacity: 0.75; clip-path: inset(0 0 0 0); }
 }
 
 @keyframes msCurtainPrev {
-  0% { opacity: 1; clip-path: inset(0 100% 0 0); }
-  100% { opacity: 1; clip-path: inset(0 0 0 0); }
+  0% { opacity: 0.75; clip-path: inset(0 100% 0 0); }
+  100% { opacity: 0.75; clip-path: inset(0 0 0 0); }
 }
 
 /* Tactile Paper Grain Overlay (MotionSites finish) */
@@ -8437,7 +8454,8 @@ html[data-hero-style="exploded"] #msHero {
 .exp-bg-canvas {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
+  opacity: 0.74;
   pointer-events: none;
   overflow: hidden;
   background:
