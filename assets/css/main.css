@@ -6186,7 +6186,10 @@ html[data-hero-bg="hide"] .ms-bg-stage {
     flex: 1;
   }
   .product-short-desc {
-    display: none;
+    display: -webkit-box;
+    font-size: 11.5px;
+    line-height: 1.38;
+    margin-bottom: 2px;
   }
   .product-price-row {
     padding-top: 6px;
