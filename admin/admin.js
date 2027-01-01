@@ -4267,9 +4267,40 @@
     };
 
     const fn = views[state.view] || renderDashboard;
+
+    // Preserve active search/input focus & caret across full workspace re-renders
+    const activeEl = document.activeElement;
+    let focusSnap = null;
+    if (activeEl && ws.contains(activeEl) && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) {
+      const selector = activeEl.id
+        ? '#' + CSS.escape(activeEl.id)
+        : (activeEl.name
+          ? `${activeEl.tagName.toLowerCase()}[name="${activeEl.name.replace(/"/g, '\\"')}"]`
+          : (activeEl.placeholder
+            ? `${activeEl.tagName.toLowerCase()}[placeholder="${activeEl.placeholder.replace(/"/g, '\\"')}"]`
+            : null));
+      focusSnap = {
+        selector: selector,
+        index: selector ? Array.from(ws.querySelectorAll(selector)).indexOf(activeEl) : -1,
+        start: typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null,
+        end: typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : null,
+      };
+    }
+
     ws.innerHTML = fn();
     injectTableRowNumbers(ws);
     enhanceSearchableSelects(ws);
+
+    if (focusSnap && focusSnap.selector) {
+      const candidates = ws.querySelectorAll(focusSnap.selector);
+      const restored = candidates[focusSnap.index >= 0 ? focusSnap.index : 0];
+      if (restored && typeof restored.focus === 'function') {
+        restored.focus({ preventScroll: true });
+        if (focusSnap.start !== null && typeof restored.setSelectionRange === 'function') {
+          try { restored.setSelectionRange(focusSnap.start, focusSnap.end); } catch (e) {}
+        }
+      }
+    }
   }
 
   // Automatically add a crisp "#" numbering column to every data table in Admin

@@ -1484,6 +1484,7 @@
         // If a category has fewer than 5 items, fill cleanly without awkward empty spaces
         const subCards = rest.length ? rest : all.filter(function (s) { return s.id !== lead.id; }).slice(0, 4);
 
+        const leadPrice = (Number(lead.cost) > 0 && window.ClinicDB.formatCurrency) ? window.ClinicDB.formatCurrency(lead.cost) : '';
         bentoEl.innerHTML = `
           <article class="bento-featured">
             <img src="${esc(lead.image || getBentoImageForDept(lead.department))}" alt="${esc(lead.name)}" loading="lazy" width="760" height="900">
@@ -1493,6 +1494,7 @@
                 <span>${esc(lead.department || 'Dermatology')}</span>
                 <span>&middot;</span>
                 <span class="tabular">${esc(lead.duration || '45 min')}</span>
+                ${leadPrice ? `<span>&middot;</span><strong class="bento-featured-price tabular">${esc(leadPrice)}</strong>` : ''}
               </div>
               <h3>${esc(lead.name)}</h3>
               <p>${esc(lead.description || 'Personalized skin treatment guided by Dr. Maryum Qazi.')}</p>
@@ -1503,6 +1505,7 @@
           <div class="bento-subgrid">
             ${subCards.map(function (s) {
               const sImg = s.image || getBentoImageForDept(s.department);
+              const sPrice = (Number(s.cost) > 0 && window.ClinicDB.formatCurrency) ? window.ClinicDB.formatCurrency(s.cost) : 'Consultation';
               return `
                 <article class="treatment-card has-media">
                   <a href="book.html?service=${encodeURIComponent(s.name)}" class="treatment-card-media" aria-label="${esc(s.name)}">
@@ -1515,6 +1518,7 @@
                     </div>
                     <h3 class="treatment-name">${esc(s.name)}</h3>
                     <p class="treatment-desc">${esc(s.description || 'Personalized skin treatment guided by Dr. Maryum Qazi.')}</p>
+                    <div class="treatment-price tabular">${esc(sPrice)}</div>
                     <a href="book.html?service=${encodeURIComponent(s.name)}" class="treatment-link">
                       <span>Book Appointment</span>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>

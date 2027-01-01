@@ -9359,6 +9359,27 @@ html[data-hero-style="exploded"] #msHero {
   }
 }
 
+/* Treatment Card Pricing */
+.treatment-price {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-navy);
+  letter-spacing: -0.01em;
+  margin: 2px 0 8px;
+}
+.bento-featured-price {
+  color: #F3D998;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+@media (max-width: 600px) {
+  .treatment-price {
+    font-size: 13px;
+    margin: 2px 0 6px;
+  }
+}
+
 /* Reduced Motion Accessibility: clean static assembled + visible callouts, zero pinning */
 @media (prefers-reduced-motion: reduce) {
   .exp-assembly,
