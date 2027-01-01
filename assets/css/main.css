@@ -9359,21 +9359,39 @@ html[data-hero-style="exploded"] #msHero {
   }
 }
 
-/* Treatment Card Pricing */
+/* Treatment Card Pricing & Inline Book Now Footer */
+.treatment-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+}
+.treatment-card-footer .treatment-link {
+  margin-top: 0;
+  width: auto;
+  flex-shrink: 0;
+  padding: 9px 14px;
+  gap: 6px;
+  white-space: nowrap;
+}
 .treatment-price {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
   font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 800;
   color: var(--ink-navy);
-  letter-spacing: -0.01em;
-  margin: 2px 0 8px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0;
 }
 .treatment-old-price {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink-muted);
   text-decoration: line-through;
@@ -9390,9 +9408,17 @@ html[data-hero-style="exploded"] #msHero {
   text-decoration: line-through;
 }
 @media (max-width: 600px) {
+  .treatment-card-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .treatment-card-footer .treatment-link {
+    width: 100%;
+    padding: 7px 10px;
+  }
   .treatment-price {
-    font-size: 13px;
-    margin: 2px 0 6px;
+    font-size: 14.5px;
   }
 }
 
