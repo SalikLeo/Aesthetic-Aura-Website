@@ -99,6 +99,7 @@
         gridEl.innerHTML = filtered.map(function (s) {
           const img = s.image || 'assets/images/clinic-care.jpg';
           const priceStr = (Number(s.cost) > 0 && window.ClinicDB.formatCurrency) ? window.ClinicDB.formatCurrency(s.cost) : 'Consultation';
+          const oldPriceStr = (Number(s.old_cost) > Number(s.cost) && window.ClinicDB.formatCurrency) ? window.ClinicDB.formatCurrency(s.old_cost) : '';
           return `
             <article class="treatment-card has-media">
               <a href="book.html?service=${encodeURIComponent(s.name)}" class="treatment-card-media" aria-label="${esc(s.name)}">
@@ -111,7 +112,7 @@
                 </div>
                 <h2 class="treatment-name">${esc(s.name)}</h2>
                 <p class="treatment-desc">${esc(s.description || 'Doctor-guided treatment tailored to your skin.')}</p>
-                <div class="treatment-price tabular">${esc(priceStr)}</div>
+                <div class="treatment-price tabular"><span>${esc(priceStr)}</span>${oldPriceStr ? `<span class="treatment-old-price">${esc(oldPriceStr)}</span>` : ''}</div>
                 <a href="book.html?service=${encodeURIComponent(s.name)}" class="treatment-link">
                   <span>Book This Treatment</span>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>

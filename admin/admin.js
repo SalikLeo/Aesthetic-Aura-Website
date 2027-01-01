@@ -2546,6 +2546,7 @@
             </select>
           </div>
           <div class="field"><label>Clinic Fee (Rs.) *</label><input name="cost" type="number" min="0" class="input tabular" placeholder="0" value="${s && Number(s.cost || 0) > 0 ? s.cost : ''}" required></div>
+          <div class="field"><label>Old Price (Rs.)</label><input name="old_cost" type="number" min="0" class="input tabular" placeholder="Optional" value="${s && Number(s.old_cost || 0) > 0 ? s.old_cost : ''}"></div>
           <div class="field"><label>Session Duration</label><input name="duration" class="input" placeholder="e.g. 45 min" value="${esc(s ? (s.duration || '') : '')}"></div>
           <div class="field" style="justify-content:flex-end;">
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-top:8px;">
@@ -2576,6 +2577,7 @@
       name: fd.get('name'),
       department: fd.get('department'),
       cost: Number(fd.get('cost') || 0),
+      old_cost: Math.max(0, Number(fd.get('old_cost') || 0)),
       duration: fd.get('duration') || '45 min',
       description: fd.get('description'),
       showOnWeb: f.querySelector('[name="showOnWeb"]').checked,

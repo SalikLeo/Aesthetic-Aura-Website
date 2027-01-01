@@ -2013,6 +2013,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
           state.services[idx] = Object.assign({}, state.services[idx], data, {
             id: Number(data.id),
             cost: Number(data.cost || 0),
+            old_cost: Math.max(0, Number(data.old_cost || 0)),
           });
           saveState(state);
           return state.services[idx];
@@ -2023,6 +2024,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
         name: String(data.name || '').trim(),
         department: String(data.department || 'Clinical Dermatology').trim(),
         cost: Number(data.cost || 0),
+        old_cost: Math.max(0, Number(data.old_cost || 0)),
         duration: String(data.duration || '45 min').trim(),
         image: String(data.image || 'assets/images/clinic-care.jpg').trim(),
         description: String(data.description || '').trim(),

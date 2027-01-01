@@ -9361,6 +9361,10 @@ html[data-hero-style="exploded"] #msHero {
 
 /* Treatment Card Pricing */
 .treatment-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
   font-family: var(--font-body);
   font-size: 15px;
   font-weight: 700;
@@ -9368,10 +9372,22 @@ html[data-hero-style="exploded"] #msHero {
   letter-spacing: -0.01em;
   margin: 2px 0 8px;
 }
+.treatment-old-price {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  text-decoration: line-through;
+  opacity: 0.78;
+}
 .bento-featured-price {
   color: #F3D998;
   font-weight: 700;
   letter-spacing: 0.02em;
+}
+.bento-featured-old-price {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 12px;
+  text-decoration: line-through;
 }
 @media (max-width: 600px) {
   .treatment-price {
