@@ -1476,7 +1476,18 @@ a {
 
 /* ── Print Styles ── */
 @media print {
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
   .sidebar, .topbar, .reminder-banner, .toast-stack, .no-print {
+    display: none !important;
+  }
+  body:has(.modal-backdrop.open) .admin-shell,
+  body:has(.modal-backdrop.open) .main-col {
+    display: none !important;
+  }
+  .modal-backdrop:not(.open) {
     display: none !important;
   }
   .main-col {
@@ -1484,16 +1495,32 @@ a {
   }
   body {
     background: #FFFFFF !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
-  .modal-backdrop {
+  .modal-backdrop.open {
     position: static !important;
     background: #FFFFFF !important;
     padding: 0 !important;
     display: block !important;
   }
   .modal-box {
-    max-width: none !important;
+    max-width: 80mm !important;
+    width: 80mm !important;
     max-height: none !important;
+    margin: 0 auto !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .modal-body {
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .thermal-receipt {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 auto !important;
     border: none !important;
     box-shadow: none !important;
   }

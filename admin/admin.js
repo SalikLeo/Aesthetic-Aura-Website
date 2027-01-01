@@ -3546,6 +3546,158 @@
     }
   }
 
+  function openThermalReport() {
+    const period = state.repPeriod;
+    const invoices = DB.getInvoices().filter(function (i) {
+      return DB.matchesPeriod(i.date, period, state.repCustom);
+    });
+    const paidOrders = (DB.getOrders ? DB.getOrders() : []).filter(function (o) {
+      return o.status !== 'cancelled' && DB.matchesPeriod(o.date, period, state.repCustom);
+    });
+    const expenses = DB.getExpenses().filter(function (e) {
+      return DB.matchesPeriod(e.date, period, state.repCustom);
+    });
+
+    const shopNet = paidOrders.reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
+    const grossSales = invoices.reduce(function (s, i) { return s + Number(i.subtotal || i.total || 0); }, 0) + shopNet;
+    const totalDiscounts = invoices.reduce(function (s, i) { return s + Number(i.item_discount || 0) + Number(i.discount || 0); }, 0);
+    const netSales = invoices.reduce(function (s, i) { return s + Number(i.total || 0); }, 0) + shopNet;
+    const totalExpenses = expenses.reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
+    const netProfit = netSales - totalExpenses;
+
+    const cashTotal = invoices.reduce(function (s, i) { return s + Number(i.cash_amount || 0); }, 0) +
+      paidOrders.filter(function (o) { return o.payment_method !== 'Online'; }).reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
+    const onlineTotal = invoices.reduce(function (s, i) { return s + Number(i.online_amount || 0); }, 0) +
+      paidOrders.filter(function (o) { return o.payment_method === 'Online'; }).reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
+
+    const servAgg = {};
+    const prodAgg = {};
+    let docCount = 0, docNet = 0, servNet = 0, prodNet = 0;
+
+    invoices.forEach(function (inv) {
+      (inv.items || []).forEach(function (it) {
+        const net = Math.max(0, (it.price * it.quantity) - Number(it.discount || 0));
+        if (it.type === 'service') {
+          servNet += net;
+          if (!servAgg[it.name]) servAgg[it.name] = { qty: 0, net: 0 };
+          servAgg[it.name].qty += Number(it.quantity || 1);
+          servAgg[it.name].net += net;
+        } else if (it.type === 'product') {
+          prodNet += net;
+          if (!prodAgg[it.name]) prodAgg[it.name] = { qty: 0, net: 0 };
+          prodAgg[it.name].qty += Number(it.quantity || 1);
+          prodAgg[it.name].net += net;
+        } else if (it.type === 'doctor') {
+          docCount += Number(it.quantity || 1);
+          docNet += net;
+        }
+      });
+    });
+
+    paidOrders.forEach(function (ord) {
+      (ord.items || []).forEach(function (it) {
+        const net = Number(it.price || 0) * Number(it.quantity || 1);
+        prodNet += net;
+        if (!prodAgg[it.name]) prodAgg[it.name] = { qty: 0, net: 0 };
+        prodAgg[it.name].qty += Number(it.quantity || 1);
+        prodAgg[it.name].net += net;
+      });
+    });
+
+    const servRows = Object.entries(servAgg).sort(function (a, b) { return b[1].net - a[1].net; });
+    const prodRows = Object.entries(prodAgg).sort(function (a, b) { return b[1].net - a[1].net; });
+    const periodLabel = period === 'Custom'
+      ? `${fmtDate(state.repCustom.start)} to ${fmtDate(state.repCustom.end)}`
+      : `${period} Report`;
+    const printedAt = fmtDateTime(DB.todayISO(), '', new Date().toISOString());
+    const rs = function (n) { return 'Rs. ' + Math.round(Number(n || 0)).toLocaleString('en-PK'); };
+
+    const html = `
+      <div class="thermal-receipt">
+        <div class="tr-brand">
+          <div class="tr-brand-name">AESTHETIC AURA</div>
+          <div class="tr-brand-sub">by Dr. Maryum Qazi</div>
+          <div class="tr-brand-tag">Advance Skin &amp; Laser Clinic</div>
+        </div>
+
+        <div class="tr-meta">
+          <div class="tr-row"><span class="tr-row-label">Report</span><span class="tr-row-val" style="text-transform:uppercase;">${esc(periodLabel)}</span></div>
+          <div class="tr-row"><span class="tr-row-label">Printed</span><span class="tr-row-val tabular">${esc(printedAt)}</span></div>
+          <div class="tr-row"><span class="tr-row-label">Bills / Orders</span><span class="tr-row-val tabular">${invoices.length} / ${paidOrders.length}</span></div>
+        </div>
+
+        <div class="tr-section-label">--- Revenue Summary ---</div>
+        <div class="tr-summary-box" style="margin-top:0; border-top:none; padding-top:2px;">
+          <div class="tr-sum-row"><span>Gross Sales</span><span class="tabular">${rs(grossSales)}</span></div>
+          <div class="tr-sum-row with-border"><span>Discounts</span><span class="tabular">- ${rs(totalDiscounts)}</span></div>
+          <div class="tr-sum-row with-border"><span><strong>Net Revenue</strong></span><span class="tabular"><strong>${rs(netSales)}</strong></span></div>
+          <div class="tr-sum-row with-border"><span>Treatments Rev.</span><span class="tabular">${rs(servNet)}</span></div>
+          <div class="tr-sum-row"><span>Products Rev.</span><span class="tabular">${rs(prodNet)}</span></div>
+          <div class="tr-sum-row"><span>Doctor Visits (${docCount})</span><span class="tabular">${rs(docNet)}</span></div>
+          <div class="tr-mixed-split" style="margin-top:6px;">
+            <div class="tr-row" style="margin-bottom:1px;"><span>Cash Collected:</span><span class="tabular">${rs(cashTotal)}</span></div>
+            <div class="tr-row" style="margin-bottom:0;"><span>Online Collected:</span><span class="tabular">${rs(onlineTotal)}</span></div>
+          </div>
+        </div>
+
+        ${servRows.length ? `
+          <div class="tr-section-label">--- Treatments Breakdown ---</div>
+          <table class="tr-table">
+            <thead>
+              <tr>
+                <th style="width:58%; text-align:left;">Treatment</th>
+                <th style="width:14%; text-align:center;">Qty</th>
+                <th style="width:28%; text-align:right;">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${servRows.map(function (entry) {
+                return `<tr><td style="text-align:left;">${esc(entry[0])}</td><td class="tabular" style="text-align:center;">${entry[1].qty}</td><td class="tabular" style="text-align:right;">${rs(entry[1].net)}</td></tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        ` : ''}
+
+        ${prodRows.length ? `
+          <div class="tr-section-label">--- Products Breakdown ---</div>
+          <table class="tr-table">
+            <thead>
+              <tr>
+                <th style="width:58%; text-align:left;">Product</th>
+                <th style="width:14%; text-align:center;">Qty</th>
+                <th style="width:28%; text-align:right;">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${prodRows.map(function (entry) {
+                return `<tr><td style="text-align:left;">${esc(entry[0])}</td><td class="tabular" style="text-align:center;">${entry[1].qty}</td><td class="tabular" style="text-align:right;">${rs(entry[1].net)}</td></tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        ` : ''}
+
+        <div class="tr-summary-box">
+          <div class="tr-sum-row"><span>Total Expenses (${expenses.length})</span><span class="tabular">- ${rs(totalExpenses)}</span></div>
+          <div class="tr-total-line"><span>NET PROFIT</span><span class="tabular">${rs(netProfit)}</span></div>
+        </div>
+
+        <div class="tr-footer">
+          <div class="tr-footer-contact">
+            Contact: 0300-0140566<br>
+            City Center Plaza, New City Phase 2, Wah
+          </div>
+          <strong>Clinic Financial Summary</strong>
+          <div class="tr-footer-soft">Software by PrimeSoft - 0309-5369472</div>
+        </div>
+      </div>
+    `;
+
+    openModal(`80mm Report · ${periodLabel}`, html, `
+      <button type="button" class="btn btn-secondary" onclick="AAAdmin.closeModal()">Close</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">Print 80mm Report</button>
+    `);
+  }
+
   // =========================================================================
   // 11. FINANCIAL REPORTS VIEW
   // =========================================================================
@@ -3625,7 +3777,7 @@
         </div>
         <div class="toolbar-group">
           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleFigures()">${state.showFigures ? 'Hide Figures' : 'Show Figures'}</button>
-          <button type="button" class="btn btn-primary btn-xs" onclick="window.print()">Print Report</button>
+          <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.openThermalReport()">Print 80mm Report</button>
         </div>
       </div>
 
@@ -4583,6 +4735,7 @@
     },
     submitInvoice: submitInvoice,
     openThermalReceipt: openThermalReceipt,
+    openThermalReport: openThermalReport,
     deleteInvoice: function (id) {
       const inv = DB.getInvoices().find(function (i) { return Number(i.id) === Number(id); });
       confirmAction({
