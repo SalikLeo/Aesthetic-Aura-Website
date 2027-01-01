@@ -4311,6 +4311,7 @@ html[data-hero-bg="hide"] .ms-bg-stage {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 22%;
 }
 .journey-steps {
   display: flex;
