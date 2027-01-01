@@ -49,11 +49,7 @@
 
     function moveGlide(target, instant) {
       if (!target) {
-        if (window.Motion && window.Motion.animate) {
-          window.Motion.animate(glide, { opacity: 0 }, { duration: 0.2 });
-        } else {
-          glide.style.opacity = '0';
-        }
+        glide.style.opacity = '0';
         return;
       }
       const navRect = nav.getBoundingClientRect();
@@ -62,18 +58,19 @@
       const width = linkRect.width;
       if (width <= 0) return;
 
-      if (instant || !window.Motion || !window.Motion.animate) {
+      if (instant) {
+        glide.style.transition = 'none';
         glide.style.transform = `translate3d(${left.toFixed(1)}px, 0, 0)`;
         glide.style.width = `${width.toFixed(1)}px`;
         glide.style.opacity = '1';
+        void glide.offsetWidth;
+        glide.style.transition = '';
         return;
       }
 
-      window.Motion.animate(
-        glide,
-        { x: left, width: width, opacity: 1 },
-        { type: 'spring', stiffness: 460, damping: 34, mass: 0.8 }
-      );
+      glide.style.transform = `translate3d(${left.toFixed(1)}px, 0, 0)`;
+      glide.style.width = `${width.toFixed(1)}px`;
+      glide.style.opacity = '1';
     }
 
     function syncActiveGlide() {
