@@ -1345,12 +1345,20 @@
         }
       }
 
+      let matchedValue = 'Dermatology Consultation';
       serviceSelect.innerHTML = simpleOptions.map(function (o, idx) {
         const isMatch = preselected && (o.value.toLowerCase() === preselected.toLowerCase() || o.label.toLowerCase() === preselected.toLowerCase());
+        if (isMatch) matchedValue = o.value;
         const sel = isMatch || (!preselected && idx === 0) ? 'selected' : '';
         return `<option value="${esc(o.value)}" ${sel}>${esc(o.label)}</option>`;
       }).join('');
-      if (!preselected) serviceSelect.value = 'Dermatology Consultation';
+      serviceSelect.value = matchedValue;
+      // Guard against browser form-state restoration overriding ?service= param
+      requestAnimationFrame(function () {
+        if (preselected && serviceSelect.value !== matchedValue) {
+          serviceSelect.value = matchedValue;
+        }
+      });
     }
 
     if (doctorSelect) {
