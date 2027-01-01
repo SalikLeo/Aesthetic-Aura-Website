@@ -4469,6 +4469,21 @@
     invSetSilent: function (k, v) { state.invoiceDraft[k] = v; },
     invAddItem: function (type, refId) {
       const id = Number(refId);
+      const existing = state.invoiceDraft.items.find(function (it) {
+        return it.type === type && Number(it.ref_id) === id;
+      });
+      if (existing) {
+        if (type === 'product') {
+          const p = DB.getProducts().find(function (x) { return Number(x.id) === id; });
+          if (p && Number(existing.quantity || 1) >= Number(p.stock || 0)) {
+            toast(`Only ${p.stock} in stock for ${p.name}`, 'warning');
+            return;
+          }
+        }
+        existing.quantity = Number(existing.quantity || 1) + 1;
+        renderInvoiceModal();
+        return;
+      }
       if (type === 'doctor') {
         const d = DB.getDoctors().find(function (x) { return Number(x.id) === id; });
         if (d) state.invoiceDraft.items.push({ type: 'doctor', ref_id: d.id, name: `${d.name} (Consultation)`, quantity: 1, price: Number(d.visit_fee || 0), discount: 0 });
