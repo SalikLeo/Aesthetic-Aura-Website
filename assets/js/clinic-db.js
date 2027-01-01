@@ -152,6 +152,7 @@
       booking_enabled: true,
       booking_notice: '',
       hero_style: 'exploded',
+      hero_bg_image: true,
     };
   }
 

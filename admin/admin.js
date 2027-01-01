@@ -4109,6 +4109,7 @@
     const s = DB.getSettings();
     const hasActionPass = Boolean((s.action_password || '').trim());
     const heroStyle = s.hero_style === 'classic' ? 'classic' : 'exploded';
+    const heroBgVisible = s.hero_bg_image !== false;
 
     return `
       <div class="panel" style="margin-bottom:20px;">
@@ -4117,7 +4118,7 @@
             <h2 class="panel-title">Homepage Hero Style</h2>
             <span class="badge ${heroStyle === 'exploded' ? 'badge-gold' : 'badge-info'}">${heroStyle === 'exploded' ? 'Animated Exploded Hero (Default)' : 'Classic Panel Hero'}</span>
           </div>
-          <a href="../index.html?hero=${heroStyle}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">Preview Homepage &#8599;</a>
+          <a href="../index.html?hero=${heroStyle}&herobg=${heroBgVisible ? 'show' : 'hide'}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">Preview Homepage &#8599;</a>
         </div>
         <div class="panel-body">
           <p class="cell-sub" style="margin:0 0 14px;">Choose which hero banner visitors see on desktop, tablet, and mobile. Animated Exploded Hero is now the default for all new devices. Note: changes made here currently save in this browser only — connect Supabase cloud sync below to push admin toggles to other devices automatically.</p>
@@ -4135,6 +4136,15 @@
                 <span class="hero-style-pill">${heroStyle === 'classic' ? 'Active' : 'Select'}</span>
               </div>
               <p>Products &amp; Treatments panel-wipe showcase with quick slide navigation.</p>
+            </button>
+          </div>
+          <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <div>
+              <strong style="display:block; font-size:13.5px; color:var(--ink-navy);">Hero Background Image</strong>
+              <span class="cell-sub">${heroBgVisible ? 'Studio portrait is currently visible behind the hero gradient.' : 'Portrait is hidden — showing pure gradient background only.'}</span>
+            </div>
+            <button type="button" class="btn ${heroBgVisible ? 'btn-secondary' : 'btn-primary'} btn-sm" onclick="AAAdmin.toggleHeroBgImage()">
+              ${heroBgVisible ? 'Hide Hero Image (Gradient Only)' : 'Show Hero Image'}
             </button>
           </div>
         </div>
@@ -4852,6 +4862,19 @@
         next === 'exploded'
           ? 'Homepage hero switched to Animated Exploded Hero (Default)'
           : 'Homepage hero switched to Classic Panel Hero',
+        'success'
+      );
+      render();
+    },
+
+    toggleHeroBgImage: function () {
+      const cur = DB.getSettings().hero_bg_image !== false;
+      const next = !cur;
+      DB.updateSettings({ hero_bg_image: next });
+      toast(
+        next
+          ? 'Hero background image enabled'
+          : 'Hero background image hidden (gradient only)',
         'success'
       );
       render();

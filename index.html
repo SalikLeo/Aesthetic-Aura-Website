@@ -20,13 +20,19 @@
         window.scrollTo(0, 0);
       }
       var _aaHeroParam = new URLSearchParams(window.location.search).get('hero');
+      var _aaHeroBgParam = new URLSearchParams(window.location.search).get('herobg');
       var _aaHeroDb = JSON.parse(localStorage.getItem('aa_clinic_db_v1') || 'null');
       var _aaHeroResolved = (_aaHeroParam === 'exploded' || _aaHeroParam === 'classic')
         ? _aaHeroParam
         : ((_aaHeroDb && _aaHeroDb.settings && _aaHeroDb.settings.hero_style === 'classic') ? 'classic' : 'exploded');
+      var _aaHeroBgResolved = (_aaHeroBgParam === 'show' || _aaHeroBgParam === 'hide')
+        ? _aaHeroBgParam
+        : ((_aaHeroDb && _aaHeroDb.settings && _aaHeroDb.settings.hero_bg_image === false) ? 'hide' : 'show');
       document.documentElement.dataset.heroStyle = _aaHeroResolved;
+      document.documentElement.dataset.heroBg = _aaHeroBgResolved;
     } catch (e) {
       document.documentElement.dataset.heroStyle = 'exploded';
+      document.documentElement.dataset.heroBg = 'show';
     }
   </script>
 </head>
@@ -2345,7 +2351,7 @@
               shadowEl.style.transform = `translate3d(-50%, ${(22 * eased).toFixed(1)}px, 0) scaleX(${(1 + 0.16 * eased).toFixed(3)})`;
               shadowEl.style.opacity = (1 - 0.44 * eased).toFixed(3);
             }
-            if (bgCanvas) {
+            if (bgCanvas && document.documentElement.dataset.heroBg !== 'hide') {
               bgCanvas.style.opacity = (0.74 - 0.56 * eased).toFixed(3);
             }
             mobDrops.forEach(function (d) {
@@ -2390,8 +2396,9 @@
         gsap.registerPlugin(ScrollTrigger);
 
         // Lock clean Chapter 01 resting state before ScrollTrigger pin creation
+        const hasHeroBgImage = document.documentElement.dataset.heroBg !== 'hide';
         if (focusVeil) gsap.set(focusVeil, { opacity: 0 });
-        if (bgCanvas) gsap.set(bgCanvas, { opacity: 0.74 });
+        if (bgCanvas) gsap.set(bgCanvas, { opacity: hasHeroBgImage ? 0.74 : 1 });
         if (copyEl) gsap.set(copyEl, { opacity: 1, scale: 1, y: 0 });
         if (productStage) gsap.set(productStage, { x: 0, scale: 1 });
 
@@ -2495,7 +2502,7 @@
         heroScrollTrigger = tl.scrollTrigger;
 
         // Chapter 02 Entrance: Reveal full background portrait with subtle depth blur + glide product to center
-        if (bgCanvas) {
+        if (bgCanvas && hasHeroBgImage) {
           tl.to(bgCanvas, { opacity: 0, duration: 0.20, ease: 'power2.out' }, 0.05);
         }
         if (focusVeil) {
@@ -2569,7 +2576,7 @@
         if (productStage) {
           tl.to(productStage, { x: 0, scale: 1, duration: 0.22, ease: 'power3.inOut', force3D: true }, 0.73);
         }
-        if (bgCanvas) {
+        if (bgCanvas && hasHeroBgImage) {
           tl.to(bgCanvas, { opacity: 0.74, duration: 0.20, ease: 'power2.inOut' }, 0.74);
         }
         if (focusVeil) {

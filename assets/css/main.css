@@ -1299,6 +1299,17 @@ html.drawer-scroll-locked .floating-cart-btn {
   z-index: 0;
 }
 
+/* Admin Toggle: Hide Hero Portrait & Restore Pure Gradient */
+html[data-hero-bg="hide"] .hero-bg-portrait {
+  display: none !important;
+}
+html[data-hero-bg="hide"] .exp-bg-canvas {
+  opacity: 1 !important;
+}
+html[data-hero-bg="hide"] .ms-bg-base {
+  opacity: 1;
+}
+
 /* Curtain Wipe Layers */
 .ms-bg-layer {
   position: absolute;
