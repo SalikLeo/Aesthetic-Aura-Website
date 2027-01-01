@@ -3703,7 +3703,7 @@ html[data-hero-bg="hide"] .ms-bg-stage {
     max-width: 145px;
   }
   .product-card-actions {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr auto;
   }
 }
 
@@ -5644,7 +5644,7 @@ html[data-hero-bg="hide"] .ms-bg-stage {
 .product-card-actions {
   margin-top: 6px;
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr auto;
   gap: 6px;
 }
 .product-card-actions .btn-sm {
@@ -6202,9 +6202,6 @@ html[data-hero-bg="hide"] .ms-bg-stage {
     grid-template-columns: 1fr 36px;
     gap: 6px;
     margin-top: 6px;
-  }
-  .product-card-actions > :first-child {
-    grid-column: 1 / -1;
   }
   .product-card-actions .btn-sm {
     min-height: 36px;
