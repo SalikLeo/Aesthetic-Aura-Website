@@ -1299,6 +1299,11 @@ html.drawer-scroll-locked .floating-cart-btn {
   z-index: 0;
 }
 
+/* Hide overlapping product bg photo in classic hero while studio portrait is active */
+html:not([data-hero-bg="hide"]) .ms-bg-photo-wrap {
+  display: none !important;
+}
+
 /* Admin Toggle: Hide Hero Portrait & Restore Pure Gradient */
 html[data-hero-bg="hide"] .hero-bg-portrait {
   display: none !important;
