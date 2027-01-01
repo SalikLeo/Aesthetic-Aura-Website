@@ -1311,20 +1311,23 @@ html[data-hero-bg="hide"] .hero-bg-portrait {
 html[data-hero-bg="hide"] .exp-bg-canvas {
   opacity: 1 !important;
 }
-html[data-hero-bg="hide"] .ms-bg-base {
+html[data-hero-bg="hide"] .ms-bg-stage {
   opacity: 1;
 }
 
-/* Curtain Wipe Layers */
-.ms-bg-layer {
+/* Curtain Wipe Layers (grouped inside .ms-bg-stage for uniform 0.75 opacity over portrait) */
+.ms-bg-stage {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 1;
+  opacity: 0.75;
 }
 
-.ms-bg-base {
-  opacity: 0.75;
+.ms-bg-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .ms-bg-wipe {
@@ -1342,13 +1345,13 @@ html[data-hero-bg="hide"] .ms-bg-base {
 }
 
 @keyframes msCurtainNext {
-  0% { opacity: 0.75; clip-path: inset(0 0 0 100%); }
-  100% { opacity: 0.75; clip-path: inset(0 0 0 0); }
+  0% { opacity: 1; clip-path: inset(0 0 0 100%); }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); }
 }
 
 @keyframes msCurtainPrev {
-  0% { opacity: 0.75; clip-path: inset(0 100% 0 0); }
-  100% { opacity: 0.75; clip-path: inset(0 0 0 0); }
+  0% { opacity: 1; clip-path: inset(0 100% 0 0); }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); }
 }
 
 /* Tactile Paper Grain Overlay (MotionSites finish) */

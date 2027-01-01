@@ -44,9 +44,11 @@
     <section class="ms-hero" id="msHero" data-slide="0">
       <!-- Subtle Studio Portrait Behind Gradient -->
       <img class="hero-bg-portrait" src="assets/images/hero-bg-portrait.webp" alt="" aria-hidden="true" loading="eager" decoding="async">
-      <!-- Curtain Wipe Gradient Layers -->
-      <div class="ms-bg-layer ms-bg-base" id="msBgBase" aria-hidden="true"></div>
-      <div class="ms-bg-layer ms-bg-wipe" id="msBgWipe" aria-hidden="true"></div>
+      <!-- Curtain Wipe Gradient Layers (composited as one group so portrait opacity never dips during wipe) -->
+      <div class="ms-bg-stage" aria-hidden="true">
+        <div class="ms-bg-layer ms-bg-base" id="msBgBase"></div>
+        <div class="ms-bg-layer ms-bg-wipe" id="msBgWipe"></div>
+      </div>
 
       <!-- Subtle Paper Grain Texture -->
       <div class="ms-grain-overlay" aria-hidden="true"></div>
