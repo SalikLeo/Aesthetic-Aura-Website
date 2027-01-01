@@ -52,24 +52,22 @@
         glide.style.opacity = '0';
         return;
       }
-      const navRect = nav.getBoundingClientRect();
-      const linkRect = target.getBoundingClientRect();
-      const left = linkRect.left - navRect.left;
-      const width = linkRect.width;
+      const left = target.offsetLeft;
+      const width = target.offsetWidth;
       if (width <= 0) return;
 
       if (instant) {
         glide.style.transition = 'none';
-        glide.style.transform = `translate3d(${left.toFixed(1)}px, 0, 0)`;
-        glide.style.width = `${width.toFixed(1)}px`;
+        glide.style.transform = `translate3d(${left}px, 0, 0)`;
+        glide.style.width = `${width}px`;
         glide.style.opacity = '1';
         void glide.offsetWidth;
         glide.style.transition = '';
         return;
       }
 
-      glide.style.transform = `translate3d(${left.toFixed(1)}px, 0, 0)`;
-      glide.style.width = `${width.toFixed(1)}px`;
+      glide.style.transform = `translate3d(${left}px, 0, 0)`;
+      glide.style.width = `${width}px`;
       glide.style.opacity = '1';
     }
 
@@ -79,7 +77,7 @@
       moveGlide(activeLink, true);
     }
 
-    // Position cleanly under current active link after fonts, load, and any header resize/shrink
+    // Position cleanly under current active link after fonts, load, and any header resize/gap transition
     requestAnimationFrame(syncActiveGlide);
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () {
@@ -89,6 +87,9 @@
     window.addEventListener('load', function () {
       requestAnimationFrame(syncActiveGlide);
     }, { once: true });
+    nav.addEventListener('transitionend', function (ev) {
+      if (ev.target === nav) syncActiveGlide();
+    });
 
     if (typeof window.ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(function () {
