@@ -2732,7 +2732,6 @@
                       </td>
                       <td style="text-align:right;">
                         <div class="actions-cell">
-                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.quickRestock(${p.id})">+10</button>
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openProductModal(${p.id})">Edit</button>
                           <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteProduct(${p.id})">&times;</button>
                         </div>

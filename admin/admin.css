@@ -534,10 +534,16 @@ a {
   color: var(--ink-primary);
   border-color: var(--border-strong);
 }
+.btn-icon.danger {
+  background: linear-gradient(135deg, #FEF2F2 0%, #FEE2E2 100%);
+  color: #DC2626;
+  border-color: rgba(220, 38, 38, 0.32);
+}
 .btn-icon.danger:hover {
-  background: var(--danger-bg);
-  color: var(--danger);
-  border-color: #FECACA;
+  background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
+  color: #FFFFFF;
+  border-color: #B91C1C;
+  box-shadow: 0 6px 14px -8px rgba(185, 28, 28, 0.45);
 }
 
 /* WhatsApp Visit Reminder Action Button */
