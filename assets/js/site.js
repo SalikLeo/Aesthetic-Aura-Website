@@ -505,7 +505,7 @@
 
             <div class="mobile-drawer-footer">
               <a href="book.html" class="btn btn-primary btn-block">Book Appointment</a>
-              <a href="https://wa.me/${esc(cfg.whatsapp)}" target="_blank" rel="noopener" class="btn btn-outline btn-block md-wa-btn">${waSvg}<span>WhatsApp ${esc(cfg.phone)}</span></a>
+              <a href="https://wa.me/${esc(cfg.whatsapp)}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-block md-wa-btn">${waSvg}<span>WhatsApp ${esc(cfg.phone)}</span></a>
               <div class="mobile-drawer-meta">Mon &ndash; Sat &middot; 11:00 AM &ndash; 8:00 PM &middot; Wah Cantt</div>
             </div>
           </div>
@@ -1459,7 +1459,7 @@
               <div class="confirm-row"><span>Location</span><strong>${esc(settings.shortAddress)}</strong></div>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:10px;">
-              <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-primary">Confirm via WhatsApp</a>
+              <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-whatsapp">Confirm via WhatsApp</a>
               <button type="button" class="btn btn-outline" id="bookAnotherBtn_${esc(config.formId)}">Book Another Visit</button>
             </div>
           </div>
