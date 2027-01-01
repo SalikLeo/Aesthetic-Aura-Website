@@ -713,6 +713,11 @@ a {
   gap: 8px;
   flex-wrap: wrap;
 }
+.toolbar-group > input[type="search"],
+.toolbar-group > .input[type="search"] {
+  min-width: 245px;
+  width: 255px;
+}
 
 .segmented {
   display: inline-flex;

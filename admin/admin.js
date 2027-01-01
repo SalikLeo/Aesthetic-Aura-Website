@@ -2454,7 +2454,15 @@
 
     const totalRev = Object.values(revMap).reduce(function (a, b) { return a + b; }, 0);
     const totalCount = Object.values(usageMap).reduce(function (a, b) { return a + b; }, 0);
-    const servCats = ['All'].concat(DB.getCategories ? DB.getCategories('service') : []);
+    const servCatCounts = {};
+    services.forEach(function (s) {
+      const k = s.department || 'Clinical Dermatology';
+      servCatCounts[k] = (servCatCounts[k] || 0) + 1;
+    });
+    const rawServCats = (DB.getCategories ? DB.getCategories('service') : []).slice();
+    Object.keys(servCatCounts).forEach(function (k) { if (!rawServCats.includes(k)) rawServCats.push(k); });
+    rawServCats.sort(function (a, b) { return (servCatCounts[b] || 0) - (servCatCounts[a] || 0) || a.localeCompare(b); });
+    const servCats = ['All'].concat(rawServCats);
 
     return `
       <div class="kpi-grid kpi-grid-3">
@@ -2468,7 +2476,8 @@
           <input type="search" class="input" placeholder="Search services..." value="${esc(state.servSearch)}" oninput="AAAdmin.setSimpleFilter('servSearch', this.value)">
           <select class="select" onchange="AAAdmin.setSimpleFilter('servDept', this.value)">
             ${servCats.map(function (c) {
-              return `<option value="${esc(c)}" ${state.servDept === c ? 'selected' : ''}>${esc(c === 'All' ? 'All Categories' : c)}</option>`;
+              const label = c === 'All' ? `All Categories (${services.length})` : `${c} (${servCatCounts[c] || 0})`;
+              return `<option value="${esc(c)}" ${state.servDept === c ? 'selected' : ''}>${esc(label)}</option>`;
             }).join('')}
           </select>
           <select class="select" onchange="AAAdmin.setSimpleFilter('servPrice', this.value)">
@@ -2611,6 +2620,16 @@
     products.forEach(function (p) {
       if (p.category && !categories.includes(p.category)) categories.push(p.category);
     });
+    const prodCatCounts = {};
+    products.forEach(function (p) {
+      const k = p.category || 'Skincare';
+      prodCatCounts[k] = (prodCatCounts[k] || 0) + 1;
+    });
+    const sortedProdCats = ['All'].concat(
+      categories.filter(function (c) { return c !== 'All'; }).sort(function (a, b) {
+        return (prodCatCounts[b] || 0) - (prodCatCounts[a] || 0) || a.localeCompare(b);
+      })
+    );
 
     const filtered = products.filter(function (p) {
       if (state.prodCat !== 'All' && (p.category || 'Skincare') !== state.prodCat) return false;
@@ -2658,8 +2677,9 @@
         <div class="toolbar-group">
           <input type="search" class="input" placeholder="Search product, category..." value="${esc(state.prodSearch)}" oninput="AAAdmin.setSimpleFilter('prodSearch', this.value)">
           <select class="select" onchange="AAAdmin.setSimpleFilter('prodCat', this.value)">
-            ${categories.map(function (c) {
-              return `<option value="${esc(c)}" ${state.prodCat === c ? 'selected' : ''}>${esc(c === 'All' ? 'All Categories' : c)}</option>`;
+            ${sortedProdCats.map(function (c) {
+              const label = c === 'All' ? `All Categories (${products.length})` : `${c} (${prodCatCounts[c] || 0})`;
+              return `<option value="${esc(c)}" ${state.prodCat === c ? 'selected' : ''}>${esc(label)}</option>`;
             }).join('')}
           </select>
           <select class="select" onchange="AAAdmin.setSimpleFilter('prodStock', this.value)">
@@ -2677,7 +2697,6 @@
           </select>
         </div>
         <div class="toolbar-group">
-          <a href="../shop.html" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">View Public Shop &nearr;</a>
           <button type="button" class="btn btn-secondary" onclick="AAAdmin.openCategoriesModal('product')">Categories</button>
           <button type="button" class="btn btn-primary" onclick="AAAdmin.openProductModal()">+ Add Product</button>
         </div>
@@ -3672,7 +3691,15 @@
     const publishedCount = posts.filter(function (p) { return p.status !== 'draft'; }).length;
     const draftCount = posts.length - publishedCount;
 
-    const blogCats = ['All'].concat(DB.getCategories ? DB.getCategories('blog') : []);
+    const blogCatCounts = {};
+    posts.forEach(function (p) {
+      const k = p.category || 'Clinical Dermatology';
+      blogCatCounts[k] = (blogCatCounts[k] || 0) + 1;
+    });
+    const rawBlogCats = (DB.getCategories ? DB.getCategories('blog') : []).slice();
+    Object.keys(blogCatCounts).forEach(function (k) { if (!rawBlogCats.includes(k)) rawBlogCats.push(k); });
+    rawBlogCats.sort(function (a, b) { return (blogCatCounts[b] || 0) - (blogCatCounts[a] || 0) || a.localeCompare(b); });
+    const blogCats = ['All'].concat(rawBlogCats);
 
     const filtered = posts.filter(function (p) {
       if (state.blogStatus !== 'all' && (p.status || 'published') !== state.blogStatus) return false;
@@ -3697,7 +3724,8 @@
           </div>
           <select class="select" onchange="AAAdmin.setSimpleFilter('blogCat', this.value)">
             ${blogCats.map(function (c) {
-              return `<option value="${esc(c)}" ${state.blogCat === c ? 'selected' : ''}>${esc(c === 'All' ? 'All Categories' : c)}</option>`;
+              const label = c === 'All' ? `All Categories (${posts.length})` : `${c} (${blogCatCounts[c] || 0})`;
+              return `<option value="${esc(c)}" ${state.blogCat === c ? 'selected' : ''}>${esc(label)}</option>`;
             }).join('')}
           </select>
           <input type="search" class="input" placeholder="Search title or category..." value="${esc(state.blogSearch)}" oninput="AAAdmin.setSimpleFilter('blogSearch', this.value)">
