@@ -159,7 +159,7 @@
     <!-- ═══ 1a. ALTERNATE ANIMATED EXPLODED HERO (TOGGLED IN ADMIN SETTINGS) ═══ -->
     <section class="exp-hero ms-hero" id="expHero" data-chapter="0" data-mob-state="assembled" aria-label="Aesthetic Aura Flagship Skincare Showcase">
       <img class="hero-bg-portrait" src="assets/images/hero-bg-portrait.webp" alt="" aria-hidden="true" loading="eager" decoding="async">
-      <div class="exp-bg-canvas" aria-hidden="true">
+      <div class="exp-bg-canvas" id="expBgCanvas" aria-hidden="true">
         <span class="exp-amb-orb exp-amb-orb-1"></span>
         <span class="exp-amb-orb exp-amb-orb-2"></span>
         <span class="exp-amb-orb exp-amb-orb-3"></span>
@@ -2234,6 +2234,7 @@
         const reassembleRing = document.getElementById('expReassembleRing');
         const conversionBar = document.getElementById('expConversionBar');
         const focusVeil = document.getElementById('expFocusVeil');
+        const bgCanvas = document.getElementById('expBgCanvas');
         const copyEl = document.getElementById('expHeroCopy');
         const mediaEl = document.getElementById('expHeroMedia');
         const productStage = document.getElementById('expProductStage');
@@ -2344,6 +2345,9 @@
               shadowEl.style.transform = `translate3d(-50%, ${(22 * eased).toFixed(1)}px, 0) scaleX(${(1 + 0.16 * eased).toFixed(3)})`;
               shadowEl.style.opacity = (1 - 0.44 * eased).toFixed(3);
             }
+            if (bgCanvas) {
+              bgCanvas.style.opacity = (0.74 - 0.56 * eased).toFixed(3);
+            }
             mobDrops.forEach(function (d) {
               if (!d.el) return;
               d.el.style.transform = `translate3d(${(d.x * eased).toFixed(1)}px, ${(d.y * eased).toFixed(1)}px, 0) scale(${(0.3 + (d.s - 0.3) * eased).toFixed(3)})`;
@@ -2387,6 +2391,7 @@
 
         // Lock clean Chapter 01 resting state before ScrollTrigger pin creation
         if (focusVeil) gsap.set(focusVeil, { opacity: 0 });
+        if (bgCanvas) gsap.set(bgCanvas, { opacity: 0.74 });
         if (copyEl) gsap.set(copyEl, { opacity: 1, scale: 1, y: 0 });
         if (productStage) gsap.set(productStage, { x: 0, scale: 1 });
 
@@ -2489,12 +2494,15 @@
         });
         heroScrollTrigger = tl.scrollTrigger;
 
-        // Chapter 02 Entrance: Frosted bg blur veil + product glides to exact horizontal center
+        // Chapter 02 Entrance: Reveal full background portrait with subtle depth blur + glide product to center
+        if (bgCanvas) {
+          tl.to(bgCanvas, { opacity: 0, duration: 0.20, ease: 'power2.out' }, 0.05);
+        }
         if (focusVeil) {
           tl.to(focusVeil, { opacity: 1, duration: 0.20, ease: 'power2.out' }, 0.05);
         }
         if (copyEl) {
-          tl.to(copyEl, { opacity: 0.18, scale: 0.96, y: -8, duration: 0.20, ease: 'power2.out', force3D: true }, 0.05);
+          tl.to(copyEl, { opacity: 0, scale: 0.96, y: -8, duration: 0.18, ease: 'power2.out', force3D: true }, 0.05);
         }
         if (productStage) {
           tl.to(productStage, {
@@ -2560,6 +2568,9 @@
 
         if (productStage) {
           tl.to(productStage, { x: 0, scale: 1, duration: 0.22, ease: 'power3.inOut', force3D: true }, 0.73);
+        }
+        if (bgCanvas) {
+          tl.to(bgCanvas, { opacity: 0.74, duration: 0.20, ease: 'power2.inOut' }, 0.74);
         }
         if (focusVeil) {
           tl.to(focusVeil, { opacity: 0, duration: 0.20, ease: 'power2.inOut' }, 0.74);
