@@ -1467,13 +1467,18 @@
 
         const esc = window.ClinicDB.escapeHtml;
         const all = window.ClinicDB.getServices(true);
-        const depts = ['All'];
+        const deptCounts = {};
         all.forEach(function (s) {
-          if (s.department && !depts.includes(s.department)) depts.push(s.department);
+          if (s.department) deptCounts[s.department] = (deptCounts[s.department] || 0) + 1;
         });
+        const sortedDepts = Object.keys(deptCounts).sort(function (a, b) {
+          return (deptCounts[b] - deptCounts[a]) || a.localeCompare(b);
+        });
+        const depts = ['All'].concat(sortedDepts);
 
         filtersEl.innerHTML = depts.map(function (d) {
-          return `<button type="button" class="filter-pill ${d === activeBentoDept ? 'active' : ''}" data-dept="${esc(d)}" role="tab" aria-selected="${d === activeBentoDept}">${esc(d)}</button>`;
+          const count = d === 'All' ? all.length : (deptCounts[d] || 0);
+          return `<button type="button" class="filter-pill ${d === activeBentoDept ? 'active' : ''}" data-dept="${esc(d)}" role="tab" aria-selected="${d === activeBentoDept}"><span>${esc(d)}</span><span class="filter-pill-count tabular">${count}</span></button>`;
         }).join('');
 
         let filtered = activeBentoDept === 'All'

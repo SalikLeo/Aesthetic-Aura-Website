@@ -9391,6 +9391,31 @@ html[data-hero-style="exploded"] #msHero {
   }
 }
 
+/* Small count badge inside treatment category filter pills */
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.filter-pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  background: rgba(15, 32, 60, 0.08);
+  color: var(--ink-muted);
+}
+.filter-pill.active .filter-pill-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: #FAF8F5;
+}
+
 /* Treatment Card Pricing & Inline Book Now Footer */
 .treatment-card-footer {
   display: flex;
