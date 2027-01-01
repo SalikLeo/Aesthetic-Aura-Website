@@ -1300,17 +1300,49 @@ html.drawer-scroll-locked .floating-cart-btn {
 }
 
 /* Hide overlapping product bg photo in classic hero while studio portrait is active */
-html:not([data-hero-bg="hide"]) .ms-bg-photo-wrap {
+html[data-hero-bg="all"] .ms-bg-photo-wrap,
+html:not([data-hero-bg]) .ms-bg-photo-wrap {
   display: none !important;
 }
+@media (min-width: 901px) {
+  html[data-hero-bg="desktop"] .ms-bg-photo-wrap {
+    display: none !important;
+  }
+  html[data-hero-bg="mobile"] .hero-bg-portrait {
+    display: none !important;
+  }
+  html[data-hero-bg="mobile"] .exp-bg-canvas {
+    opacity: 1 !important;
+  }
+  html[data-hero-bg="mobile"] .ms-bg-stage {
+    opacity: 1;
+  }
+}
+@media (max-width: 900px) {
+  html[data-hero-bg="mobile"] .ms-bg-photo-wrap {
+    display: none !important;
+  }
+  html[data-hero-bg="desktop"] .hero-bg-portrait {
+    display: none !important;
+  }
+  html[data-hero-bg="desktop"] .exp-bg-canvas {
+    opacity: 1 !important;
+  }
+  html[data-hero-bg="desktop"] .ms-bg-stage {
+    opacity: 1;
+  }
+}
 
-/* Admin Toggle: Hide Hero Portrait & Restore Pure Gradient */
+/* Admin Toggle: Hide Hero Portrait Everywhere & Restore Pure Gradient */
+html[data-hero-bg="none"] .hero-bg-portrait,
 html[data-hero-bg="hide"] .hero-bg-portrait {
   display: none !important;
 }
+html[data-hero-bg="none"] .exp-bg-canvas,
 html[data-hero-bg="hide"] .exp-bg-canvas {
   opacity: 1 !important;
 }
+html[data-hero-bg="none"] .ms-bg-stage,
 html[data-hero-bg="hide"] .ms-bg-stage {
   opacity: 1;
 }

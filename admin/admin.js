@@ -4138,7 +4138,16 @@
     const s = DB.getSettings();
     const hasActionPass = Boolean((s.action_password || '').trim());
     const heroStyle = s.hero_style === 'classic' ? 'classic' : 'exploded';
-    const heroBgVisible = s.hero_bg_image !== false;
+    const rawBg = s.hero_bg_image;
+    const heroBgMode = (rawBg === 'desktop' || rawBg === 'mobile' || rawBg === 'none' || rawBg === 'all')
+      ? rawBg
+      : (rawBg === false ? 'none' : 'all');
+    const heroBgDesc = {
+      all: 'Studio portrait is visible behind the hero gradient on both desktop and mobile.',
+      desktop: 'Studio portrait is shown on desktop only (mobile shows pure gradient).',
+      mobile: 'Studio portrait is shown on mobile only (desktop shows pure gradient).',
+      none: 'Portrait is hidden everywhere — showing pure gradient background only.',
+    }[heroBgMode];
 
     return `
       <div class="panel" style="margin-bottom:20px;">
@@ -4147,7 +4156,7 @@
             <h2 class="panel-title">Homepage Hero Style</h2>
             <span class="badge ${heroStyle === 'exploded' ? 'badge-gold' : 'badge-info'}">${heroStyle === 'exploded' ? 'Animated Exploded Hero (Default)' : 'Classic Panel Hero'}</span>
           </div>
-          <a href="../index.html?hero=${heroStyle}&herobg=${heroBgVisible ? 'show' : 'hide'}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">Preview Homepage &#8599;</a>
+          <a href="../index.html?hero=${heroStyle}&herobg=${heroBgMode}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">Preview Homepage &#8599;</a>
         </div>
         <div class="panel-body">
           <p class="cell-sub" style="margin:0 0 14px;">Choose which hero banner visitors see on desktop, tablet, and mobile. Animated Exploded Hero is now the default for all new devices. Note: changes made here currently save in this browser only — connect Supabase cloud sync below to push admin toggles to other devices automatically.</p>
@@ -4170,11 +4179,14 @@
           <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
             <div>
               <strong style="display:block; font-size:13.5px; color:var(--ink-navy);">Hero Background Image</strong>
-              <span class="cell-sub">${heroBgVisible ? 'Studio portrait is currently visible behind the hero gradient.' : 'Portrait is hidden — showing pure gradient background only.'}</span>
+              <span class="cell-sub">${heroBgDesc}</span>
             </div>
-            <button type="button" class="btn ${heroBgVisible ? 'btn-secondary' : 'btn-primary'} btn-sm" onclick="AAAdmin.toggleHeroBgImage()">
-              ${heroBgVisible ? 'Hide Hero Image (Gradient Only)' : 'Show Hero Image'}
-            </button>
+            <div class="segmented" role="radiogroup" aria-label="Hero background image visibility">
+              <button type="button" class="seg-btn ${heroBgMode === 'all' ? 'active' : ''}" onclick="AAAdmin.setHeroBgMode('all')">Show All</button>
+              <button type="button" class="seg-btn ${heroBgMode === 'desktop' ? 'active' : ''}" onclick="AAAdmin.setHeroBgMode('desktop')">Desktop Only</button>
+              <button type="button" class="seg-btn ${heroBgMode === 'mobile' ? 'active' : ''}" onclick="AAAdmin.setHeroBgMode('mobile')">Mobile Only</button>
+              <button type="button" class="seg-btn ${heroBgMode === 'none' ? 'active' : ''}" onclick="AAAdmin.setHeroBgMode('none')">Hide All</button>
+            </div>
           </div>
         </div>
       </div>
@@ -4942,16 +4954,16 @@
       render();
     },
 
-    toggleHeroBgImage: function () {
-      const cur = DB.getSettings().hero_bg_image !== false;
-      const next = !cur;
+    setHeroBgMode: function (mode) {
+      const next = (mode === 'desktop' || mode === 'mobile' || mode === 'none') ? mode : 'all';
       DB.updateSettings({ hero_bg_image: next });
-      toast(
-        next
-          ? 'Hero background image enabled'
-          : 'Hero background image hidden (gradient only)',
-        'success'
-      );
+      const labels = {
+        all: 'Hero image visible everywhere',
+        desktop: 'Hero image set to Desktop Only (hidden on mobile)',
+        mobile: 'Hero image set to Mobile Only (hidden on desktop)',
+        none: 'Hero image hidden everywhere (gradient only)',
+      };
+      toast(labels[next], 'success');
       render();
     },
 
