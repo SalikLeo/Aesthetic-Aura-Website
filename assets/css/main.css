@@ -9506,6 +9506,31 @@ html[data-hero-style="exploded"] #msHero {
   }
 }
 
+/* Natural Brand Accents for Contact / Booking Info Icons */
+.info-box-head .qual-pill {
+  padding: 4.5px 11px;
+}
+.info-item-icon.info-icon-location {
+  background: linear-gradient(135deg, #FEF2F2 0%, #FEE2E2 100%);
+  border-color: rgba(220, 38, 38, 0.28);
+  color: #DC2626;
+}
+.info-item-icon.info-icon-whatsapp {
+  background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%);
+  border-color: rgba(22, 163, 74, 0.28);
+  color: #16A34A;
+}
+.info-item-icon.info-icon-hours {
+  background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+  border-color: rgba(37, 99, 235, 0.26);
+  color: #2563EB;
+}
+.info-item-icon.info-icon-instagram {
+  background: linear-gradient(135deg, #FDF2F8 0%, #FCE7F3 100%);
+  border-color: rgba(219, 39, 119, 0.28);
+  color: #DB2777;
+}
+
 /* About Page: 3-Photo Clinic Showcase Gallery */
 .clinic-gallery-grid {
   display: grid;
