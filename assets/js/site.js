@@ -1482,10 +1482,10 @@
                 <div class="confirm-row"><span>Date &amp; Time</span><strong class="tabular">${window.ClinicDB.formatDateDisplay(app.date)} · ${window.ClinicDB.formatTime12h(app.time)}</strong></div>
                 <div class="confirm-row"><span>Location</span><strong>${esc(settings.shortAddress)}</strong></div>
               </div>
-              <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <div class="booking-confirm-actions">
                 <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-whatsapp">Confirm via WhatsApp</a>
                 <button type="button" class="btn btn-primary" id="viewProfileBookingBtn_${esc(config.formId)}">View in My Account</button>
-                <button type="button" class="btn btn-outline" id="bookAnotherBtn_${esc(config.formId)}">Book Another Visit</button>
+                <button type="button" class="btn btn-outline booking-confirm-full" id="bookAnotherBtn_${esc(config.formId)}">Book Another Visit</button>
               </div>
             </div>
           `;

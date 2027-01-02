@@ -9506,6 +9506,25 @@ html[data-hero-style="exploded"] #msHero {
   }
 }
 
+.booking-confirm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+.booking-confirm-actions .btn {
+  width: 100%;
+  justify-content: center;
+}
+.booking-confirm-full {
+  grid-column: 1 / -1;
+}
+@media (max-width: 520px) {
+  .booking-confirm-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Appointment Confirmation Modal */
 .aa-book-confirm-modal {
   position: fixed;
