@@ -873,36 +873,43 @@
       pending: periodApps.filter(function (a) { return a.status === 'pending'; }).length,
       confirmed: periodApps.filter(function (a) { return a.status === 'confirmed'; }).length,
       completed: periodApps.filter(function (a) { return a.status === 'completed'; }).length,
+      cancelled: periodApps.filter(function (a) { return a.status === 'cancelled'; }).length,
     };
+
+    const statusTabs = [
+      { id: 'pending', label: 'Pending', count: stats.pending },
+      { id: 'confirmed', label: 'Confirmed', count: stats.confirmed },
+      { id: 'completed', label: 'Completed', count: stats.completed },
+      { id: 'cancelled', label: 'Cancelled', count: stats.cancelled },
+      { id: 'all', label: 'All', count: stats.total },
+    ];
 
     const periodMap = [
       { id: 'Today', label: "Today's", count: cToday },
       { id: 'ThisWeek', label: 'This Week', count: cWeek },
       { id: 'ThisMonth', label: 'This Month', count: cMonth },
-      { id: 'All', label: 'All Bookings', count: cAll },
+      { id: 'All', label: 'All Dates', count: cAll },
     ];
 
     return `
       <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">Bookings Shown</div><div class="kpi-value">${stats.total}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Pending Approval</div><div class="kpi-value warning">${stats.pending}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Confirmed Visits</div><div class="kpi-value">${stats.confirmed}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Completed</div><div class="kpi-value success">${stats.completed}</div></div>
+        <div class="kpi-card is-clickable" onclick="AAAdmin.setAppFilter('appStatus','pending')"><div class="kpi-label">Pending Approval</div><div class="kpi-value warning">${stats.pending}</div></div>
+        <div class="kpi-card is-clickable" onclick="AAAdmin.setAppFilter('appStatus','confirmed')"><div class="kpi-label">Confirmed Visits</div><div class="kpi-value">${stats.confirmed}</div></div>
+        <div class="kpi-card is-clickable" onclick="AAAdmin.setAppFilter('appStatus','completed')"><div class="kpi-label">Completed</div><div class="kpi-value success">${stats.completed}</div></div>
+        <div class="kpi-card is-clickable" onclick="AAAdmin.setAppFilter('appStatus','all')"><div class="kpi-label">Total Bookings</div><div class="kpi-value">${stats.total}</div></div>
       </div>
 
       <div class="toolbar">
         <div class="toolbar-group">
           <div class="segmented">
-            ${periodMap.map(function (p) {
-              return `<button type="button" class="seg-btn ${state.appPeriod === p.id ? 'active' : ''}" onclick="AAAdmin.setAppFilter('appPeriod','${p.id}')">${p.label} <span class="seg-count">${p.count}</span></button>`;
+            ${statusTabs.map(function (st) {
+              return `<button type="button" class="seg-btn ${state.appStatus === st.id ? 'active' : ''}" onclick="AAAdmin.setAppFilter('appStatus','${st.id}')">${st.label} <span class="seg-count">${st.count}</span></button>`;
             }).join('')}
           </div>
-          <select class="select" onchange="AAAdmin.setAppFilter('appStatus', this.value)" aria-label="Filter status">
-            <option value="all" ${state.appStatus === 'all' ? 'selected' : ''}>All Statuses</option>
-            <option value="pending" ${state.appStatus === 'pending' ? 'selected' : ''}>Pending</option>
-            <option value="confirmed" ${state.appStatus === 'confirmed' ? 'selected' : ''}>Confirmed</option>
-            <option value="completed" ${state.appStatus === 'completed' ? 'selected' : ''}>Completed</option>
-            <option value="cancelled" ${state.appStatus === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+          <select class="select" onchange="AAAdmin.setAppFilter('appPeriod', this.value)" aria-label="Filter date range">
+            ${periodMap.map(function (p) {
+              return `<option value="${p.id}" ${state.appPeriod === p.id ? 'selected' : ''}>${p.label} (${p.count})</option>`;
+            }).join('')}
           </select>
           <select class="select" onchange="AAAdmin.setAppFilter('appDoctor', this.value)" aria-label="Filter doctor">
             <option value="all">All Doctors</option>
@@ -1878,11 +1885,20 @@
       });
     });
 
+    const isPendingOrder = function (r) {
+      return r.kind === 'order' && r.status !== 'delivered' && r.status !== 'cancelled';
+    };
+    const isCompletedOrder = function (r) {
+      return r.kind === 'order' && r.status === 'delivered';
+    };
+
     const tabFiltered = rows.filter(function (r) {
-      if (state.salesTab === 'treatments') return r.hasTreatment;
-      if (state.salesTab === 'products') return r.hasProduct;
-      if (state.salesTab === 'orders') return r.kind === 'order';
       if (state.salesTab === 'invoices') return r.kind === 'invoice';
+      if (state.salesTab === 'pending-orders') return isPendingOrder(r);
+      if (state.salesTab === 'completed-orders') return isCompletedOrder(r);
+      if (state.salesTab === 'orders') return r.kind === 'order';
+      if (state.salesTab === 'products') return r.hasProduct;
+      if (state.salesTab === 'treatments') return r.hasTreatment;
       return true;
     });
 
@@ -1899,41 +1915,31 @@
 
     const typeTabs = [
       { id: 'all', label: 'All Sales', count: rows.length },
-      { id: 'treatments', label: 'Treatment Charges', count: rows.filter(function (r) { return r.hasTreatment; }).length },
-      { id: 'products', label: 'Product Sales', count: rows.filter(function (r) { return r.hasProduct; }).length },
-      { id: 'orders', label: 'Online Orders', count: rows.filter(function (r) { return r.kind === 'order'; }).length },
-      { id: 'invoices', label: 'Clinic Invoices', count: rows.filter(function (r) { return r.kind === 'invoice'; }).length },
+      { id: 'invoices', label: 'Clinic Bills', count: rows.filter(function (r) { return r.kind === 'invoice'; }).length },
+      { id: 'pending-orders', label: 'Pending Orders', count: rows.filter(isPendingOrder).length },
+      { id: 'completed-orders', label: 'Completed Orders', count: rows.filter(isCompletedOrder).length },
     ];
 
     return `
       <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">Total Collected (${state.salesPeriod})</div><div class="kpi-value gold">${maskAmt(totalCombinedRev)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Treatment Charges</div><div class="kpi-value">${maskAmt(treatmentRev)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Product Sales (POS + Shop)</div><div class="kpi-value success">${maskAmt(totalProductRev)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Pending Online Orders</div><div class="kpi-value warning">${pendingOnlineCount}</div></div>
+        <div class="kpi-card is-clickable" onclick="AAAdmin.setSalesFilter('salesTab','all')"><div class="kpi-label">Total Collected (${state.salesPeriod})</div><div class="kpi-value gold">${maskAmt(totalCombinedRev)}</div></div>
+        <div class="kpi-card is-clickable" onclick="AAAdmin.setSalesFilter('salesTab','invoices')"><div class="kpi-label">Clinic Bills (Treatments + POS)</div><div class="kpi-value">${maskAmt(treatmentRev + posProductRev)}</div></div>
+        <div class="kpi-card is-clickable" onclick="AAAdmin.setSalesFilter('salesTab','completed-orders')"><div class="kpi-label">Online Shop Sales</div><div class="kpi-value success">${maskAmt(onlineProductRev)}</div></div>
+        <div class="kpi-card is-clickable" onclick="AAAdmin.setSalesFilter('salesTab','pending-orders')"><div class="kpi-label">Pending Online Orders</div><div class="kpi-value warning">${pendingOnlineCount}</div></div>
       </div>
 
-      <div class="toolbar" style="margin-bottom:10px;">
+      <div class="toolbar">
         <div class="toolbar-group">
           <div class="segmented">
             ${typeTabs.map(function (t) {
               return `<button type="button" class="seg-btn ${state.salesTab === t.id ? 'active' : ''}" onclick="AAAdmin.setSalesFilter('salesTab','${t.id}')">${t.label} <span class="seg-count">${t.count}</span></button>`;
             }).join('')}
           </div>
-        </div>
-        <div class="toolbar-group">
-          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleFigures()">${state.showFigures ? 'Hide' : 'Show'}</button>
-          <button type="button" class="btn btn-primary" onclick="AAAdmin.openInvoiceModal()">+ New Invoice</button>
-        </div>
-      </div>
-
-      <div class="toolbar">
-        <div class="toolbar-group">
-          <div class="segmented">
+          <select class="select" onchange="AAAdmin.setSalesFilter('salesPeriod', this.value)" aria-label="Filter date range">
             ${['Daily', 'Weekly', 'Monthly', 'Annual', 'All', 'Custom'].map(function (p) {
-              return `<button type="button" class="seg-btn ${state.salesPeriod === p ? 'active' : ''}" onclick="AAAdmin.setSalesFilter('salesPeriod','${p}')">${p}</button>`;
+              return `<option value="${p}" ${state.salesPeriod === p ? 'selected' : ''}>${p === 'All' ? 'All Dates' : p}</option>`;
             }).join('')}
-          </div>
+          </select>
           ${state.salesPeriod === 'Custom' ? `
             <input type="date" class="input tabular" value="${state.salesCustom.start}" onchange="AAAdmin.setSalesCustom('start', this.value)">
             <input type="date" class="input tabular" value="${state.salesCustom.end}" onchange="AAAdmin.setSalesCustom('end', this.value)">
@@ -1947,7 +1953,10 @@
           </select>
           <input type="search" class="input" placeholder="Search ref #, patient, customer, item..." value="${esc(state.salesSearch)}" oninput="AAAdmin.setSalesFilter('salesSearch', this.value)">
         </div>
-        <span class="cell-sub tabular">${filtered.length} record${filtered.length === 1 ? '' : 's'} · ${clinicBillCount} clinic bill${clinicBillCount === 1 ? '' : 's'}</span>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleFigures()">${state.showFigures ? 'Hide' : 'Show'}</button>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openInvoiceModal()">+ New Invoice</button>
+        </div>
       </div>
 
       <div class="panel">
