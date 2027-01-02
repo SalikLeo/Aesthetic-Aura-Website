@@ -3342,7 +3342,7 @@ Once your skin barrier is calm and protected from sun damage, HydraFacials, chem
     if (!input || input.tagName !== 'INPUT') return;
     if (input.getAttribute('maxlength') !== '12') input.setAttribute('maxlength', '12');
     if (input.getAttribute('inputmode') !== 'numeric') input.setAttribute('inputmode', 'numeric');
-    if (!input.getAttribute('pattern')) input.setAttribute('pattern', '\\d{4}-\\d{7}');
+    if (!input.getAttribute('pattern')) input.setAttribute('pattern', '[0-9]{4}-[0-9]{7}');
 
     const raw = input.value;
     const formatted = formatPhonePK(raw);

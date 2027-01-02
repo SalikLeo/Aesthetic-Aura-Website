@@ -1016,7 +1016,7 @@
             <div id="quickNewPatWrap" style="display:none; margin-top:8px; padding:12px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:8px;">
               <div class="field-grid">
                 <div class="field"><label>New Patient Name *</label><input name="new_pat_name" class="input" placeholder="Full name"></div>
-                <div class="field"><label>Phone *</label><input name="new_pat_phone" type="tel" inputmode="numeric" maxlength="12" pattern="\d{4}-\d{7}" class="input tabular" placeholder="Phone number"></div>
+                <div class="field"><label>Phone *</label><input name="new_pat_phone" type="tel" inputmode="numeric" maxlength="12" pattern="[0-9]{4}-[0-9]{7}" class="input tabular" placeholder="Phone number"></div>
               </div>
             </div>
           </div>
@@ -1431,7 +1431,7 @@
         <input type="hidden" name="id" value="${p ? p.id : ''}">
         <div class="field-grid">
           <div class="field"><label>Full Name *</label><input name="name" class="input" placeholder="e.g. Ayesha Khan" value="${esc(p ? p.name : '')}" required></div>
-          <div class="field"><label>Phone Number *</label><input name="phone" type="tel" inputmode="numeric" maxlength="12" pattern="\d{4}-\d{7}" class="input tabular" placeholder="Phone number" value="${esc(p ? (DB.formatPhone ? DB.formatPhone(p.phone) : p.phone) : '')}" required></div>
+          <div class="field"><label>Phone Number *</label><input name="phone" type="tel" inputmode="numeric" maxlength="12" pattern="[0-9]{4}-[0-9]{7}" class="input tabular" placeholder="Phone number" value="${esc(p ? (DB.formatPhone ? DB.formatPhone(p.phone) : p.phone) : '')}" required></div>
           <div class="field"><label>Age</label><input name="age" type="number" class="input tabular" placeholder="0" value="${p && Number(p.age || 0) > 0 ? esc(p.age) : ''}"></div>
           <div class="field"><label>Blood Group</label><input name="blood_group" class="input" placeholder="e.g. B+" value="${esc(p ? p.blood_group : '')}"></div>
           <div class="field"><label>Weight (kg)</label><input name="weight" type="number" step="0.1" class="input tabular" placeholder="0" value="${p && Number(p.weight || 0) > 0 ? esc(p.weight) : ''}"></div>
@@ -3328,7 +3328,7 @@
           <div class="field"><label>Department</label><input name="department" class="input" placeholder="e.g. Dermatology &amp; Aesthetics" value="${esc(d ? (d.department || '') : '')}"></div>
           <div class="field"><label>Consultation Fee (Rs.)</label><input name="visit_fee" type="number" min="0" class="input tabular" placeholder="0" value="${d && Number(d.visit_fee || 0) > 0 ? d.visit_fee : ''}"></div>
           <div class="field full"><label>Specialization / Credentials</label><input name="specialization" class="input" placeholder="e.g. MBBS, PGDIP Clinical Dermatology" value="${esc(d ? d.specialization : '')}"></div>
-          <div class="field"><label>Mobile</label><input name="mobile" type="tel" inputmode="numeric" maxlength="12" pattern="\d{4}-\d{7}" class="input tabular" placeholder="Mobile number" value="${esc(d ? (DB.formatPhone ? DB.formatPhone(d.mobile) : d.mobile) : '')}"></div>
+          <div class="field"><label>Mobile</label><input name="mobile" type="tel" inputmode="numeric" maxlength="12" pattern="[0-9]{4}-[0-9]{7}" class="input tabular" placeholder="Mobile number" value="${esc(d ? (DB.formatPhone ? DB.formatPhone(d.mobile) : d.mobile) : '')}"></div>
           <div class="field"><label>Status</label>
             <select name="status" class="select">
               <option value="active" ${(!d || d.status === 'active') ? 'selected' : ''}>Active</option>
