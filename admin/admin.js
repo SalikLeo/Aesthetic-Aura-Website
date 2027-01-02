@@ -19,6 +19,7 @@
   const SESSION_AUTH_KEY = 'aa_admin_unlocked_v1';
 
   const WA_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.59 5.95L0 24l6.33-1.66a11.86 11.86 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.82 9.82 0 0 1 2.9 7c0 5.45-4.44 9.89-9.88 9.89zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>`;
+  const TRASH_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
 
   const state = {
     view: 'dashboard',
@@ -962,7 +963,7 @@
                           ${a.status !== 'completed' ? `<button type="button" class="btn btn-success btn-xs" onclick="AAAdmin.setAppStatus(${a.id},'completed')">Done</button>` : ''}
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.billFromAppointment(${a.id})">Bill</button>
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openAppointmentModal(${a.id})">Edit</button>
-                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteAppointment(${a.id})">&times;</button>
+                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteAppointment(${a.id})">${TRASH_ICON_SVG}</button>
                         </div>
                       </td>
                     </tr>
@@ -1248,7 +1249,7 @@
                           ${c.is_patient && c.patient_id ? `
                             <button type="button" class="btn btn-primary btn-xs" onclick="AAAdmin.viewPatient(${c.patient_id})">Profile</button>
                             <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openPatientModal(${c.patient_id})">Edit</button>
-                            <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deletePatient(${c.patient_id})">&times;</button>
+                            <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deletePatient(${c.patient_id})">${TRASH_ICON_SVG}</button>
                           ` : `
                             <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.promoteCustomerToPatient('${safeName}','${safePhone}','${safeEmail}','${safeAddr}')">Add Record</button>
                           `}
@@ -1562,7 +1563,7 @@
                         <div class="actions-cell">
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.viewSessionSheet(${s.id})">Slip</button>
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openSessionModal(${s.id})">Edit</button>
-                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteSession(${s.id})">&times;</button>
+                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteSession(${s.id})">${TRASH_ICON_SVG}</button>
                         </div>
                       </td>
                     </tr>
@@ -1999,7 +2000,7 @@
                           <div class="actions-cell">
                             <button type="button" class="wa-remind-btn" title="Send WhatsApp update" onclick="AAAdmin.sendOrderWhatsApp(${o.id})">${WA_ICON_SVG}</button>
                             <button type="button" class="btn-icon" title="View Receipt" aria-label="View Receipt" onclick="AAAdmin.viewOrderSlip(${o.id})"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg></button>
-                            <button type="button" class="btn-icon danger" title="Delete Order" onclick="AAAdmin.deleteOrder(${o.id})">&times;</button>
+                            <button type="button" class="btn-icon danger" title="Delete Order" onclick="AAAdmin.deleteOrder(${o.id})">${TRASH_ICON_SVG}</button>
                           </div>
                         </td>
                       </tr>
@@ -2030,7 +2031,7 @@
                       <td style="text-align:right;">
                         <div class="actions-cell">
                           <button type="button" class="btn-icon" title="View Receipt" aria-label="View Receipt" onclick="AAAdmin.openThermalReceipt(${inv.id})"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg></button>
-                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteInvoice(${inv.id})">&times;</button>
+                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteInvoice(${inv.id})">${TRASH_ICON_SVG}</button>
                         </div>
                       </td>
                     </tr>
@@ -2186,7 +2187,7 @@
                   <td class="tabular">${fmtRs(it.price)}</td>
                   <td><input type="number" min="0" class="input tabular" style="width:92px; min-height:32px;" placeholder="0" value="${Number(it.discount || 0) > 0 ? it.discount : ''}" onchange="AAAdmin.invUpdateItem(${idx},'discount',this.value)"></td>
                   <td style="text-align:right;" class="cell-primary tabular">${fmtRs(lineNet)}</td>
-                  <td><button type="button" class="btn-icon danger" onclick="AAAdmin.invRemoveItem(${idx})">&times;</button></td>
+                  <td><button type="button" class="btn-icon danger" onclick="AAAdmin.invRemoveItem(${idx})">${TRASH_ICON_SVG}</button></td>
                 </tr>
               `;
             }).join('') : `<tr><td colspan="6" style="text-align:center; color:var(--ink-muted); padding:20px;">Add a doctor visit, treatment, or product above.</td></tr>`}
@@ -2527,7 +2528,7 @@
                     <td style="text-align:right;">
                       <div class="actions-cell">
                         <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openServiceModal(${s.id})">Edit</button>
-                        <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteService(${s.id})">&times;</button>
+                        <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteService(${s.id})">${TRASH_ICON_SVG}</button>
                       </div>
                     </td>
                   </tr>
@@ -2752,7 +2753,7 @@
                       <td style="text-align:right;">
                         <div class="actions-cell">
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openProductModal(${p.id})">Edit</button>
-                          <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteProduct(${p.id})">&times;</button>
+                          <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteProduct(${p.id})">${TRASH_ICON_SVG}</button>
                         </div>
                       </td>
                     </tr>
@@ -2773,7 +2774,7 @@
         <input class="input tabular var-price" type="number" min="0" placeholder="0" value="${v && Number(v.price || 0) > 0 ? v.price : ''}">
         <input class="input tabular var-compare" type="number" min="0" placeholder="0" value="${v && Number(v.compare_price || 0) > 0 ? v.compare_price : ''}">
         <input class="input tabular var-stock" type="number" min="0" placeholder="0" value="${v && Number(v.stock || 0) > 0 ? v.stock : ''}">
-        <button type="button" class="btn-icon danger" title="Remove size" onclick="AAAdmin.removeVariantRow(this)">&times;</button>
+        <button type="button" class="btn-icon danger" title="Remove size" onclick="AAAdmin.removeVariantRow(this)">${TRASH_ICON_SVG}</button>
       </div>
     `;
   }
@@ -3187,7 +3188,7 @@
                         <div class="actions-cell">
                           <button type="button" class="wa-remind-btn" title="Send WhatsApp status update to customer" onclick="AAAdmin.sendOrderWhatsApp(${o.id})">${WA_ICON_SVG}<span>WhatsApp</span></button>
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.viewOrderSlip(${o.id})">Slip</button>
-                          <button type="button" class="btn-icon danger" title="Delete Order" onclick="AAAdmin.deleteOrder(${o.id})">&times;</button>
+                          <button type="button" class="btn-icon danger" title="Delete Order" onclick="AAAdmin.deleteOrder(${o.id})">${TRASH_ICON_SVG}</button>
                         </div>
                       </td>
                     </tr>
@@ -3288,7 +3289,7 @@
                     <td style="text-align:right;">
                       <div class="actions-cell">
                         <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openDoctorModal(${d.id})">Edit</button>
-                        <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteDoctor(${d.id})">&times;</button>
+                        <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteDoctor(${d.id})">${TRASH_ICON_SVG}</button>
                       </div>
                     </td>
                   </tr>
@@ -3422,7 +3423,7 @@
                     <td style="text-align:right;">
                       <div class="actions-cell">
                         <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openExpenseModal(${e.id})">Edit</button>
-                        <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteExpense(${e.id})">&times;</button>
+                        <button type="button" class="btn-icon danger" onclick="AAAdmin.deleteExpense(${e.id})">${TRASH_ICON_SVG}</button>
                       </div>
                     </td>
                   </tr>`;
@@ -3522,7 +3523,7 @@
           <div class="cat-mgr-actions">
             <span class="badge badge-neutral tabular" style="white-space:nowrap;">${count} ${count === 1 ? 'item' : 'items'}</span>
             <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.renameManagedCat('${kind}', '${safeC}', 'catRenameInp_${idx}')">Save</button>
-            <button type="button" class="btn-icon danger" title="Delete ${esc(c)}" onclick="AAAdmin.deleteManagedCat('${kind}', '${safeC}', ${count})">&times;</button>
+            <button type="button" class="btn-icon danger" title="Delete ${esc(c)}" onclick="AAAdmin.deleteManagedCat('${kind}', '${safeC}', ${count})">${TRASH_ICON_SVG}</button>
           </div>
         </div>
       `;
@@ -3928,7 +3929,7 @@
                           <a href="../blog-post.html?slug=${encodeURIComponent(p.slug)}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">View</a>
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleBlogStatus(${p.id})">${isPub ? 'Unpublish' : 'Publish'}</button>
                           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openBlogModal(${p.id})">Edit</button>
-                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteBlog(${p.id})">&times;</button>
+                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteBlog(${p.id})">${TRASH_ICON_SVG}</button>
                         </div>
                       </td>
                     </tr>
@@ -4174,7 +4175,7 @@
                         <div class="actions-cell">
                           ${st !== 'approved' ? `<button type="button" class="btn btn-success btn-xs" onclick="AAAdmin.setReviewStatus(${r.id}, 'approved')">Approve</button>` : ''}
                           ${st === 'approved' ? `<button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.setReviewStatus(${r.id}, 'hidden')">Hide</button>` : ''}
-                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteReview(${r.id})">&times;</button>
+                          <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteReview(${r.id})">${TRASH_ICON_SVG}</button>
                         </div>
                       </td>
                     </tr>
