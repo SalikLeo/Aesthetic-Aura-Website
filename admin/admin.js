@@ -2554,8 +2554,38 @@
     `;
   }
 
+  function optimizeUploadImage(file, maxDim, onDone) {
+    if (!file || typeof onDone !== 'function') return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      const img = new Image();
+      img.onload = function () {
+        const limit = maxDim || 1000;
+        const maxSide = Math.max(img.width || 1, img.height || 1);
+        const scale = maxSide > limit ? (limit / maxSide) : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        let dataUrl = '';
+        try {
+          const webp = canvas.toDataURL('image/webp', 0.80);
+          if (webp && webp.startsWith('data:image/webp')) dataUrl = webp;
+        } catch (e) {}
+        if (!dataUrl) dataUrl = canvas.toDataURL('image/jpeg', 0.80);
+        const approxKb = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+        onDone(dataUrl, approxKb);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
   function openServiceModal(editId) {
     const s = editId ? DB.getServices().find(function (x) { return Number(x.id) === Number(editId); }) : null;
+    const curImg = (s && s.image) ? s.image : 'assets/images/clinic-care.jpg';
+    state.servDraftImage = s ? (s.image || '') : '';
     const body = `
       <form id="serviceModalForm">
         <input type="hidden" name="id" value="${s ? s.id : ''}">
@@ -2571,6 +2601,17 @@
           <div class="field"><label>Clinic Fee (Rs.) *</label><input name="cost" type="number" min="0" class="input tabular" placeholder="0" value="${s && Number(s.cost || 0) > 0 ? s.cost : ''}" required></div>
           <div class="field"><label>Old Price (Rs.)</label><input name="old_cost" type="number" min="0" class="input tabular" placeholder="Optional" value="${s && Number(s.old_cost || 0) > 0 ? s.old_cost : ''}"></div>
           <div class="field"><label>Session Duration</label><input name="duration" class="input" placeholder="e.g. 45 min" value="${esc(s ? (s.duration || '') : '')}"></div>
+          <div class="field full">
+            <label>Treatment Photo (Auto-optimized WebP on upload)</label>
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <img id="servImgPreview" src="${esc(resolveImg(curImg))}" alt="" style="width:72px; height:54px; object-fit:cover; border-radius:6px; border:1px solid var(--border);">
+              <label class="btn btn-secondary btn-xs" style="cursor:pointer;">
+                Upload Photo
+                <input type="file" accept="image/*" style="display:none;" onchange="AAAdmin.handleServiceImageUpload(this)">
+              </label>
+              <input id="servImageUrlInput" name="image" class="input" style="flex:1; min-width:180px;" placeholder="assets/images/treatments/..." value="${esc(s ? (s.image || '') : '')}">
+            </div>
+          </div>
           <div class="field" style="justify-content:flex-end;">
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-top:8px;">
               <input type="checkbox" name="showOnWeb" ${(!s || s.showOnWeb !== false) ? 'checked' : ''}> Show on Public Website
@@ -2589,6 +2630,19 @@
     `);
   }
 
+  function handleServiceImageUpload(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    optimizeUploadImage(file, 960, function (compressed, kb) {
+      state.servDraftImage = compressed;
+      const prev = document.getElementById('servImgPreview');
+      const urlInp = document.getElementById('servImageUrlInput');
+      if (prev) prev.src = compressed;
+      if (urlInp) urlInp.value = compressed;
+      toast(`Treatment photo optimized (${kb} KB)`, 'success');
+    });
+  }
+
   function submitServiceForm() {
     const f = document.getElementById('serviceModalForm');
     if (!f) return;
@@ -2602,6 +2656,7 @@
       cost: Number(fd.get('cost') || 0),
       old_cost: Math.max(0, Number(fd.get('old_cost') || 0)),
       duration: fd.get('duration') || '45 min',
+      image: String(fd.get('image') || state.servDraftImage || '').trim(),
       description: fd.get('description'),
       showOnWeb: f.querySelector('[name="showOnWeb"]').checked,
       featured: f.querySelector('[name="featured"]').checked,
@@ -2991,28 +3046,14 @@
   function handleProductImageUpload(input) {
     const file = input.files && input.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function (ev) {
-      const img = new Image();
-      img.onload = function () {
-        const maxW = 900;
-        const scale = img.width > maxW ? (maxW / img.width) : 1;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const compressed = canvas.toDataURL('image/jpeg', 0.82);
-        state.prodDraftImage = compressed;
-        const prev = document.getElementById('prodImgPreview');
-        const urlInp = document.getElementById('prodImageUrlInput');
-        if (prev) prev.src = compressed;
-        if (urlInp) urlInp.value = compressed;
-        toast('Product photo uploaded & optimized', 'success');
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
+    optimizeUploadImage(file, 900, function (compressed, kb) {
+      state.prodDraftImage = compressed;
+      const prev = document.getElementById('prodImgPreview');
+      const urlInp = document.getElementById('prodImageUrlInput');
+      if (prev) prev.src = compressed;
+      if (urlInp) urlInp.value = compressed;
+      toast(`Product photo optimized (${kb} KB)`, 'success');
+    });
   }
 
   function submitProductForm() {
@@ -4040,28 +4081,14 @@
   function handleBlogImageUpload(input) {
     const file = input.files && input.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function (ev) {
-      const img = new Image();
-      img.onload = function () {
-        const maxW = 1100;
-        const scale = img.width > maxW ? (maxW / img.width) : 1;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const compressed = canvas.toDataURL('image/jpeg', 0.82);
-        state.blogDraftImage = compressed;
-        const prev = document.getElementById('blogImgPreview');
-        const urlInp = document.getElementById('blogImageUrlInput');
-        if (prev) prev.src = compressed;
-        if (urlInp) urlInp.value = compressed;
-        toast('Cover image uploaded & optimized', 'success');
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
+    optimizeUploadImage(file, 1100, function (compressed, kb) {
+      state.blogDraftImage = compressed;
+      const prev = document.getElementById('blogImgPreview');
+      const urlInp = document.getElementById('blogImageUrlInput');
+      if (prev) prev.src = compressed;
+      if (urlInp) urlInp.value = compressed;
+      toast(`Cover image optimized (${kb} KB)`, 'success');
+    });
   }
 
   function submitBlogForm() {
@@ -4771,6 +4798,7 @@
     },
 
     openServiceModal: openServiceModal,
+    handleServiceImageUpload: handleServiceImageUpload,
     submitServiceForm: submitServiceForm,
     deleteService: function (id) {
       const s = DB.getServices(false).find(function (x) { return Number(x.id) === Number(id); });
