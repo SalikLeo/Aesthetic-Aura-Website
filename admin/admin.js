@@ -1982,7 +1982,7 @@
                         </td>
                         <td>
                           <div>${r.itemCount} item${r.itemCount === 1 ? '' : 's'}</div>
-                          <div class="cell-sub">${esc(r.itemsSummary.slice(0, 54))}</div>
+                          <div class="cell-sub" style="white-space:normal; line-height:1.45;">${esc(r.itemsSummary)}</div>
                         </td>
                         <td>
                           <div><strong>${esc(r.payment)}</strong></div>
@@ -2019,7 +2019,7 @@
                       </td>
                       <td>
                         <div>${r.itemCount} item${r.itemCount === 1 ? '' : 's'}</div>
-                        <div class="cell-sub">${esc(r.itemsSummary.slice(0, 54))}</div>
+                        <div class="cell-sub" style="white-space:normal; line-height:1.45;">${esc(r.itemsSummary)}</div>
                       </td>
                       <td>
                         <div><strong>${esc(r.payment)}</strong></div>
@@ -3170,7 +3170,7 @@
                       </td>
                       <td>
                         <div>${(o.items || []).reduce(function (s, i) { return s + Number(i.quantity || 1); }, 0)} item${(o.items || []).length === 1 ? '' : 's'}</div>
-                        <div class="cell-sub">${(o.items || []).map(function (i) { return `${esc(i.name)} ×${i.quantity}`; }).join(', ').slice(0, 56)}</div>
+                        <div class="cell-sub" style="white-space:normal; line-height:1.45;">${(o.items || []).map(function (i) { return `${esc(i.name)} ×${i.quantity}`; }).join(', ')}</div>
                       </td>
                       <td>
                         <div><strong>${esc(o.payment_method)}</strong></div>
