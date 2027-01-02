@@ -1423,66 +1423,132 @@
         return;
       }
 
-      const result = window.ClinicDB.bookFromWebsite({
-        name: name.trim(),
-        phone: formattedPhone,
-        age: age,
-        doctor_id: doctorId,
-        service: service,
-        date: date,
-        time: time,
-        notes: notes.trim(),
-      });
+      const executeBooking = function () {
+        const result = window.ClinicDB.bookFromWebsite({
+          name: name.trim(),
+          phone: formattedPhone,
+          age: age,
+          doctor_id: doctorId,
+          service: service,
+          date: date,
+          time: time,
+          notes: notes.trim(),
+        });
 
-      const app = result.appointment;
-      const waText = encodeURIComponent(
-        `Assalam-o-Alaikum Aesthetic Aura Clinic! I have booked an appointment online:\n` +
-        `Ref: ${app.booking_ref}\n` +
-        `Patient: ${app.patient_name}\n` +
-        `Phone: ${app.patient_phone}\n` +
-        `Treatment: ${app.service_name}\n` +
-        `Date: ${window.ClinicDB.formatDateDisplay(app.date)} at ${window.ClinicDB.formatTime12h(app.time)}` +
-        (notes.trim() ? `\nNotes: ${notes.trim()}` : '')
-      );
-      const waHref = `https://wa.me/${settings.whatsapp}?text=${waText}`;
+        const app = result.appointment;
 
-      if (confirmBox) {
-        form.style.display = 'none';
-        confirmBox.style.display = 'block';
-        confirmBox.innerHTML = `
-          <div class="booking-confirmation">
-            <div class="confirm-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            </div>
-            <h3 style="font-size:24px; margin-bottom:6px;">Appointment Request Received</h3>
-            <p style="font-size:15px; color:var(--ink-body);">
-              Your booking is saved in our clinic schedule. Our reception desk will confirm your slot shortly.
-            </p>
-            <div class="confirm-details">
-              <div class="confirm-row"><span>Reference</span><strong class="tabular">${esc(app.booking_ref)}</strong></div>
-              <div class="confirm-row"><span>Patient</span><strong>${esc(app.patient_name)}</strong></div>
-              <div class="confirm-row"><span>Phone</span><strong class="tabular">${esc(app.patient_phone)}</strong></div>
-              <div class="confirm-row"><span>Treatment</span><strong>${esc(app.service_name)}</strong></div>
-              <div class="confirm-row"><span>Date &amp; Time</span><strong class="tabular">${window.ClinicDB.formatDateDisplay(app.date)} · ${window.ClinicDB.formatTime12h(app.time)}</strong></div>
-              <div class="confirm-row"><span>Location</span><strong>${esc(settings.shortAddress)}</strong></div>
-            </div>
-            <div style="display:flex; flex-wrap:wrap; gap:10px;">
-              <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-whatsapp">Confirm via WhatsApp</a>
-              <button type="button" class="btn btn-outline" id="bookAnotherBtn_${esc(config.formId)}">Book Another Visit</button>
-            </div>
-          </div>
-        `;
+        // Remember booking ref & phone in customer profile so it shows up immediately in My Account -> History
+        try {
+          const refs = JSON.parse(localStorage.getItem('aa_customer_bookings_v1') || '[]');
+          if (Array.isArray(refs) && app.booking_ref && !refs.includes(app.booking_ref)) {
+            refs.unshift(app.booking_ref);
+            localStorage.setItem('aa_customer_bookings_v1', JSON.stringify(refs.slice(0, 40)));
+          }
+          const prof = JSON.parse(localStorage.getItem('aa_customer_profile_v1') || '{}');
+          if (!prof.name) prof.name = name.trim();
+          if (!prof.phone) prof.phone = formattedPhone;
+          localStorage.setItem('aa_customer_profile_v1', JSON.stringify(prof));
+          window.dispatchEvent(new CustomEvent('aa-profile-updated', { detail: prof }));
+        } catch (e) {}
 
-        const resetBtn = document.getElementById(`bookAnotherBtn_${config.formId}`);
-        if (resetBtn) {
-          resetBtn.addEventListener('click', function () {
-            form.reset();
-            if (dateInput) dateInput.value = window.ClinicDB.todayISO();
-            confirmBox.style.display = 'none';
-            form.style.display = 'block';
-          });
+        const waText = encodeURIComponent(
+          `Assalam-o-Alaikum Aesthetic Aura Clinic! I have booked an appointment online:\n` +
+          `Ref: ${app.booking_ref}\n` +
+          `Patient: ${app.patient_name}\n` +
+          `Phone: ${app.patient_phone}\n` +
+          `Treatment: ${app.service_name}\n` +
+          `Date: ${window.ClinicDB.formatDateDisplay(app.date)} at ${window.ClinicDB.formatTime12h(app.time)}` +
+          (notes.trim() ? `\nNotes: ${notes.trim()}` : '')
+        );
+        const waHref = `https://wa.me/${settings.whatsapp}?text=${waText}`;
+
+        if (confirmBox) {
+          form.style.display = 'none';
+          confirmBox.style.display = 'block';
+          confirmBox.innerHTML = `
+            <div class="booking-confirmation">
+              <div class="confirm-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <h3 style="font-size:24px; margin-bottom:6px;">Appointment Request Received</h3>
+              <p style="font-size:15px; color:var(--ink-body);">
+                Your booking is saved in our clinic schedule and visible in your account. Our reception desk will confirm your slot shortly.
+              </p>
+              <div class="confirm-details">
+                <div class="confirm-row"><span>Reference</span><strong class="tabular">${esc(app.booking_ref)}</strong></div>
+                <div class="confirm-row"><span>Patient</span><strong>${esc(app.patient_name)}</strong></div>
+                <div class="confirm-row"><span>Phone</span><strong class="tabular">${esc(app.patient_phone)}</strong></div>
+                <div class="confirm-row"><span>Treatment</span><strong>${esc(app.service_name)}</strong></div>
+                <div class="confirm-row"><span>Date &amp; Time</span><strong class="tabular">${window.ClinicDB.formatDateDisplay(app.date)} · ${window.ClinicDB.formatTime12h(app.time)}</strong></div>
+                <div class="confirm-row"><span>Location</span><strong>${esc(settings.shortAddress)}</strong></div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-whatsapp">Confirm via WhatsApp</a>
+                <button type="button" class="btn btn-primary" id="viewProfileBookingBtn_${esc(config.formId)}">View in My Account</button>
+                <button type="button" class="btn btn-outline" id="bookAnotherBtn_${esc(config.formId)}">Book Another Visit</button>
+              </div>
+            </div>
+          `;
+
+          const viewProfBtn = document.getElementById(`viewProfileBookingBtn_${config.formId}`);
+          if (viewProfBtn) {
+            viewProfBtn.addEventListener('click', function () {
+              if (window.AAUserProfile && window.AAUserProfile.open) {
+                window.AAUserProfile.open('orders');
+              }
+            });
+          }
+
+          const resetBtn = document.getElementById(`bookAnotherBtn_${config.formId}`);
+          if (resetBtn) {
+            resetBtn.addEventListener('click', function () {
+              form.reset();
+              if (dateInput) dateInput.value = window.ClinicDB.todayISO();
+              confirmBox.style.display = 'none';
+              form.style.display = 'block';
+            });
+          }
         }
-      }
+      };
+
+      // Show confirmation dialog before finalizing appointment booking
+      const prevModal = document.getElementById('aaBookConfirmModal');
+      if (prevModal) prevModal.remove();
+      const serviceLabel = (serviceSelect && serviceSelect.options[serviceSelect.selectedIndex])
+        ? serviceSelect.options[serviceSelect.selectedIndex].text
+        : service;
+      const modal = document.createElement('div');
+      modal.id = 'aaBookConfirmModal';
+      modal.className = 'aa-book-confirm-modal open';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-label', 'Confirm Appointment');
+      modal.innerHTML = `
+        <div class="aa-book-confirm-backdrop"></div>
+        <div class="aa-book-confirm-box">
+          <h3>Confirm Your Appointment</h3>
+          <p class="aa-book-confirm-sub">Please review your details before sending your booking request.</p>
+          <div class="confirm-details" style="margin:14px 0 18px;">
+            <div class="confirm-row"><span>Patient</span><strong>${esc(name.trim())}</strong></div>
+            <div class="confirm-row"><span>WhatsApp / Mobile</span><strong class="tabular">${esc(formattedPhone)}</strong></div>
+            <div class="confirm-row"><span>Treatment</span><strong>${esc(serviceLabel)}</strong></div>
+            <div class="confirm-row"><span>Date &amp; Time</span><strong class="tabular">${window.ClinicDB.formatDateDisplay(date)} &middot; ${window.ClinicDB.formatTime12h(time)}</strong></div>
+            ${notes.trim() ? `<div class="confirm-row"><span>Notes</span><strong>${esc(notes.trim())}</strong></div>` : ''}
+          </div>
+          <div class="aa-book-confirm-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="aaBookCancelBtn">Edit Details</button>
+            <button type="button" class="btn btn-primary btn-sm" id="aaBookProceedBtn">Yes, Confirm Booking</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      const closeConfirm = function () { modal.remove(); };
+      modal.querySelector('.aa-book-confirm-backdrop').addEventListener('click', closeConfirm);
+      modal.querySelector('#aaBookCancelBtn').addEventListener('click', closeConfirm);
+      modal.querySelector('#aaBookProceedBtn').addEventListener('click', function () {
+        closeConfirm();
+        executeBooking();
+      });
     });
   }
 

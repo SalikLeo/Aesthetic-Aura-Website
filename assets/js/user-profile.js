@@ -288,9 +288,18 @@
       const oe = String(o.email || '').trim().toLowerCase();
       return (normPhone.length >= 9 && op === normPhone) || (email && oe === email);
     });
+    let localRefs = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem('aa_customer_bookings_v1') || '[]');
+      if (Array.isArray(parsed)) localRefs = parsed;
+    } catch (e) {}
+
     const apps = allApps.filter(function (a) {
       const ap = window.ClinicDB.normalizePhone(a.patient_phone || '').slice(-9);
-      return normPhone.length >= 9 && ap === normPhone;
+      const refMatch = a.booking_ref && localRefs.includes(a.booking_ref);
+      return refMatch || (normPhone.length >= 9 && ap === normPhone);
+    }).sort(function (a, b) {
+      return `${b.date || ''} ${b.time || ''}`.localeCompare(`${a.date || ''} ${a.time || ''}`);
     });
     return { orders: orders, apps: apps };
   }
@@ -431,19 +440,21 @@
 
         <h3 class="aa-pf-heading" style="margin-top:22px;">Clinic Appointments (${hist.apps.length})</h3>
         ${hist.apps.length ? hist.apps.map(function (a) {
+          const st = String(a.status || 'pending').toLowerCase();
           return `
             <div class="aa-history-card">
               <div class="aa-history-top">
                 <strong>${esc(a.service_name || 'Consultation')}</strong>
-                <span class="aa-status-pill">${esc(String(a.status || 'pending').toUpperCase())}</span>
+                <span class="aa-status-pill aa-status-${esc(st)}">${esc(st.toUpperCase())}</span>
               </div>
               <div class="aa-history-meta tabular">${fmtDate(a.date)} &middot; ${window.ClinicDB ? window.ClinicDB.formatTime12h(a.time) : a.time}</div>
+              ${a.reason ? `<div class="aa-history-meta" style="margin-top:2px;">Notes: ${esc(a.reason)}</div>` : ''}
               <div class="aa-history-foot">
-                <span class="tabular" style="font-size:12.5px; color:var(--ink-muted);">Ref: ${esc(a.booking_ref || '—')}</span>
+                <span class="tabular" style="font-size:12.5px; color:var(--ink-muted);">${esc(a.patient_name || '')}${a.booking_ref ? ` &middot; Ref: ${esc(a.booking_ref)}` : ''}</span>
               </div>
             </div>
           `;
-        }).join('') : `<p class="aa-muted-line">No appointments matched your saved phone number yet.</p>`}
+        }).join('') : `<p class="aa-muted-line">No appointments booked under your profile yet.</p>`}
       `;
       return;
     }

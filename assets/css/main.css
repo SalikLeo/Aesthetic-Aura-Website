@@ -9506,6 +9506,64 @@ html[data-hero-style="exploded"] #msHero {
   }
 }
 
+/* Appointment Confirmation Modal */
+.aa-book-confirm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.aa-book-confirm-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 22, 42, 0.56);
+  backdrop-filter: blur(4px);
+}
+.aa-book-confirm-box {
+  position: relative;
+  z-index: 1;
+  width: min(460px, 100%);
+  background: #FFFDF9;
+  border: 1px solid var(--border-hairline);
+  border-top: 3px solid var(--gold-accent);
+  border-radius: 14px;
+  padding: 24px 24px 20px;
+  box-shadow: 0 28px 60px -20px rgba(10, 22, 42, 0.42);
+}
+.aa-book-confirm-box h3 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--ink-navy);
+  margin: 0 0 6px;
+}
+.aa-book-confirm-sub {
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  margin: 0;
+}
+.aa-book-confirm-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.aa-status-confirmed {
+  background: #EFF6FF !important;
+  color: #1D4ED8 !important;
+}
+.aa-status-completed {
+  background: #ECFDF5 !important;
+  color: #15803D !important;
+}
+.aa-status-cancelled {
+  background: #FEF2F2 !important;
+  color: #B91C1C !important;
+}
+
 /* Natural Brand Accents for Contact / Booking Info Icons */
 .info-box-head .qual-pill {
   padding: 4.5px 11px;
