@@ -599,8 +599,9 @@
     }
     state.view = viewName;
     if (viewName !== 'patients') state.selectedPatientId = null;
+    const navKey = viewName === 'doctors' ? 'sessions' : viewName;
     document.querySelectorAll('#sidebarNav .nav-item').forEach(function (btn) {
-      btn.classList.toggle('active', btn.dataset.view === viewName);
+      btn.classList.toggle('active', btn.dataset.view === navKey);
     });
     const titleEl = document.getElementById('topbarTitle');
     if (titleEl) titleEl.textContent = VIEW_TITLES[viewName] || 'Clinic Admin';
@@ -1530,7 +1531,10 @@
           </select>
           <input type="search" class="input" placeholder="Search patient, laser, notes..." value="${esc(state.sessSearch)}" oninput="AAAdmin.setSessFilter('sessSearch', this.value)">
         </div>
-        <button type="button" class="btn btn-primary" onclick="AAAdmin.openSessionModal()">+ Log Session</button>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary" onclick="AAAdmin.switchView('doctors')">Doctors (${doctors.length})</button>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openSessionModal()">+ Log Session</button>
+        </div>
       </div>
 
       <div class="panel">
@@ -3260,7 +3264,10 @@
 
       <div class="toolbar">
         <input type="search" class="input" placeholder="Search doctor or specialization..." value="${esc(state.docSearch)}" oninput="AAAdmin.setSimpleFilter('docSearch', this.value)">
-        <button type="button" class="btn btn-primary" onclick="AAAdmin.openDoctorModal()">+ Add Doctor</button>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary" onclick="AAAdmin.switchView('sessions')">&larr; Back to Sessions</button>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openDoctorModal()">+ Add Doctor</button>
+        </div>
       </div>
 
       <div class="panel">
