@@ -21,9 +21,34 @@
   const WA_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.59 5.95L0 24l6.33-1.66a11.86 11.86 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.82 9.82 0 0 1 2.9 7c0 5.45-4.44 9.89-9.88 9.89zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>`;
   const TRASH_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
 
+  const _todayStr = DB.todayISO();
+  const _todayParts = _todayStr.split('-');
+  const _curYear = Number(_todayParts[0]) || new Date().getFullYear();
+  const _curMonth = Number(_todayParts[1]) || (new Date().getMonth() + 1);
+  const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  function makePeriodSlot(mode) {
+    return {
+      mode: mode || 'Monthly',
+      date: _todayStr,
+      month: _curMonth,
+      year: _curYear,
+      start: `${_curYear}-${String(_curMonth).padStart(2, '0')}-01`,
+      end: _todayStr,
+    };
+  }
+
   const state = {
     view: 'dashboard',
     showFigures: true,
+    smartPeriod: {
+      dash: makePeriodSlot('Monthly'),
+      app: makePeriodSlot('Daily'),
+      sess: makePeriodSlot('All'),
+      sales: makePeriodSlot('Monthly'),
+      exp: makePeriodSlot('Monthly'),
+      rep: makePeriodSlot('Monthly'),
+    },
     dashPeriod: 'Monthly',
     dashCustom: { start: DB.todayISO(), end: DB.todayISO() },
     dashBookingTab: 'Today',
@@ -616,22 +641,125 @@
     if (bd) bd.classList.remove('open');
   }
 
+  // ── Smart Period Bar (Medina-style Daily / Monthly / Annual / Custom / All navigator) ──
+  function getPeriodSlot(key) {
+    if (!state.smartPeriod[key]) state.smartPeriod[key] = makePeriodSlot('Monthly');
+    return state.smartPeriod[key];
+  }
+
+  function matchesSmartPeriod(isoDate, key) {
+    const slot = getPeriodSlot(key);
+    if (slot.mode === 'All') return true;
+    const d = String(isoDate || '').slice(0, 10);
+    if (!d) return false;
+    if (slot.mode === 'Daily') return d === slot.date;
+    if (slot.mode === 'Monthly') {
+      const prefix = `${slot.year}-${String(slot.month).padStart(2, '0')}`;
+      return d.startsWith(prefix);
+    }
+    if (slot.mode === 'Annual') return d.startsWith(String(slot.year));
+    if (slot.mode === 'Custom') {
+      if (slot.start && d < slot.start) return false;
+      if (slot.end && d > slot.end) return false;
+      return true;
+    }
+    return true;
+  }
+
+  function getSmartPeriodLabel(key) {
+    const slot = getPeriodSlot(key);
+    if (slot.mode === 'All') return 'All Time';
+    if (slot.mode === 'Daily') return fmtDate(slot.date);
+    if (slot.mode === 'Monthly') return `${MONTH_NAMES[(slot.month - 1) % 12]} ${slot.year}`;
+    if (slot.mode === 'Annual') return String(slot.year);
+    if (slot.mode === 'Custom') return `${fmtDate(slot.start)} – ${fmtDate(slot.end)}`;
+    return slot.mode;
+  }
+
+  function renderPeriodBar(key) {
+    const slot = getPeriodSlot(key);
+    const modes = ['Daily', 'Monthly', 'Annual', 'Custom', 'All'];
+    const years = [];
+    for (let y = _curYear + 1; y >= _curYear - 5; y--) years.push(y);
+
+    let navHtml = '';
+    if (slot.mode === 'Daily') {
+      navHtml = `
+        <div class="pf-nav">
+          <button type="button" class="pf-arrow" title="Previous day" onclick="AAAdmin.stepSmartPeriod('${key}', -1)">&lsaquo;</button>
+          <input type="date" class="pf-date-input tabular" value="${esc(slot.date)}" onchange="AAAdmin.setSmartField('${key}', 'date', this.value)">
+          <button type="button" class="pf-arrow" title="Next day" onclick="AAAdmin.stepSmartPeriod('${key}', 1)">&rsaquo;</button>
+          <button type="button" class="pf-today-btn" onclick="AAAdmin.resetSmartToday('${key}')">Today</button>
+        </div>
+      `;
+    } else if (slot.mode === 'Monthly') {
+      navHtml = `
+        <div class="pf-nav">
+          <button type="button" class="pf-arrow" title="Previous month" onclick="AAAdmin.stepSmartPeriod('${key}', -1)">&lsaquo;</button>
+          <select class="pf-select" aria-label="Select month" onchange="AAAdmin.setSmartField('${key}', 'month', Number(this.value))">
+            ${MONTH_NAMES.map(function (m, idx) {
+              return `<option value="${idx + 1}" ${slot.month === (idx + 1) ? 'selected' : ''}>${m}</option>`;
+            }).join('')}
+          </select>
+          <select class="pf-select tabular" aria-label="Select year" onchange="AAAdmin.setSmartField('${key}', 'year', Number(this.value))">
+            ${years.map(function (y) {
+              return `<option value="${y}" ${slot.year === y ? 'selected' : ''}>${y}</option>`;
+            }).join('')}
+          </select>
+          <button type="button" class="pf-arrow" title="Next month" onclick="AAAdmin.stepSmartPeriod('${key}', 1)">&rsaquo;</button>
+          <button type="button" class="pf-today-btn" onclick="AAAdmin.resetSmartToday('${key}')">This Month</button>
+        </div>
+      `;
+    } else if (slot.mode === 'Annual') {
+      navHtml = `
+        <div class="pf-nav">
+          <button type="button" class="pf-arrow" title="Previous year" onclick="AAAdmin.stepSmartPeriod('${key}', -1)">&lsaquo;</button>
+          <select class="pf-select tabular" aria-label="Select year" onchange="AAAdmin.setSmartField('${key}', 'year', Number(this.value))">
+            ${years.map(function (y) {
+              return `<option value="${y}" ${slot.year === y ? 'selected' : ''}>${y}</option>`;
+            }).join('')}
+          </select>
+          <button type="button" class="pf-arrow" title="Next year" onclick="AAAdmin.stepSmartPeriod('${key}', 1)">&rsaquo;</button>
+          <button type="button" class="pf-today-btn" onclick="AAAdmin.resetSmartToday('${key}')">This Year</button>
+        </div>
+      `;
+    } else if (slot.mode === 'Custom') {
+      navHtml = `
+        <div class="pf-nav pf-nav-custom">
+          <input type="date" class="pf-date-input tabular" value="${esc(slot.start)}" onchange="AAAdmin.setSmartField('${key}', 'start', this.value)">
+          <span class="pf-to">to</span>
+          <input type="date" class="pf-date-input tabular" value="${esc(slot.end)}" onchange="AAAdmin.setSmartField('${key}', 'end', this.value)">
+        </div>
+      `;
+    }
+
+    return `
+      <div class="aa-period-bar">
+        <span class="pf-label">Period</span>
+        <div class="pf-modes" role="tablist" aria-label="Period mode">
+          ${modes.map(function (m) {
+            return `<button type="button" class="pf-mode-btn ${slot.mode === m ? 'active' : ''}" onclick="AAAdmin.setSmartMode('${key}', '${m}')">${m}</button>`;
+          }).join('')}
+        </div>
+        ${navHtml}
+      </div>
+    `;
+  }
+
   // =========================================================================
   // 1. DASHBOARD VIEW
   // =========================================================================
   function renderDashboard() {
-    const period = state.dashPeriod;
-    const customRange = state.dashCustom;
     const invoices = DB.getInvoices().filter(function (i) {
-      return DB.matchesPeriod(i.date, period, customRange);
+      return matchesSmartPeriod(i.date, 'dash');
     });
     const allOrders = DB.getOrders ? DB.getOrders() : [];
     const periodPaidOrders = allOrders.filter(function (o) {
-      return o.status !== 'cancelled' && DB.matchesPeriod(o.date, period, customRange);
+      return o.status !== 'cancelled' && matchesSmartPeriod(o.date, 'dash');
     });
     const pendingOrdersCount = allOrders.filter(function (o) { return o.status === 'pending'; }).length;
     const expenses = DB.getExpenses().filter(function (e) {
-      return DB.matchesPeriod(e.date, period, customRange);
+      return matchesSmartPeriod(e.date, 'dash');
     });
     const allPatients = DB.getPatients();
     const allApps = DB.getAppointments();
@@ -682,13 +810,7 @@
       return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
     }).slice(0, 12);
 
-    const periodBtns = ['Daily', 'Weekly', 'Monthly', 'Annual', 'All', 'Custom'].map(function (p) {
-      return `<button type="button" class="seg-btn ${period === p ? 'active' : ''}" onclick="AAAdmin.setDashPeriod('${p}')">${p}</button>`;
-    }).join('');
-
-    const periodLabel = (period === 'Custom' && customRange && customRange.start && customRange.end)
-      ? `${fmtDate(customRange.start)} – ${fmtDate(customRange.end)}`
-      : period;
+    const periodLabel = getSmartPeriodLabel('dash');
 
     const bookingTabs = [
       { id: 'Today', label: "Today's", count: todayCount },
@@ -702,19 +824,7 @@
     return `
       <div class="toolbar">
         <div class="toolbar-group">
-          <div class="segmented">${periodBtns}</div>
-          ${period === 'Custom' ? `
-            <div class="dash-custom-range">
-              <label class="dash-date-field">
-                <span>From</span>
-                <input type="date" id="dashCustomStart" class="input tabular" value="${esc(customRange.start || '')}" onchange="AAAdmin.setDashCustom('start', this.value)">
-              </label>
-              <label class="dash-date-field">
-                <span>To</span>
-                <input type="date" id="dashCustomEnd" class="input tabular" value="${esc(customRange.end || '')}" onchange="AAAdmin.setDashCustom('end', this.value)">
-              </label>
-            </div>
-          ` : ''}
+          ${renderPeriodBar('dash')}
         </div>
         <div class="toolbar-group">
           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleFigures()">
@@ -854,7 +964,7 @@
     const cMonth = allApps.filter(function (a) { return DB.matchesPeriod(a.date, 'ThisMonth'); }).length;
     const cAll = allApps.length;
 
-    const periodApps = allApps.filter(function (a) { return DB.matchesPeriod(a.date, state.appPeriod); });
+    const periodApps = allApps.filter(function (a) { return matchesSmartPeriod(a.date, 'app'); });
     const filtered = periodApps.filter(function (a) {
       if (state.appStatus !== 'all' && a.status !== state.appStatus) return false;
       if (state.appDoctor !== 'all' && String(a.doctor_id) !== String(state.appDoctor)) return false;
@@ -900,6 +1010,13 @@
         <div class="kpi-card is-clickable" onclick="AAAdmin.setAppFilter('appStatus','all')"><div class="kpi-label">Total Bookings</div><div class="kpi-value">${stats.total}</div></div>
       </div>
 
+      <div class="toolbar" style="margin-bottom:10px;">
+        <div class="toolbar-group">
+          ${renderPeriodBar('app')}
+        </div>
+        <button type="button" class="btn btn-primary" onclick="AAAdmin.openAppointmentModal()">+ New Appointment</button>
+      </div>
+
       <div class="toolbar">
         <div class="toolbar-group">
           <div class="segmented">
@@ -907,11 +1024,6 @@
               return `<button type="button" class="seg-btn ${state.appStatus === st.id ? 'active' : ''}" onclick="AAAdmin.setAppFilter('appStatus','${st.id}')">${st.label} <span class="seg-count">${st.count}</span></button>`;
             }).join('')}
           </div>
-          <select class="select" onchange="AAAdmin.setAppFilter('appPeriod', this.value)" aria-label="Filter date range">
-            ${periodMap.map(function (p) {
-              return `<option value="${p.id}" ${state.appPeriod === p.id ? 'selected' : ''}>${p.label} (${p.count})</option>`;
-            }).join('')}
-          </select>
           <select class="select" onchange="AAAdmin.setAppFilter('appDoctor', this.value)" aria-label="Filter doctor">
             <option value="all">All Doctors</option>
             ${doctors.map(function (d) {
@@ -920,7 +1032,6 @@
           </select>
           <input type="search" class="input" placeholder="Search patient, ref, service..." value="${esc(state.appSearch)}" oninput="AAAdmin.setAppFilter('appSearch', this.value)">
         </div>
-        <button type="button" class="btn btn-primary" onclick="AAAdmin.openAppointmentModal()">+ New Appointment</button>
       </div>
 
       <div class="panel">
@@ -1498,7 +1609,7 @@
     const q = state.sessSearch.trim().toLowerCase();
 
     const filtered = allSess.filter(function (s) {
-      if (!DB.matchesPeriod(s.date, state.sessPeriod)) return false;
+      if (!matchesSmartPeriod(s.date, 'sess')) return false;
       if (state.sessDoctor !== 'all' && String(s.doctor_id) !== String(state.sessDoctor)) return false;
       if (q) {
         const hay = `${patientName(s.patient_id)} ${s.laser || ''} ${s.description || ''} ${s.session || ''}`.toLowerCase();
@@ -1513,27 +1624,28 @@
 
     return `
       <div class="kpi-grid kpi-grid-3">
-        <div class="kpi-card"><div class="kpi-label">Logged Sessions (${state.sessPeriod})</div><div class="kpi-value">${filtered.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Logged Sessions (${esc(getSmartPeriodLabel('sess'))})</div><div class="kpi-value">${filtered.length}</div></div>
         <div class="kpi-card"><div class="kpi-label">Total All-Time Sessions</div><div class="kpi-value">${allSess.length}</div></div>
         <div class="kpi-card"><div class="kpi-label">Active Doctors</div><div class="kpi-value">${doctors.filter(function (d) { return d.status === 'active'; }).length}</div></div>
       </div>
 
+      <div class="toolbar" style="margin-bottom:10px;">
+        <div class="toolbar-group">
+          ${renderPeriodBar('sess')}
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary" onclick="AAAdmin.switchView('doctors')">Doctors (${doctors.length})</button>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openSessionModal()">+ Log Session</button>
+        </div>
+      </div>
+
       <div class="toolbar">
         <div class="toolbar-group">
-          <div class="segmented">
-            ${['All', 'Daily', 'Weekly', 'Monthly', 'Annual'].map(function (p) {
-              return `<button type="button" class="seg-btn ${state.sessPeriod === p ? 'active' : ''}" onclick="AAAdmin.setSessFilter('sessPeriod','${p}')">${p}</button>`;
-            }).join('')}
-          </div>
           <select class="select" onchange="AAAdmin.setSessFilter('sessDoctor', this.value)">
             <option value="all">All Doctors</option>
             ${doctors.map(function (d) { return `<option value="${d.id}" ${String(state.sessDoctor) === String(d.id) ? 'selected' : ''}>${esc(d.name)}</option>`; }).join('')}
           </select>
           <input type="search" class="input" placeholder="Search patient, laser, notes..." value="${esc(state.sessSearch)}" oninput="AAAdmin.setSessFilter('sessSearch', this.value)">
-        </div>
-        <div class="toolbar-group">
-          <button type="button" class="btn btn-secondary" onclick="AAAdmin.switchView('doctors')">Doctors (${doctors.length})</button>
-          <button type="button" class="btn btn-primary" onclick="AAAdmin.openSessionModal()">+ Log Session</button>
         </div>
       </div>
 
@@ -1796,10 +1908,10 @@
     const q = (state.salesSearch || '').trim().toLowerCase();
 
     const periodInv = allInv.filter(function (i) {
-      return DB.matchesPeriod(i.date, state.salesPeriod, state.salesCustom);
+      return matchesSmartPeriod(i.date, 'sales');
     });
     const periodOrders = allOrders.filter(function (o) {
-      return DB.matchesPeriod(o.date, state.salesPeriod, state.salesCustom);
+      return matchesSmartPeriod(o.date, 'sales');
     });
 
     // Helper: split invoice revenue into Treatment Charges vs POS Product Sales
@@ -1926,10 +2038,20 @@
 
     return `
       <div class="kpi-grid">
-        <div class="kpi-card is-clickable" onclick="AAAdmin.setSalesFilter('salesTab','all')"><div class="kpi-label">Total Collected (${state.salesPeriod})</div><div class="kpi-value gold">${maskAmt(totalCombinedRev)}</div></div>
+        <div class="kpi-card is-clickable" onclick="AAAdmin.setSalesFilter('salesTab','all')"><div class="kpi-label">Total Collected (${esc(getSmartPeriodLabel('sales'))})</div><div class="kpi-value gold">${maskAmt(totalCombinedRev)}</div></div>
         <div class="kpi-card is-clickable" onclick="AAAdmin.setSalesFilter('salesTab','invoices')"><div class="kpi-label">Clinic Bills (Treatments + POS)</div><div class="kpi-value">${maskAmt(treatmentRev + posProductRev)}</div></div>
         <div class="kpi-card is-clickable" onclick="AAAdmin.setSalesFilter('salesTab','completed-orders')"><div class="kpi-label">Online Shop Sales</div><div class="kpi-value success">${maskAmt(onlineProductRev)}</div></div>
         <div class="kpi-card is-clickable" onclick="AAAdmin.setSalesFilter('salesTab','pending-orders')"><div class="kpi-label">Pending Online Orders</div><div class="kpi-value warning">${pendingOnlineCount}</div></div>
+      </div>
+
+      <div class="toolbar" style="margin-bottom:10px;">
+        <div class="toolbar-group">
+          ${renderPeriodBar('sales')}
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleFigures()">${state.showFigures ? 'Hide' : 'Show'}</button>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openInvoiceModal()">+ New Invoice</button>
+        </div>
       </div>
 
       <div class="toolbar">
@@ -1939,15 +2061,6 @@
               return `<button type="button" class="seg-btn ${state.salesTab === t.id ? 'active' : ''}" onclick="AAAdmin.setSalesFilter('salesTab','${t.id}')">${t.label} <span class="seg-count">${t.count}</span></button>`;
             }).join('')}
           </div>
-          <select class="select" onchange="AAAdmin.setSalesFilter('salesPeriod', this.value)" aria-label="Filter date range">
-            ${['Daily', 'Weekly', 'Monthly', 'Annual', 'All', 'Custom'].map(function (p) {
-              return `<option value="${p}" ${state.salesPeriod === p ? 'selected' : ''}>${p === 'All' ? 'All Dates' : p}</option>`;
-            }).join('')}
-          </select>
-          ${state.salesPeriod === 'Custom' ? `
-            <input type="date" class="input tabular" value="${state.salesCustom.start}" onchange="AAAdmin.setSalesCustom('start', this.value)">
-            <input type="date" class="input tabular" value="${state.salesCustom.end}" onchange="AAAdmin.setSalesCustom('end', this.value)">
-          ` : ''}
           <select class="select" onchange="AAAdmin.setSalesFilter('salesPayFilter', this.value)">
             <option value="all" ${state.salesPayFilter === 'all' ? 'selected' : ''}>All Payments</option>
             <option value="Cash" ${state.salesPayFilter === 'Cash' ? 'selected' : ''}>Cash</option>
@@ -1956,10 +2069,6 @@
             <option value="Mixed" ${state.salesPayFilter === 'Mixed' ? 'selected' : ''}>Mixed</option>
           </select>
           <input type="search" class="input" placeholder="Search ref #, patient, customer, item..." value="${esc(state.salesSearch)}" oninput="AAAdmin.setSalesFilter('salesSearch', this.value)">
-        </div>
-        <div class="toolbar-group">
-          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleFigures()">${state.showFigures ? 'Hide' : 'Show'}</button>
-          <button type="button" class="btn btn-primary" onclick="AAAdmin.openInvoiceModal()">+ New Invoice</button>
         </div>
       </div>
 
@@ -3424,7 +3533,7 @@
     const cats = DB.getExpenseCategories();
     const q = state.expSearch.trim().toLowerCase();
 
-    const periodExp = allExp.filter(function (e) { return DB.matchesPeriod(e.date, state.expPeriod); });
+    const periodExp = allExp.filter(function (e) { return matchesSmartPeriod(e.date, 'exp'); });
     const filtered = periodExp.filter(function (e) {
       if (state.expCat !== 'All' && e.category !== state.expCat) return false;
       if (q && !e.title.toLowerCase().includes(q) && !(e.category || '').toLowerCase().includes(q)) return false;
@@ -3441,27 +3550,28 @@
 
     return `
       <div class="kpi-grid kpi-grid-3">
-        <div class="kpi-card"><div class="kpi-label">Total Expenses (${state.expPeriod})</div><div class="kpi-value danger">${maskAmt(total)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Expenses (${esc(getSmartPeriodLabel('exp'))})</div><div class="kpi-value danger">${maskAmt(total)}</div></div>
         <div class="kpi-card"><div class="kpi-label">Salaries</div><div class="kpi-value">${maskAmt(salaries)}</div></div>
         <div class="kpi-card"><div class="kpi-label">Clinic Operations &amp; Supplies</div><div class="kpi-value">${maskAmt(other)}</div></div>
       </div>
 
+      <div class="toolbar" style="margin-bottom:10px;">
+        <div class="toolbar-group">
+          ${renderPeriodBar('exp')}
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openExpCatsModal()">Categories</button>
+          <button type="button" class="btn btn-primary" onclick="AAAdmin.openExpenseModal()">+ Add Expense</button>
+        </div>
+      </div>
+
       <div class="toolbar">
         <div class="toolbar-group">
-          <div class="segmented">
-            ${['Daily', 'Weekly', 'Monthly', 'Annual', 'All'].map(function (p) {
-              return `<button type="button" class="seg-btn ${state.expPeriod === p ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('expPeriod','${p}')">${p}</button>`;
-            }).join('')}
-          </div>
           <select class="select" onchange="AAAdmin.setSimpleFilter('expCat', this.value)">
             <option value="All">All Categories</option>
             ${cats.map(function (c) { return `<option value="${esc(c)}" ${state.expCat === c ? 'selected' : ''}>${esc(c)}</option>`; }).join('')}
           </select>
           <input type="search" class="input" placeholder="Search expenses..." value="${esc(state.expSearch)}" oninput="AAAdmin.setSimpleFilter('expSearch', this.value)">
-        </div>
-        <div class="toolbar-group">
-          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openExpCatsModal()">Categories</button>
-          <button type="button" class="btn btn-primary" onclick="AAAdmin.openExpenseModal()">+ Add Expense</button>
         </div>
       </div>
 
@@ -3605,15 +3715,14 @@
   }
 
   function openThermalReport() {
-    const period = state.repPeriod;
     const invoices = DB.getInvoices().filter(function (i) {
-      return DB.matchesPeriod(i.date, period, state.repCustom);
+      return matchesSmartPeriod(i.date, 'rep');
     });
     const paidOrders = (DB.getOrders ? DB.getOrders() : []).filter(function (o) {
-      return o.status !== 'cancelled' && DB.matchesPeriod(o.date, period, state.repCustom);
+      return o.status !== 'cancelled' && matchesSmartPeriod(o.date, 'rep');
     });
     const expenses = DB.getExpenses().filter(function (e) {
-      return DB.matchesPeriod(e.date, period, state.repCustom);
+      return matchesSmartPeriod(e.date, 'rep');
     });
 
     const shopNet = paidOrders.reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
@@ -3664,9 +3773,7 @@
 
     const servRows = Object.entries(servAgg).sort(function (a, b) { return b[1].net - a[1].net; });
     const prodRows = Object.entries(prodAgg).sort(function (a, b) { return b[1].net - a[1].net; });
-    const periodLabel = period === 'Custom'
-      ? `${fmtDate(state.repCustom.start)} to ${fmtDate(state.repCustom.end)}`
-      : `${period} Report`;
+    const periodLabel = getSmartPeriodLabel('rep');
     const printedAt = fmtDateTime(DB.todayISO(), '', new Date().toISOString());
     const rs = function (n) { return 'Rs. ' + Math.round(Number(n || 0)).toLocaleString('en-PK'); };
 
@@ -3760,15 +3867,14 @@
   // 11. FINANCIAL REPORTS VIEW
   // =========================================================================
   function renderReports() {
-    const period = state.repPeriod;
     const invoices = DB.getInvoices().filter(function (i) {
-      return DB.matchesPeriod(i.date, period, state.repCustom);
+      return matchesSmartPeriod(i.date, 'rep');
     });
     const paidOrders = (DB.getOrders ? DB.getOrders() : []).filter(function (o) {
-      return o.status !== 'cancelled' && DB.matchesPeriod(o.date, period, state.repCustom);
+      return o.status !== 'cancelled' && matchesSmartPeriod(o.date, 'rep');
     });
     const expenses = DB.getExpenses().filter(function (e) {
-      return DB.matchesPeriod(e.date, period, state.repCustom);
+      return matchesSmartPeriod(e.date, 'rep');
     });
 
     const shopNet = paidOrders.reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
@@ -3823,15 +3929,7 @@
     return `
       <div class="toolbar no-print">
         <div class="toolbar-group">
-          <div class="segmented">
-            ${['Daily', 'Weekly', 'Monthly', 'Annual', 'All', 'Custom'].map(function (p) {
-              return `<button type="button" class="seg-btn ${period === p ? 'active' : ''}" onclick="AAAdmin.setSimpleFilter('repPeriod','${p}')">${p}</button>`;
-            }).join('')}
-          </div>
-          ${period === 'Custom' ? `
-            <input type="date" class="input tabular" value="${state.repCustom.start}" onchange="AAAdmin.setRepCustom('start', this.value)">
-            <input type="date" class="input tabular" value="${state.repCustom.end}" onchange="AAAdmin.setRepCustom('end', this.value)">
-          ` : ''}
+          ${renderPeriodBar('rep')}
         </div>
         <div class="toolbar-group">
           <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.toggleFigures()">${state.showFigures ? 'Hide Figures' : 'Show Figures'}</button>
@@ -4579,6 +4677,41 @@
     closeModal: closeModal,
     toggleFigures: function () { state.showFigures = !state.showFigures; render(); },
     setDashPeriod: function (p) { state.dashPeriod = p; render(); },
+    setSmartMode: function (key, mode) {
+      const slot = getPeriodSlot(key);
+      slot.mode = mode;
+      render();
+    },
+    setSmartField: function (key, field, val) {
+      const slot = getPeriodSlot(key);
+      slot[field] = val;
+      render();
+    },
+    stepSmartPeriod: function (key, delta) {
+      const slot = getPeriodSlot(key);
+      if (slot.mode === 'Daily') {
+        const parts = String(slot.date || _todayStr).split('-').map(Number);
+        const d = new Date(parts[0], (parts[1] || 1) - 1, (parts[2] || 1) + delta);
+        slot.date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      } else if (slot.mode === 'Monthly') {
+        let m = Number(slot.month) + delta;
+        let y = Number(slot.year);
+        if (m < 1) { m = 12; y -= 1; }
+        if (m > 12) { m = 1; y += 1; }
+        slot.month = m;
+        slot.year = y;
+      } else if (slot.mode === 'Annual') {
+        slot.year = Number(slot.year) + delta;
+      }
+      render();
+    },
+    resetSmartToday: function (key) {
+      const slot = getPeriodSlot(key);
+      slot.date = _todayStr;
+      slot.month = _curMonth;
+      slot.year = _curYear;
+      render();
+    },
     setDashCustom: function (k, v) {
       if (!v) return;
       state.dashCustom[k] = v;

@@ -707,6 +707,140 @@ a {
   margin-bottom: 18px;
 }
 
+/* Medina-Style Smart Period Navigator Bar */
+.aa-period-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px -6px rgba(15, 32, 60, 0.14);
+}
+.pf-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  padding-left: 2px;
+}
+.pf-modes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: #F3F5F8;
+  border-radius: 9px;
+}
+.pf-mode-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 11px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.pf-mode-btn:hover:not(.active) {
+  color: var(--ink-primary);
+}
+.pf-mode-btn.active {
+  background: #FFFFFF;
+  color: var(--ink-primary);
+  box-shadow: 0 2px 6px -2px rgba(15, 32, 60, 0.18);
+}
+.pf-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+}
+.pf-arrow {
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pf-arrow:hover {
+  background: #F3F5F8;
+  color: var(--ink-primary);
+}
+.pf-select,
+.pf-date-input {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  outline: none;
+}
+.pf-select:hover,
+.pf-date-input:hover {
+  background: #F3F5F8;
+}
+.pf-to {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  padding: 0 2px;
+}
+.pf-today-btn {
+  border: none;
+  background: #EEF1F6;
+  color: var(--ink-primary);
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pf-today-btn:hover {
+  background: var(--accent-navy);
+  color: #FAF8F5;
+}
+@media (max-width: 768px) {
+  .aa-period-bar {
+    width: 100%;
+    padding: 6px 8px;
+    gap: 8px;
+  }
+  .pf-modes {
+    width: 100%;
+    overflow-x: auto;
+    justify-content: space-between;
+  }
+  .pf-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
 .kpi-card.is-clickable {
   cursor: pointer;
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
