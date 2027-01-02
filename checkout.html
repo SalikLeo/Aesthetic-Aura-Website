@@ -615,27 +615,15 @@
               <div class="form-grid">
                 <div class="form-group">
                   <label class="form-label" for="coName">Full Name *</label>
-                  <input id="coName" name="customer_name" type="text" class="form-input" placeholder="e.g. Ayesha Khan" required>
+                  <input id="coName" name="customer_name" type="text" class="form-input" placeholder="Your Name" required>
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="coPhone">WhatsApp / Mobile Number *</label>
+                  <label class="form-label" for="coPhone">WhatsApp / Mobile *</label>
                   <input id="coPhone" name="customer_phone" type="tel" inputmode="numeric" maxlength="12" pattern="\d{4}-\d{7}" class="form-input tabular" placeholder="Your phone" required>
                 </div>
-                <div class="form-group">
-                  <label class="form-label" for="coCity">City *</label>
-                  <input id="coCity" name="city" type="text" class="form-input" placeholder="e.g. Wah Cantt, Islamabad, Lahore" required>
-                </div>
-                <div class="form-group">
-                  <label class="form-label" for="coEmail">Email (Optional)</label>
-                  <input id="coEmail" name="email" type="email" class="form-input" placeholder="you@example.com">
-                </div>
                 <div class="form-group full">
-                  <label class="form-label" for="coAddress">Complete Street Address *</label>
-                  <textarea id="coAddress" name="address" class="form-textarea" style="min-height:80px;" placeholder="House #, Street, Sector / Phase, Landmark..." required></textarea>
-                </div>
-                <div class="form-group full">
-                  <label class="form-label" for="coNotes">Delivery Instructions (Optional)</label>
-                  <input id="coNotes" name="notes" type="text" class="form-input" placeholder="e.g. Deliver after 2 PM, or clinic pickup at New City Phase 2">
+                  <label class="form-label" for="coAddress">Delivery Address *</label>
+                  <textarea id="coAddress" name="address" class="form-textarea" style="min-height:86px;" placeholder="House #, Street, Sector / Phase, City..." required></textarea>
                 </div>
               </div>
 
@@ -724,22 +712,29 @@
 
           const fd = new FormData(form);
           const name = String(fd.get('customer_name') || '').trim();
-          const phone = String(fd.get('customer_phone') || '').trim();
-          const city = String(fd.get('city') || '').trim();
+          const rawPhone = String(fd.get('customer_phone') || '').trim();
+          const phone = (window.ClinicDB && window.ClinicDB.formatPhone) ? window.ClinicDB.formatPhone(rawPhone) : rawPhone;
+          const phoneOk = (window.ClinicDB && window.ClinicDB.isValidPhone) ? window.ClinicDB.isValidPhone(rawPhone) : /^\d{4}-\d{7}$/.test(phone);
           const address = String(fd.get('address') || '').trim();
 
           if (name.length < 2) { errEl.textContent = 'Please enter your full name.'; return; }
-          if (phone.replace(/\D/g, '').length < 10) { errEl.textContent = 'Please enter a valid mobile or WhatsApp number.'; return; }
-          if (city.length < 2) { errEl.textContent = 'Please enter your delivery city.'; return; }
-          if (address.length < 6) { errEl.textContent = 'Please enter your complete street address.'; return; }
+          if (!phoneOk) { errEl.textContent = 'Please enter a valid 11-digit phone number.'; return; }
+          if (address.length < 6) { errEl.textContent = 'Please enter your complete delivery address.'; return; }
+
+          let savedEmail = '';
+          try {
+            const u = JSON.parse(localStorage.getItem('aa_customer_user_v1') || 'null');
+            const p = JSON.parse(localStorage.getItem('aa_customer_profile_v1') || '{}');
+            savedEmail = (u && u.email) || (p && p.email) || '';
+          } catch (e) {}
 
           const payload = {
             customer_name: name,
             customer_phone: phone,
-            email: fd.get('email'),
-            city: city,
+            email: savedEmail,
+            city: '',
             address: address,
-            notes: fd.get('notes'),
+            notes: '',
             payment_method: fd.get('payment_method'),
           };
           openConfirmModal(payload, totals);
@@ -753,13 +748,12 @@
           const user = JSON.parse(localStorage.getItem('aa_customer_user_v1') || 'null');
           const prof = JSON.parse(localStorage.getItem('aa_customer_profile_v1') || '{}');
           const nameVal = (prof && prof.name) || (user && user.name) || '';
-          const phoneVal = (prof && prof.phone) || '';
-          const emailVal = (user && user.email) || (prof && prof.email) || '';
+          const rawPhone = (prof && prof.phone) || '';
+          const phoneVal = (rawPhone && window.ClinicDB && window.ClinicDB.formatPhone) ? window.ClinicDB.formatPhone(rawPhone) : rawPhone;
           const addrVal = (prof && prof.address) || '';
           const map = [
             { id: 'coName', val: nameVal },
             { id: 'coPhone', val: phoneVal },
-            { id: 'coEmail', val: emailVal },
             { id: 'coAddress', val: addrVal },
           ];
           map.forEach(function (item) {
