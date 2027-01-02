@@ -1388,7 +1388,7 @@
                     <td>${(inv.items || []).map(function (x) { return esc(x.name); }).join(', ')}</td>
                     <td>${esc(inv.payment_method)}</td>
                     <td class="cell-primary tabular">${maskAmt(inv.total)}</td>
-                    <td style="text-align:right;"><button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openThermalReceipt(${inv.id})">80mm Receipt</button></td>
+                    <td style="text-align:right;"><button type="button" class="btn-icon" title="80mm Receipt" aria-label="View 80mm Receipt" onclick="AAAdmin.openThermalReceipt(${inv.id})"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg></button></td>
                   </tr>`;
                 }).join('')}
               </tbody>
@@ -1998,7 +1998,7 @@
                         <td style="text-align:right;">
                           <div class="actions-cell">
                             <button type="button" class="wa-remind-btn" title="Send WhatsApp update" onclick="AAAdmin.sendOrderWhatsApp(${o.id})">${WA_ICON_SVG}</button>
-                            <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.viewOrderSlip(${o.id})">Receipt</button>
+                            <button type="button" class="btn-icon" title="View Receipt" aria-label="View Receipt" onclick="AAAdmin.viewOrderSlip(${o.id})"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg></button>
                             <button type="button" class="btn-icon danger" title="Delete Order" onclick="AAAdmin.deleteOrder(${o.id})">&times;</button>
                           </div>
                         </td>
@@ -2029,7 +2029,7 @@
                       <td><span class="cell-sub">—</span></td>
                       <td style="text-align:right;">
                         <div class="actions-cell">
-                          <button type="button" class="btn btn-secondary btn-xs" onclick="AAAdmin.openThermalReceipt(${inv.id})">Receipt</button>
+                          <button type="button" class="btn-icon" title="View Receipt" aria-label="View Receipt" onclick="AAAdmin.openThermalReceipt(${inv.id})"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg></button>
                           <button type="button" class="btn-icon danger" title="Delete" onclick="AAAdmin.deleteInvoice(${inv.id})">&times;</button>
                         </div>
                       </td>
